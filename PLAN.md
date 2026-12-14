@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 5 terminada → revisión del usuario; siguiente: Fase 6 (pulido)            |
+| Fase en curso           | Fase 6 — Pulido                                                                |
 | Última tarea completada | Fase 5 (5.1–5.3)                                                               |
-| Siguiente tarea         | Revisión del usuario; luego 6.1 Plantilla de reporte                           |
+| Siguiente tarea         | 6.2 Menús nativos y atajos                                                     |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -238,7 +238,7 @@ Nueva pestaña **Geometría** (Espacio 3D · Geometría en el plano) y sección 
 
 Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos donde se cruzan superficies); no hay integración por partes ni sustitución general; la construcción geométrica no se guarda en el .calcnb (sí su imagen y medidas en el cuaderno).
 
-**Criterio de cierre:** ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
+**Criterio de cierre:** ✅ Verificado automáticamente; aprobada por el usuario (2026-12-14).
 
 ### Fase 6 — Pulido
 
@@ -281,3 +281,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Fase 4: hoja de cálculo con fórmulas y exportación a Excel, finanzas (TVM, amortización, VPN/TIR), constantes y unidades. 328 pruebas                                                                                                | Revisión del usuario; Fase 5          |
 | 2026-12-14 | Fase 4 aprobada y subida a GitHub                                                                                                                                                                                                    | Fase 5                                |
 | 2026-12-14 | Fase 5: pestaña Geometría (3D y plano interactivo) y Álgebra simbólica. 346 pruebas                                                                                                                                                  | Revisión del usuario; Fase 6          |
+| 2026-12-14 | Fase 5 aprobada y subida a GitHub                                                                                                                                                                                                    | Fase 6                                |
