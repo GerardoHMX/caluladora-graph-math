@@ -245,7 +245,7 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 
 - [x] 6.1 Plantilla de reporte: organización y logo en el encabezado del cuaderno; en Word, logo + organización sobre el título y encabezado «organización · título» en cada página; también en PDF/impresión
 - [x] 6.2 Menús nativos de macOS en español (Archivo, Edición, Ver, Ventana, Ayuda) con atajos ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⇧⌘E, ⌘P, ⌘1–⌘8, ⌘D, ⌘K, ⌘?; panel «Acerca de»; abrir .calcnb con doble clic en Finder (asociación de archivos)
-- [x] 6.3 Apariencia automática, clara u oscura (Ver → Apariencia); preferencias recordadas (DEG/RAD, teclado, tamaño, tema)
+- [x] 6.3 Temas claro y oscuro completos (teclado, gráficas 2D/3D y geometría con su paleta) más modo automático; botón en la barra y Ver → Apariencia; preferencias recordadas. Exportaciones siempre en claro
 - [x] 6.4 Ícono propio (`build/icon.svg` → `npm run icon` genera PNG e ICNS)
 - [x] 6.5 Manual de usuario (`docs/MANUAL.md`), visible en Ayuda → Manual de usuario (⌘?); README del repositorio
 - [x] 1.6e (pendiente de la Fase 1) Tamaño del teclado: pequeño, normal o grande
@@ -304,3 +304,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Mejora: tamaño de la app de 334 MB a 261 MB (proceso principal empaquetado, sin node_modules, solo idiomas es/en). Exportaciones idénticas a las de antes                                                                            | Sin mejoras pendientes de programación                 |
 | 2026-12-14 | Distribución directa: DMG + ZIP con firma ad-hoc completa y LEEME de instalación; `buffers` fuera de la app                                                                                                                          | Decidir Developer ID/notarización y soporte Intel      |
 | 2026-12-14 | Paquete universal (chip Apple e Intel), probado en arm64 y en x86_64 con Rosetta; sin notarización por decisión del usuario                                                                                                          | —                                                      |
+| 2026-12-15 | Teclado con texto más grande (y en tamaños pequeño/grande); temas claro y oscuro completos: teclado, gráficas 2D/3D y geometría con paleta propia, botón de tema en la barra; exportaciones siempre en claro                         | —                                                      |

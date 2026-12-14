@@ -4,6 +4,7 @@
  * La misma salida se usa en pantalla y al exportar (vectorial).
  */
 import type { space3d } from '@engine/index'
+import { LIGHT_PALETTE, onThemeChange, screenPalette, type PlotPalette } from '../theme'
 
 type Vec3 = space3d.Vec3
 
@@ -63,8 +64,9 @@ export function render3d(
   scene: Scene3D,
   width: number,
   height: number,
-  opts: { legend: boolean },
+  opts: { legend: boolean; palette?: PlotPalette },
 ): string {
+  const pal = opts.palette ?? LIGHT_PALETTE
   const { box, view } = scene
   const c = [0, 1, 2].map((k) => (box.min[k]! + box.max[k]!) / 2) as Vec3
   const halves = [0, 1, 2].map((k) => (box.max[k]! - box.min[k]!) / 2 || 1)
@@ -94,7 +96,7 @@ export function render3d(
   const f2 = (v: number) => v.toFixed(1)
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family='${FONT}'>`,
-    `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
+    `<rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
   ]
 
   // Caja y ejes
@@ -126,7 +128,7 @@ export function render3d(
   ]
   const pc = corners.map(proj)
   parts.push(
-    `<path d="${edges.map(([a, b]) => `M${f2(pc[a!]![0])} ${f2(pc[a!]![1])}L${f2(pc[b!]![0])} ${f2(pc[b!]![1])}`).join('')}" stroke="#d0d7de" stroke-width="1" fill="none"/>`,
+    `<path d="${edges.map(([a, b]) => `M${f2(pc[a!]![0])} ${f2(pc[a!]![1])}L${f2(pc[b!]![0])} ${f2(pc[b!]![1])}`).join('')}" stroke="${pal.grid}" stroke-width="1" fill="none"/>`,
   )
   // Ejes por el origen si está dentro de la caja.
   const inBox = (k: number) => box.min[k]! <= 0 && box.max[k]! >= 0
@@ -136,22 +138,22 @@ export function render3d(
     [[o[0], y0, o[2]], [o[0], y1, o[2]], 'y'],
     [[o[0], o[1], z0], [o[0], o[1], z1], 'z'],
   ]
-  const halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"'
+  const halo = `paint-order="stroke" stroke="${pal.halo}" stroke-width="3" stroke-linejoin="round"`
   const labels: string[] = []
   for (const [a, b, name] of axisEnds) {
     const pa = proj(a)
     const pb = proj(b)
     parts.push(
-      `<path d="M${f2(pa[0])} ${f2(pa[1])}L${f2(pb[0])} ${f2(pb[1])}" stroke="#8c959f" stroke-width="1.2"/>`,
+      `<path d="M${f2(pa[0])} ${f2(pa[1])}L${f2(pb[0])} ${f2(pb[1])}" stroke="${pal.axis}" stroke-width="1.2"/>`,
     )
     labels.push(
-      `<text x="${f2(pb[0] + 6)}" y="${f2(pb[1] - 4)}" font-size="14" font-weight="700" fill="#24292f" ${halo}>${name}</text>`,
+      `<text x="${f2(pb[0] + 6)}" y="${f2(pb[1] - 4)}" font-size="14" font-weight="700" fill="${pal.text}" ${halo}>${name}</text>`,
     )
   }
   // Marcas en los extremos de la caja
   labels.push(
-    `<text x="${f2(pc[0]![0] - 4)}" y="${f2(pc[0]![1] + 14)}" font-size="10.5" fill="#57606a" text-anchor="end" ${halo}>(${fmtTick(x0)}, ${fmtTick(y0)}, ${fmtTick(z0)})</text>`,
-    `<text x="${f2(pc[6]![0] + 4)}" y="${f2(pc[6]![1] - 6)}" font-size="10.5" fill="#57606a" ${halo}>(${fmtTick(x1)}, ${fmtTick(y1)}, ${fmtTick(z1)})</text>`,
+    `<text x="${f2(pc[0]![0] < 130 ? Math.max(4, pc[0]![0]) : pc[0]![0] - 4)}" y="${f2(pc[0]![1] + 14)}" font-size="10.5" fill="${pal.label}" text-anchor="${pc[0]![0] < 130 ? 'start' : 'end'}" ${halo}>(${fmtTick(x0)}, ${fmtTick(y0)}, ${fmtTick(z0)})</text>`,
+    `<text x="${f2(pc[6]![0] + 4)}" y="${f2(pc[6]![1] - 6)}" font-size="10.5" fill="${pal.label}" ${halo}>(${fmtTick(x1)}, ${fmtTick(y1)}, ${fmtTick(z1)})</text>`,
   )
 
   // Caras de todas las mallas, ordenadas por profundidad.
@@ -219,10 +221,10 @@ export function render3d(
     for (const pt of obj.points) {
       const q = proj(pt.p)
       parts.push(
-        `<circle cx="${f2(q[0])}" cy="${f2(q[1])}" r="4" fill="${pt.color}" stroke="#ffffff" stroke-width="1.5"/>`,
+        `<circle cx="${f2(q[0])}" cy="${f2(q[1])}" r="4" fill="${pt.color}" stroke="${pal.halo}" stroke-width="1.5"/>`,
       )
       labels.push(
-        `<text x="${f2(q[0] + 7)}" y="${f2(q[1] - 6)}" font-size="12" font-weight="600" fill="#24292f" ${halo}>${pt.label}</text>`,
+        `<text x="${f2(q[0] + 7)}" y="${f2(q[1] - 6)}" font-size="12" font-weight="600" fill="${pal.text}" ${halo}>${pt.label}</text>`,
       )
     }
   }
@@ -237,18 +239,18 @@ export function render3d(
       const lineH = 18
       const w = Math.min(width - 20, 40 + Math.max(...items.map((i) => i.label.length)) * 7.2)
       parts.push(
-        `<g transform="translate(10,10)"><rect width="${f2(w)}" height="${10 + items.length * lineH}" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#d0d7de"/>`,
+        `<g transform="translate(10,10)"><rect width="${f2(w)}" height="${10 + items.length * lineH}" rx="6" fill="${pal.legendBg}" fill-opacity="0.92" stroke="${pal.border}"/>`,
       )
       items.forEach((it, i) => {
         const y = 5 + i * lineH + lineH / 2
         parts.push(
-          `<rect x="10" y="${y - 6}" width="16" height="12" rx="2" fill="${it.color}"/><text x="34" y="${y + 4}" font-size="12.5" fill="#24292f">${it.label.replace(/[<>&]/g, '')}</text>`,
+          `<rect x="10" y="${y - 6}" width="16" height="12" rx="2" fill="${it.color}"/><text x="34" y="${y + 4}" font-size="12.5" fill="${pal.text}">${it.label.replace(/[<>&]/g, '')}</text>`,
         )
       })
       parts.push('</g>')
     }
   }
-  parts.push(`<rect width="${width}" height="${height}" fill="none" stroke="#d0d7de"/></svg>`)
+  parts.push(`<rect width="${width}" height="${height}" fill="none" stroke="${pal.border}"/></svg>`)
   return parts.join('')
 }
 
@@ -265,6 +267,7 @@ export class Interactive3D {
     this.el.className = 'plot plot3d'
     this.el.title = 'Arrastra para girar · rueda para acercar'
     new ResizeObserver(() => this.schedule()).observe(this.el)
+    onThemeChange(() => this.schedule())
     this.el.addEventListener('pointerdown', (e) => {
       this.el.setPointerCapture(e.pointerId)
       this.drag = { x: e.clientX, y: e.clientY, az: this.scene.view.az, el: this.scene.view.el }
@@ -319,7 +322,10 @@ export class Interactive3D {
     cancelAnimationFrame(this.raf)
     this.raf = requestAnimationFrame(() => {
       const { width, height } = this.size
-      this.el.innerHTML = render3d(this.scene, width, height, { legend: false })
+      this.el.innerHTML = render3d(this.scene, width, height, {
+        legend: false,
+        palette: screenPalette(),
+      })
     })
   }
 }

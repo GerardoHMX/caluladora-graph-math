@@ -4,6 +4,7 @@
  */
 import { formatNumber, sampleForPlot, type RealFn } from '@engine/index'
 import type { PlotWindow } from '../../../notebook/model'
+import { LIGHT_PALETTE, onThemeChange, screenPalette, type PlotPalette } from '../theme'
 
 export interface PlotItem {
   f: RealFn
@@ -119,8 +120,16 @@ export function renderSvg(
   scene: Scene,
   width: number,
   height: number,
-  opts: { legend: boolean },
+  opts: { legend: boolean; palette?: PlotPalette },
 ): string {
+  const pal = opts.palette ?? LIGHT_PALETTE
+  /** Los grises/negros neutros de la paleta clara se adaptan al tema; los colores de datos no. */
+  const neutral: Record<string, string> = {
+    '#24292f': pal.text,
+    '#57606a': pal.axis,
+    '#8c959f': pal.axis,
+  }
+  const col = (c: string) => neutral[c.toLowerCase()] ?? pal.dataColors?.[c.toLowerCase()] ?? c
   const { xmin, xmax, ymin, ymax } = scene.window
   const W = width
   const H = height
@@ -131,7 +140,7 @@ export function renderSvg(
 
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family='${FONT}'>`,
-    `<rect width="${W}" height="${H}" fill="#ffffff"/>`,
+    `<rect width="${W}" height="${H}" fill="${pal.bg}"/>`,
     `<clipPath id="clip"><rect width="${W}" height="${H}"/></clipPath>`,
   )
 
@@ -148,21 +157,21 @@ export function renderSvg(
     grid.push(`M0 ${f2(py(y))}H${W}`)
     minor.push(`M0 ${f2(py(y + sy / 2))}H${W}`)
   }
-  parts.push(`<path d="${minor.join('')}" stroke="#f0f1f3" stroke-width="1"/>`)
-  parts.push(`<path d="${grid.join('')}" stroke="#dfe2e6" stroke-width="1"/>`)
+  parts.push(`<path d="${minor.join('')}" stroke="${pal.gridMinor}" stroke-width="1"/>`)
+  parts.push(`<path d="${grid.join('')}" stroke="${pal.grid}" stroke-width="1"/>`)
 
   // Ejes
   const ax = Math.min(Math.max(py(0), 0), H)
   const ay = Math.min(Math.max(px(0), 0), W)
   parts.push(
     scene.hideY
-      ? `<path d="M0 ${f2(H - 1)}H${W}" stroke="#57606a" stroke-width="1.3"/>`
-      : `<path d="M0 ${f2(ax)}H${W}M${f2(ay)} 0V${H}" stroke="#57606a" stroke-width="1.3"/>`,
+      ? `<path d="M0 ${f2(H - 1)}H${W}" stroke="${pal.axis}" stroke-width="1.3"/>`
+      : `<path d="M0 ${f2(ax)}H${W}M${f2(ay)} 0V${H}" stroke="${pal.axis}" stroke-width="1.3"/>`,
   )
 
   // Etiquetas de los ejes
   const labels: string[] = []
-  const halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"'
+  const halo = `paint-order="stroke" stroke="${pal.halo}" stroke-width="3" stroke-linejoin="round"`
   const xLabelY = scene.hideY ? H - 6 : ax > H - 18 ? ax - 6 : ax + 14
   for (let x = Math.ceil(xmin / sx) * sx; x <= xmax; x += sx) {
     if (Math.abs(x) < sx / 2 || px(x) < 12 || px(x) > W - 12) continue
@@ -183,7 +192,7 @@ export function renderSvg(
       `<text x="${f2(px(0) - 5)}" y="${f2(py(0) + 14)}" text-anchor="end" ${halo}>0</text>`,
     )
   }
-  parts.push(`<g font-size="11" fill="#57606a">${labels.join('')}</g>`)
+  parts.push(`<g font-size="11" fill="${pal.label}">${labels.join('')}</g>`)
 
   parts.push('<g clip-path="url(#clip)">')
 
@@ -202,7 +211,7 @@ export function renderSvg(
     }
     pts.push(`${f2(px(b))},${f2(py(0))}`)
     parts.push(
-      `<polygon points="${pts.join(' ')}" fill="${color}" fill-opacity="0.22" stroke="none"/>`,
+      `<polygon points="${pts.join(' ')}" fill="${col(color)}" fill-opacity="0.22" stroke="none"/>`,
     )
   }
 
@@ -213,14 +222,14 @@ export function renderSvg(
     const w = Math.abs(px(r.x1) - px(r.x0))
     const hgt = Math.abs(py(r.y1) - py(r.y0))
     parts.push(
-      `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(hgt)}" fill="${r.color}" fill-opacity="${r.opacity ?? 0.55}" stroke="${r.color}" stroke-width="1.2"/>`,
+      `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(hgt)}" fill="${col(r.color)}" fill-opacity="${r.opacity ?? 0.55}" stroke="${col(r.color)}" stroke-width="1.2"/>`,
     )
   }
 
   // Polígonos
   for (const pg of scene.polys ?? []) {
     parts.push(
-      `<polygon points="${pg.pts.map((p) => `${f2(px(p.x))},${f2(py(p.y))}`).join(' ')}" fill="${pg.color}" fill-opacity="${pg.opacity ?? 0.18}" stroke="${pg.color}" stroke-width="1.8"/>`,
+      `<polygon points="${pg.pts.map((p) => `${f2(px(p.x))},${f2(py(p.y))}`).join(' ')}" fill="${col(pg.color)}" fill-opacity="${pg.opacity ?? 0.18}" stroke="${col(pg.color)}" stroke-width="1.8"/>`,
     )
   }
 
@@ -229,12 +238,12 @@ export function renderSvg(
     const dash = l.dashed ? ' stroke-dasharray="6 4"' : ''
     if (l.slope === null) {
       const x = px(l.x0 ?? 0)
-      parts.push(`<path d="M${f2(x)} 0V${H}" stroke="${l.color}" stroke-width="1.6"${dash}/>`)
+      parts.push(`<path d="M${f2(x)} 0V${H}" stroke="${col(l.color)}" stroke-width="1.6"${dash}/>`)
     } else {
       const y1 = l.slope * xmin + l.intercept
       const y2 = l.slope * xmax + l.intercept
       parts.push(
-        `<path d="M0 ${f2(py(y1))}L${W} ${f2(py(y2))}" stroke="${l.color}" stroke-width="1.6"${dash}/>`,
+        `<path d="M0 ${f2(py(y1))}L${W} ${f2(py(y2))}" stroke="${col(l.color)}" stroke-width="1.6"${dash}/>`,
       )
     }
   }
@@ -250,7 +259,7 @@ export function renderSvg(
       .join('')
     if (d)
       parts.push(
-        `<path d="${d}" fill="none" stroke="${item.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`,
+        `<path d="${d}" fill="none" stroke="${col(item.color)}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`,
       )
   }
 
@@ -264,7 +273,7 @@ export function renderSvg(
     if (d) {
       const dash = c.dashed ? ' stroke-dasharray="6 4"' : ''
       parts.push(
-        `<path d="${d}" fill="none" stroke="${c.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash}/>`,
+        `<path d="${d}" fill="none" stroke="${col(c.color)}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash}/>`,
       )
     }
   }
@@ -272,14 +281,14 @@ export function renderSvg(
   // Segmentos
   for (const sg of scene.segs ?? []) {
     parts.push(
-      `<path d="M${f2(px(sg.x1))} ${f2(py(sg.y1))}L${f2(px(sg.x2))} ${f2(py(sg.y2))}" stroke="${sg.color}" stroke-width="${sg.width ?? 1.6}"/>`,
+      `<path d="M${f2(px(sg.x1))} ${f2(py(sg.y1))}L${f2(px(sg.x2))} ${f2(py(sg.y2))}" stroke="${col(sg.color)}" stroke-width="${sg.width ?? 1.6}"/>`,
     )
   }
 
   // Puntos de datos
   for (const d of scene.dots ?? []) {
     parts.push(
-      `<circle cx="${f2(px(d.x))}" cy="${f2(py(d.y))}" r="3.6" fill="${d.color}" fill-opacity="0.85" stroke="#ffffff" stroke-width="1"/>`,
+      `<circle cx="${f2(px(d.x))}" cy="${f2(py(d.y))}" r="3.6" fill="${col(d.color)}" fill-opacity="0.85" stroke="${pal.halo}" stroke-width="1"/>`,
     )
   }
 
@@ -289,13 +298,13 @@ export function renderSvg(
     const y = py(m.y)
     if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue
     parts.push(
-      `<circle cx="${f2(x)}" cy="${f2(y)}" r="4.5" fill="${m.color}" stroke="#ffffff" stroke-width="1.5"/>`,
+      `<circle cx="${f2(x)}" cy="${f2(y)}" r="4.5" fill="${col(m.color)}" stroke="${pal.halo}" stroke-width="1.5"/>`,
     )
     const anchor = x > W - 120 ? 'end' : 'start'
     const tx = anchor === 'end' ? x - 8 : x + 8
     const ty = y < 20 ? y + 18 : y - 8
     parts.push(
-      `<text x="${f2(tx)}" y="${f2(ty)}" font-size="12" font-weight="600" fill="#24292f" text-anchor="${anchor}" ${halo}>${esc(m.label)}</text>`,
+      `<text x="${f2(tx)}" y="${f2(ty)}" font-size="12" font-weight="600" fill="${pal.text}" text-anchor="${anchor}" ${halo}>${esc(m.label)}</text>`,
     )
   }
   parts.push('</g>')
@@ -314,19 +323,21 @@ export function renderSvg(
     const boxH = 10 + legendItems.length * lineH
     parts.push(`<g transform="translate(10,10)">`)
     parts.push(
-      `<rect width="${f2(boxW)}" height="${boxH}" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#d0d7de"/>`,
+      `<rect width="${f2(boxW)}" height="${boxH}" rx="6" fill="${pal.legendBg}" fill-opacity="0.92" stroke="${pal.border}"/>`,
     )
     legendItems.forEach((f, i) => {
       const y = 5 + i * lineH + lineH / 2
       parts.push(
-        `<path d="M10 ${y}H28" stroke="${f.color}" stroke-width="3" stroke-linecap="round"/>`,
+        `<path d="M10 ${y}H28" stroke="${col(f.color)}" stroke-width="3" stroke-linecap="round"/>`,
       )
-      parts.push(`<text x="36" y="${y + 4}" font-size="12.5" fill="#24292f">${esc(f.label)}</text>`)
+      parts.push(
+        `<text x="36" y="${y + 4}" font-size="12.5" fill="${pal.text}">${esc(f.label)}</text>`,
+      )
     })
     parts.push('</g>')
   }
 
-  parts.push(`<rect width="${W}" height="${H}" fill="none" stroke="#d0d7de"/>`)
+  parts.push(`<rect width="${W}" height="${H}" fill="none" stroke="${pal.border}"/>`)
   parts.push('</svg>')
   return parts.join('')
 }
@@ -354,6 +365,7 @@ export class InteractivePlot {
     this.el.append(this.canvas, this.readout)
 
     new ResizeObserver(() => this.schedule()).observe(this.el)
+    onThemeChange(() => this.schedule())
 
     this.el.addEventListener('pointerdown', (e) => {
       this.el.setPointerCapture(e.pointerId)
@@ -424,7 +436,10 @@ export class InteractivePlot {
     cancelAnimationFrame(this.raf)
     this.raf = requestAnimationFrame(() => {
       const { width, height } = this.size
-      this.canvas.innerHTML = renderSvg(this.scene, width, height, { legend: false })
+      this.canvas.innerHTML = renderSvg(this.scene, width, height, {
+        legend: false,
+        palette: screenPalette(),
+      })
     })
   }
 }

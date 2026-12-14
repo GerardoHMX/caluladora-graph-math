@@ -17,6 +17,7 @@ import { h, svgToPng, toast } from '../dom'
 import { setupMathfield } from '../keypad'
 import { Interactive3D, render3d } from '../plot/plot3d'
 import { renderSvg, type Scene } from '../plot/plotter'
+import { onThemeChange, screenPalette } from '../theme'
 import { state } from '../state'
 
 const COLORS = ['#0969da', '#cf222e', '#1a7f37', '#bc4c00', '#8250df', '#0a7d8c']
@@ -244,6 +245,7 @@ export class GeometryView {
     this.measures = h('div', { class: 'geo-measures' })
     this.board = h('div', { class: 'plot geo-board' })
     new ResizeObserver(() => this.draw()).observe(this.board)
+    onThemeChange(() => this.draw())
     this.board.addEventListener('pointerdown', (e) => this.onDown(e))
     this.board.addEventListener('pointermove', (e) => this.onMove(e))
     this.board.addEventListener('pointerup', () => {
@@ -877,6 +879,7 @@ export class GeometryView {
       const { W, H } = this.boardSize()
       this.board.innerHTML = renderSvg(this.scene2d(), Math.round(W), Math.round(H), {
         legend: false,
+        palette: screenPalette(),
       })
       const ms = this.geo.measurements()
       this.measures.replaceChildren(

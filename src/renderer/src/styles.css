@@ -3,6 +3,7 @@
   font-family:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
   font-size: 13px;
+  /* Tema claro */
   --bg: #f3f4f6;
   --panel: #ffffff;
   --fg: #1f2328;
@@ -13,23 +14,58 @@
   --accent-fg: #ffffff;
   --danger: #cf222e;
   --ok: #1a7f37;
-  --key-bg: #2d333b;
-  --key-body: #1c2128;
-  --key-fg: #e6edf3;
-  --key-num: #3b434d;
-  --key-op: #444c56;
-  --shift: #f0883e;
-  --alpha: #ff7b72;
+  --plot-bg: #ffffff;
+  --plot-readout: rgb(255 255 255 / 0.88);
+  /* Teclado claro */
+  --key-body: #dde1e6;
+  --key-edge: #c8ced5;
+  --key-bg: #f6f8fa;
+  --key-fg: #1f2328;
+  --key-num: #ffffff;
+  --key-op: #e6ebf1;
+  --key-nav: #eceff3;
+  --key-del: #f8d7d3;
+  --key-del-fg: #a40e26;
+  --key-tab: #ccd2d9;
+  --key-tab-fg: #4b535c;
+  --key-tab-active: #ffffff;
+  --key-tab-active-fg: #1f2328;
+  --key-shadow: rgb(31 35 40 / 0.22);
+  --key-hover: 0.96;
+  --shift: #bc4c00;
+  --alpha: #cf222e;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1f24;
-    --panel: #24292f;
+    /* Tema oscuro */
+    --bg: #0f1216;
+    --panel: #1b1f24;
     --fg: #e6edf3;
     --muted: #8d96a0;
-    --border: #3d444d;
-    --soft: #2d333b;
+    --border: #30363d;
+    --soft: #262c33;
     --accent: #2f81f7;
+    --danger: #f85149;
+    --plot-bg: #161b22;
+    --plot-readout: rgb(22 27 34 / 0.88);
+    /* Teclado oscuro */
+    --key-body: #13171c;
+    --key-edge: #262c33;
+    --key-bg: #2d333b;
+    --key-fg: #e6edf3;
+    --key-num: #3b434d;
+    --key-op: #444c56;
+    --key-nav: #2d333b;
+    --key-del: #6e3630;
+    --key-del-fg: #ffffff;
+    --key-tab: #262c33;
+    --key-tab-fg: #adbac7;
+    --key-tab-active: #444c56;
+    --key-tab-active-fg: #ffffff;
+    --key-shadow: rgb(0 0 0 / 0.5);
+    --key-hover: 1.18;
+    --shift: #f0883e;
+    --alpha: #ff7b72;
   }
 }
 
@@ -522,7 +558,7 @@ input.num.tiny {
   overflow: hidden;
   cursor: grab;
   touch-action: none;
-  background: #ffffff;
+  background: var(--plot-bg);
 }
 .plot.dragging {
   cursor: grabbing;
@@ -542,8 +578,8 @@ input.num.tiny {
     'SF Mono',
     Menlo,
     monospace;
-  color: #57606a;
-  background: rgb(255 255 255 / 0.85);
+  color: var(--muted);
+  background: var(--plot-readout);
   padding: 2px 6px;
   border-radius: 4px;
   pointer-events: none;
@@ -1539,7 +1575,7 @@ input.num.wide-num {
 
 /* ------------------------------------------------------------------ teclado */
 .keypad {
-  width: 340px;
+  width: 350px;
   flex: none;
   overflow-x: hidden;
   display: flex;
@@ -1550,6 +1586,7 @@ input.num.wide-num {
   color: var(--key-fg);
   overflow-y: auto;
   user-select: none;
+  border-left: 1px solid var(--key-edge);
 }
 body.no-keypad .keypad {
   display: none;
@@ -1565,14 +1602,13 @@ body.no-keypad .keypad {
   padding: 1px 6px;
   border-radius: 4px;
   opacity: 0.2;
+  color: #ffffff;
 }
 .ind-shift {
   background: var(--shift);
-  color: #1c2128;
 }
 .ind-alpha {
   background: var(--alpha);
-  color: #1c2128;
 }
 .keypad.shift-on .ind-shift,
 .keypad.alpha-on .ind-alpha {
@@ -1584,20 +1620,20 @@ body.no-keypad .keypad {
 }
 .keypad-tab {
   flex: 1;
-  font-size: 11px;
-  padding: 5px 2px;
   border: 0;
   border-radius: 6px;
-  padding: 5px;
+  padding: 6px 2px;
   font: inherit;
+  font-size: 12.5px;
   font-weight: 600;
-  background: #2d333b;
-  color: #adbac7;
+  background: var(--key-tab);
+  color: var(--key-tab-fg);
   cursor: pointer;
 }
 .keypad-tab.active {
-  background: #444c56;
-  color: #ffffff;
+  background: var(--key-tab-active);
+  color: var(--key-tab-active-fg);
+  box-shadow: 0 1px 2px var(--key-shadow);
 }
 .keypad-grid {
   display: grid;
@@ -1610,26 +1646,30 @@ body.no-keypad .keypad {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  height: 50px;
+  height: 54px;
   border: 0;
   border-radius: 8px;
   background: var(--key-bg);
   color: var(--key-fg);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   cursor: pointer;
   padding: 2px 2px 7px;
-  box-shadow: 0 2px 0 rgb(0 0 0 / 0.45);
+  box-shadow: 0 2px 0 var(--key-shadow);
 }
 .key:hover {
-  filter: brightness(1.18);
+  filter: brightness(var(--key-hover));
 }
 .key:active {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.45);
+  box-shadow: 0 1px 0 var(--key-shadow);
 }
 .key .kl.tex {
+  font-size: 15.5px;
+}
+/* Etiquetas largas (binompdf, escalonada…): un poco más pequeñas para que quepan. */
+.key .kl.long {
   font-size: 13px;
 }
 .key-aux {
@@ -1639,7 +1679,8 @@ body.no-keypad .keypad {
   right: 4px;
   display: flex;
   justify-content: space-between;
-  font-size: 9.5px;
+  gap: 2px;
+  font-size: 10.5px;
   line-height: 1;
 }
 .aux-shift {
@@ -1650,45 +1691,43 @@ body.no-keypad .keypad {
   font-weight: 700;
 }
 .aux-shift .katex {
-  font-size: 1em;
-}
-.keypad.shift-on .key {
-  outline: 0;
+  font-size: 0.88em;
 }
 .keypad.shift-on .aux-shift,
 .keypad.alpha-on .aux-alpha {
-  font-size: 11px;
+  font-size: 12.5px;
   text-shadow: 0 0 6px currentColor;
 }
 .k-num {
   background: var(--key-num);
-  font-size: 18px;
+  font-size: 21px;
 }
 .k-op {
   background: var(--key-op);
-  font-size: 18px;
+  font-size: 21px;
 }
 .k-shift {
   color: var(--shift);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .k-alpha {
   color: var(--alpha);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .k-del {
-  background: #6e3630;
+  background: var(--key-del);
+  color: var(--key-del-fg);
   font-weight: 700;
 }
 .k-nav {
-  background: #2d333b;
+  background: var(--key-nav);
 }
 .k-exe {
   background: var(--accent);
   color: #ffffff;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   justify-content: center;
   padding: 0;
@@ -1696,26 +1735,44 @@ body.no-keypad .keypad {
 
 /* Tamaños del teclado (Ver → Tamaño del teclado) */
 body[data-keypad='small'] .keypad {
-  width: 290px;
+  width: 300px;
 }
 body[data-keypad='small'] .key {
-  height: 40px;
-  font-size: 12.5px;
+  height: 44px;
+  font-size: 14px;
+}
+body[data-keypad='small'] .key .kl.tex {
+  font-size: 13.5px;
+}
+body[data-keypad='small'] .key .kl.long {
+  font-size: 11.5px;
+}
+body[data-keypad='small'] .key-aux {
+  font-size: 10px;
 }
 body[data-keypad='small'] .k-num,
 body[data-keypad='small'] .k-op {
-  font-size: 15px;
+  font-size: 18px;
 }
 body[data-keypad='large'] .keypad {
-  width: 400px;
+  width: 410px;
 }
 body[data-keypad='large'] .key {
-  height: 60px;
-  font-size: 16px;
+  height: 64px;
+  font-size: 18.5px;
+}
+body[data-keypad='large'] .key .kl.tex {
+  font-size: 18px;
+}
+body[data-keypad='large'] .key .kl.long {
+  font-size: 15px;
+}
+body[data-keypad='large'] .key-aux {
+  font-size: 12.5px;
 }
 body[data-keypad='large'] .k-num,
 body[data-keypad='large'] .k-op {
-  font-size: 21px;
+  font-size: 25px;
 }
 
 /* Manual */

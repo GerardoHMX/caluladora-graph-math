@@ -12,6 +12,7 @@ import { GraphView } from './views/graph-view'
 import { NotebookView } from './views/notebook-view'
 import { SheetView } from './views/sheet-view'
 import { openManual } from './help'
+import { applyTheme, type ThemePref } from './theme'
 import { StatsView } from './views/stats-view'
 import { ToolsView } from './views/tools-view'
 
@@ -76,6 +77,21 @@ const angleBtn = h('button', {
     renderHeader()
   },
 })
+const THEME_LABELS: Record<ThemePref, string> = {
+  system: '◐ Auto',
+  light: '☀︎ Claro',
+  dark: '☾ Oscuro',
+}
+/** Tema elegido (se inicializa con las preferencias más abajo). */
+let currentTheme: ThemePref = 'system'
+const themeBtn = h('button', {
+  class: 'mode',
+  title: 'Tema: automático (como el sistema), claro u oscuro',
+  onclick: () => {
+    const order: ThemePref[] = ['system', 'light', 'dark']
+    setTheme(order[(order.indexOf(currentTheme) + 1) % order.length]!)
+  },
+})
 const helpBtn = h(
   'button',
   { class: 'mode', title: 'Manual de usuario (⌘?)', onclick: () => openManual() },
@@ -95,6 +111,7 @@ const docTitle = h('span', { class: 'doc-title' })
 function renderHeader(): void {
   for (const t of tabs) t.classList.toggle('active', t.dataset['view'] === current)
   angleBtn.textContent = state.angle === 'deg' ? 'DEG' : 'RAD'
+  themeBtn.textContent = THEME_LABELS[currentTheme]
   keypadBtn.textContent = document.body.classList.contains('no-keypad')
     ? 'Mostrar teclado'
     : 'Ocultar teclado'
@@ -123,6 +140,7 @@ app.append(
     h('span', { class: 'spacer' }),
     angleBtn,
     keypadBtn,
+    themeBtn,
     helpBtn,
   ),
   h(
@@ -173,7 +191,16 @@ function applySettings(): void {
   state.angle = settings.angle
   document.body.classList.toggle('no-keypad', !settings.keypad)
   document.body.dataset['keypad'] = settings.keypadSize
-  void window.calc.setTheme(settings.theme)
+  currentTheme = settings.theme
+  void applyTheme(settings.theme)
+  renderHeader()
+}
+
+function setTheme(pref: ThemePref): void {
+  settings.theme = pref
+  currentTheme = pref
+  void applyTheme(pref)
+  saveSettings()
   renderHeader()
 }
 applySettings()
@@ -183,10 +210,7 @@ state.on('angle', saveSettings)
 
 window.calc.onMenu((action) => {
   if (action.startsWith('view:')) return show(action.slice(5) as ViewId)
-  if (action.startsWith('theme:')) {
-    settings.theme = action.slice(6) as Settings['theme']
-    return saveSettings()
-  }
+  if (action.startsWith('theme:')) return setTheme(action.slice(6) as ThemePref)
   switch (action) {
     case 'new':
       return notebookView.newNotebook()

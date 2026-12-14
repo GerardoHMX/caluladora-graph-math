@@ -417,7 +417,7 @@ export class Keypad {
   private label(s: string): HTMLElement {
     return s.startsWith('$')
       ? h('span', { class: 'kl tex', html: tex(s.slice(1)) })
-      : h('span', { class: 'kl' }, s)
+      : h('span', { class: s.length > 5 ? 'kl long' : 'kl' }, s)
   }
 
   private renderKeys(): void {

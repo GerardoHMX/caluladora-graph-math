@@ -7,6 +7,7 @@ Calculadora científica y graficadora para macOS. Calcula, grafica, resuelve, an
 - La ventana tiene pestañas arriba: **Cálculo, Gráficas, Álgebra, Estadística, Geometría, Hoja, Herramientas y Cuaderno** (⌘1 a ⌘8).
 - A la derecha está el **teclado en pantalla**. Puedes ocultarlo (⌘K) o cambiar su tamaño en **Ver → Tamaño del teclado**.
 - El botón **DEG / RAD** cambia entre grados y radianes (⌘D). La app recuerda tu elección.
+- El botón **☀︎ Claro / ☾ Oscuro / ◐ Auto** cambia el tema (también en **Ver → Apariencia**). Lo que exportas a Word, Excel o PDF sale siempre en claro, listo para imprimir.
 - En cualquier resultado, **+ Cuaderno** lo añade a tu reporte.
 
 ## Escribir fórmulas
