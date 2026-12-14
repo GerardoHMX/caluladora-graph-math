@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 2 terminada → revisión del usuario; siguiente: Fase 3                     |
+| Fase en curso           | Fase 3 — Análisis, estadística y gráficas avanzadas                            |
 | Última tarea completada | Fase 2 (2.1–2.10)                                                              |
-| Siguiente tarea         | Revisión del usuario; luego 3.1 Gráficas paramétricas y polares                |
+| Siguiente tarea         | 3.1 Gráficas paramétricas y polares                                            |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
