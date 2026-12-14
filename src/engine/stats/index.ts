@@ -1,0 +1,6 @@
+export * from './descriptive'
+export * from './regression'
+export * from './distributions'
+export * from './inference'
+export * from './random'
+export { lnGamma, erf, betaInc, gammaP } from './special'

@@ -6,6 +6,7 @@ import { all, create, type MathNode, type MathJsInstance } from 'mathjs'
 import { derivative, integrate, NumericError, type RealFn } from '../analysis/numeric'
 import { latexToMath, LatexError } from '../parser/latex'
 import { rref } from '../algebra/linear'
+import * as D from '../stats/distributions'
 import {
   FactorResult,
   formatFraction,
@@ -169,6 +170,7 @@ export function spanishError(err: unknown): string {
   if (/Factorial|gamma/i.test(msg) || /non-negative integer|must be an integer/i.test(msg))
     return 'Error matemático: se requiere un entero no negativo'
   if (/Dimension mismatch/.test(msg)) return 'Error de dimensiones'
+  if (err instanceof Error && err.name === 'DistError') return err.message
   return 'Error matemático'
 }
 
@@ -261,6 +263,20 @@ export class Calculator {
         derivada: derivFn(1),
         derivada2: derivFn(2),
         factorizar,
+        // Distribuciones (estilo calculadora): «cd» = probabilidad acumulada entre a y b.
+        normpdf: (x: number, mu = 0, sigma = 1) => D.normalPdf(x, mu, sigma),
+        normcd: (a: number, b: number, mu = 0, sigma = 1) =>
+          D.normalCdf(b, mu, sigma) - D.normalCdf(a, mu, sigma),
+        invnorm: (p: number, mu = 0, sigma = 1) => D.normalInv(p, mu, sigma),
+        binompdf: (k: number, n: number, p: number) => D.binomialPmf(k, n, p),
+        binomcd: (k: number, n: number, p: number) => D.binomialCdf(k, n, p),
+        poissonpdf: (k: number, l: number) => D.poissonPmf(k, l),
+        poissoncd: (k: number, l: number) => D.poissonCdf(k, l),
+        tcd: (a: number, b: number, df: number) => D.tCdf(b, df) - D.tCdf(a, df),
+        invt: (p: number, df: number) => D.tInv(p, df),
+        chicd: (a: number, b: number, df: number) => D.chi2Cdf(b, df) - D.chi2Cdf(a, df),
+        fcd: (a: number, b: number, d1: number, d2: number) =>
+          D.fCdf(b, d1, d2) - D.fCdf(a, d1, d2),
         escalonada: (m: unknown) => {
           const arr = toNumberMatrix(m)
           return rref(arr).matrix
@@ -573,6 +589,26 @@ export class Calculator {
         return f(t)
       } catch {
         return NaN
+      }
+    }
+  }
+
+  /** Compila una expresión con varias variables que cambian en cada evaluación. */
+  compileWith(expr: string): (vars: Record<string, number>) => number {
+    let code
+    try {
+      code = this.math.compile(expr)
+    } catch (err) {
+      throw new CalcError(spanishError(err))
+    }
+    const base = this.buildScope()
+    return (vars) => {
+      const local = new Map(base)
+      for (const [k, v] of Object.entries(vars)) local.set(k, v)
+      try {
+        return toReal(code.evaluate(local))
+      } catch (err) {
+        throw new CalcError(spanishError(err))
       }
     }
   }

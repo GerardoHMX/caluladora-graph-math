@@ -148,3 +148,22 @@ describe('Calculator — evaluateNumber', () => {
     expect(() => calc.evaluateNumber('3\\to A')).toThrow(/solo se admite/)
   })
 })
+
+describe('Calculator — estadística y probabilidad', () => {
+  it('media, mediana y desviación de una lista', () => {
+    expect(show('\\operatorname{media}\\left(\\left[2,4,4,4,5,5,7,9\\right]\\right)')).toBe('5')
+    expect(show('\\operatorname{mediana}\\left(\\left[1,3,2\\right]\\right)')).toBe('2')
+  })
+  it('normcd entre −1.96 y 1.96', () => {
+    expect(num('\\operatorname{normcd}\\left(-1.96,1.96,0,1\\right)')).toBeCloseTo(0.9500042097, 9)
+  })
+  it('invnorm', () =>
+    expect(num('\\operatorname{invnorm}\\left(0.975\\right)')).toBeCloseTo(1.959963985, 8))
+  it('binompdf', () =>
+    expect(num('\\operatorname{binompdf}\\left(3,10,0.5\\right)')).toBeCloseTo(0.1171875, 12))
+  it('error de parámetros en español', () => {
+    expect(() => calc.evaluate('\\operatorname{normpdf}\\left(0,0,-1\\right)')).toThrow(
+      'σ debe ser positiva',
+    )
+  })
+})

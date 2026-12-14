@@ -271,3 +271,113 @@ export function sampleForPlot(
   flush()
   return segments
 }
+
+export interface LimitResult {
+  /** Estimación del límite (NaN si no existe o diverge). */
+  value: number
+  left: number
+  right: number
+  /** «existe», «diverge», «laterales distintos». */
+  status: 'exists' | 'infinite' | 'different' | 'unknown'
+  /** Tabla de aproximación: x → a por la izquierda y por la derecha. */
+  table: Array<{ h: number; left: number; right: number }>
+}
+
+/** Límite de f cuando x → a mediante tabla de valores (spec §7). */
+export function limitAt(f: RealFn, a: number): LimitResult {
+  const scale = Math.max(1, Math.abs(a))
+  const table: LimitResult['table'] = []
+  for (let k = 1; k <= 7; k++) {
+    const h = scale * 10 ** -k
+    table.push({ h, left: f(a - h), right: f(a + h) })
+  }
+  // Extrapolación sencilla: los valores con h = 1e-5…1e-7 (evitando cancelación numérica).
+  const pick = (side: 'left' | 'right') => {
+    const vals = table.slice(3, 6).map((r) => r[side])
+    if (vals.some((v) => !Number.isFinite(v))) return NaN
+    return vals[vals.length - 1]!
+  }
+  const left = pick('left')
+  const right = pick('right')
+  const growing = (side: 'left' | 'right') => {
+    const v = table.map((r) => Math.abs(r[side]))
+    return v[6]! > 1e5 && v[6]! > 50 * v[2]!
+  }
+  if (growing('left') && growing('right')) {
+    return { value: NaN, left: NaN, right: NaN, status: 'infinite', table }
+  }
+  if (!Number.isFinite(left) || !Number.isFinite(right))
+    return { value: NaN, left, right, status: 'unknown', table }
+  const tol = 1e-4 * Math.max(1, Math.abs(left), Math.abs(right))
+  if (Math.abs(left - right) > tol)
+    return { value: NaN, left: clean(left), right: clean(right), status: 'different', table }
+  const v = clean((left + right) / 2, 1)
+  // Redondeo a 8 cifras: la tabla tiene una precisión limitada.
+  return {
+    value: Number(v.toPrecision(8)),
+    left: clean(left),
+    right: clean(right),
+    status: 'exists',
+    table,
+  }
+}
+
+/** Máximo y mínimo absolutos de f en [a, b] (optimización: extremos interiores y extremos del intervalo). */
+export function absoluteExtrema(
+  f: RealFn,
+  a: number,
+  b: number,
+): { max: Point | null; min: Point | null } {
+  const candidates: Point[] = []
+  for (const x of [a, b]) {
+    const y = f(x)
+    if (Number.isFinite(y)) candidates.push({ x, y })
+  }
+  for (const e of findExtrema(f, a, b)) candidates.push({ x: e.x, y: e.y })
+  if (!candidates.length) return { max: null, min: null }
+  const max = candidates.reduce((p, q) => (q.y > p.y ? q : p))
+  const min = candidates.reduce((p, q) => (q.y < p.y ? q : p))
+  return { max: { x: clean(max.x), y: clean(max.y) }, min: { x: clean(min.x), y: clean(min.y) } }
+}
+
+/**
+ * Muestreo de una curva paramétrica (x(t), y(t)) para graficar. Corta el trazo en valores no
+ * finitos o saltos grandes respecto a la ventana.
+ */
+export function sampleParametric(
+  x: RealFn,
+  y: RealFn,
+  t0: number,
+  t1: number,
+  win: { xmin: number; xmax: number; ymin: number; ymax: number },
+  n = 1500,
+): Point[][] {
+  const W = win.xmax - win.xmin
+  const H = win.ymax - win.ymin
+  const segs: Point[][] = []
+  let cur: Point[] = []
+  let prev: Point | null = null
+  for (let i = 0; i <= n; i++) {
+    const t = t0 + ((t1 - t0) * i) / n
+    const px = x(t)
+    const py = y(t)
+    if (!Number.isFinite(px) || !Number.isFinite(py)) {
+      if (cur.length > 1) segs.push(cur)
+      cur = []
+      prev = null
+      continue
+    }
+    const p = {
+      x: Math.max(win.xmin - 10 * W, Math.min(win.xmax + 10 * W, px)),
+      y: Math.max(win.ymin - 10 * H, Math.min(win.ymax + 10 * H, py)),
+    }
+    if (prev && (Math.abs(p.x - prev.x) > W * 2 || Math.abs(p.y - prev.y) > H * 2)) {
+      if (cur.length > 1) segs.push(cur)
+      cur = []
+    }
+    cur.push(p)
+    prev = p
+  }
+  if (cur.length > 1) segs.push(cur)
+  return segs
+}

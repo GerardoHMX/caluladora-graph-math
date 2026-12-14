@@ -32,6 +32,10 @@ export {
   tangentAt,
   valueTable,
   sampleForPlot,
+  limitAt,
+  absoluteExtrema,
+  sampleParametric,
+  type LimitResult,
   type Point,
   type Extremum,
   type TangentInfo,
@@ -59,3 +63,18 @@ export {
   type Interval,
 } from './algebra/equations'
 export * as basen from './algebra/basen'
+export {
+  analyzeConic,
+  conicCoefficients,
+  CONIC_NAMES,
+  type ConicResult,
+  type ConicType,
+} from './algebra/conics'
+export {
+  arithmetic,
+  geometric,
+  explicitSequence,
+  recursiveSequence,
+  type SequenceTerm,
+} from './algebra/sequences'
+export * as stats from './stats'
