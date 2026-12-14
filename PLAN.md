@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 5 — Avanzado                                                              |
-| Última tarea completada | Fase 4 (4.1–4.5)                                                               |
-| Siguiente tarea         | 5.1 Gráficas 3D                                                                |
+| Fase en curso           | Fase 5 terminada → revisión del usuario; siguiente: Fase 6 (pulido)            |
+| Última tarea completada | Fase 5 (5.1–5.3)                                                               |
+| Siguiente tarea         | Revisión del usuario; luego 6.1 Plantilla de reporte                           |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -46,7 +46,7 @@
 | Entrada matemática natural | mathlive 0.111                                          | MIT              |
 | Render de fórmulas         | katex 0.19                                              | MIT              |
 | Gráficas 2D                | function-plot 1.26 / jsxgraph 1.14 (geometría, cónicas) | MIT / MIT o LGPL |
-| Gráficas 3D                | three 0.187 o plotly.js 4                               | MIT              |
+| Gráficas 3D                | renderizador SVG propio (`plot3d.ts`), sin three.js     | —                |
 | Estadística y probabilidad | implementación propia (`src/engine/stats`), sin jstat   | —                |
 | Exportar Word              | docx 9                                                  | MIT              |
 | Exportar Excel             | exceljs 4                                               | MIT              |
@@ -230,9 +230,15 @@ Nuevas pestañas **Hoja** y **Herramientas** (Finanzas · Constantes · Unidades
 
 ### Fase 5 — Avanzado (spec §12, §13, §25)
 
-- [ ] 5.1 Gráficas 3D: superficies z = f(x,y), planos, esferas, cilindros, conos, rectas; rotar perspectiva
-- [ ] 5.2 Geometría interactiva: puntos, segmentos, rectas, circunferencias, polígonos; medir ángulos y distancias; paralelismo y perpendicularidad
-- [ ] 5.3 (Opcional) CAS: derivada simbólica, simplificación, integral indefinida, despeje algebraico
+Nueva pestaña **Geometría** (Espacio 3D · Geometría en el plano) y sección **Simbólico** en Álgebra.
+
+- [x] 5.1 3D con renderizador SVG propio (sin three.js): superficies z = f(x, y) coloreadas por altura, planos a·x + b·y + c·z = d, esferas, cilindros, conos y rectas P + t·v; girar arrastrando, zoom, vistas isométrica/superior/frontal/lateral, ejes 1:1:1 o ajustados; áreas, volúmenes y ecuaciones; exportable al cuaderno (vectorial)
+- [x] 5.2 Geometría interactiva: herramientas Mover, Punto, Segmento, Recta, Paralela, Perpendicular, Punto medio, Circunferencia, Polígono, Ángulo, Intersección, Relación y Borrar; construcciones con dependencias (se actualizan al mover); longitudes, áreas, perímetros, ecuaciones, ángulos y relación paralelas/perpendiculares/secantes
+- [x] 5.3 Simbólico (opcional): derivar, simplificar, desarrollar, despejar (lineal y a·x² + b = 0) e integrar por tabla de reglas (polinomios, sen, cos, exp, 1/x con argumento lineal), con comprobación por derivación; fuera de la tabla avisa en lugar de dar un resultado erróneo
+
+Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos donde se cruzan superficies); no hay integración por partes ni sustitución general; la construcción geométrica no se guarda en el .calcnb (sí su imagen y medidas en el cuaderno).
+
+**Criterio de cierre:** ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
 
 ### Fase 6 — Pulido
 
@@ -274,3 +280,4 @@ Nuevas pestañas **Hoja** y **Herramientas** (Finanzas · Constantes · Unidades
 | 2026-12-14 | Fase 3 aprobada por el usuario y subida a GitHub                                                                                                                                                                                     | Fase 4                                |
 | 2026-12-14 | Fase 4: hoja de cálculo con fórmulas y exportación a Excel, finanzas (TVM, amortización, VPN/TIR), constantes y unidades. 328 pruebas                                                                                                | Revisión del usuario; Fase 5          |
 | 2026-12-14 | Fase 4 aprobada y subida a GitHub                                                                                                                                                                                                    | Fase 5                                |
+| 2026-12-14 | Fase 5: pestaña Geometría (3D y plano interactivo) y Álgebra simbólica. 346 pruebas                                                                                                                                                  | Revisión del usuario; Fase 6          |

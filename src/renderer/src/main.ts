@@ -7,6 +7,7 @@ import { Keypad } from './keypad'
 import { state } from './state'
 import { AlgebraView } from './views/algebra-view'
 import { CalcView } from './views/calc-view'
+import { GeometryView } from './views/geometry-view'
 import { GraphView } from './views/graph-view'
 import { NotebookView } from './views/notebook-view'
 import { SheetView } from './views/sheet-view'
@@ -17,12 +18,13 @@ import { ToolsView } from './views/tools-view'
 MathfieldElement.fontsDirectory = null
 MathfieldElement.soundsDirectory = null
 
-type ViewId = 'calc' | 'graph' | 'algebra' | 'stats' | 'sheet' | 'tools' | 'notebook'
+type ViewId = 'calc' | 'graph' | 'algebra' | 'stats' | 'geometry' | 'sheet' | 'tools' | 'notebook'
 
 const calcView = new CalcView()
 const graphView = new GraphView()
 const algebraView = new AlgebraView()
 const statsView = new StatsView()
+const geometryView = new GeometryView()
 const sheetView = new SheetView()
 const toolsView = new ToolsView()
 const notebookView = new NotebookView()
@@ -31,6 +33,7 @@ const views: Record<ViewId, HTMLElement> = {
   graph: graphView.el,
   algebra: algebraView.el,
   stats: statsView.el,
+  geometry: geometryView.el,
   sheet: sheetView.el,
   tools: toolsView.el,
   notebook: notebookView.el,
@@ -54,6 +57,7 @@ const tabs = (Object.keys(views) as ViewId[]).map((id) =>
       graph: 'Gráficas',
       algebra: 'Álgebra',
       stats: 'Estadística',
+      geometry: 'Geometría',
       sheet: 'Hoja',
       tools: 'Herramientas',
       notebook: 'Cuaderno',
@@ -61,7 +65,7 @@ const tabs = (Object.keys(views) as ViewId[]).map((id) =>
   ),
 )
 const nbCount = h('span', { class: 'badge' })
-tabs[6]!.append(nbCount)
+tabs[7]!.append(nbCount)
 
 const angleBtn = h('button', {
   class: 'mode',
@@ -130,7 +134,7 @@ state.on('notebook', renderHeader)
 state.on('view', renderHeader)
 show('calc')
 
-// Atajos: ⌘1–7 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
+// Atajos: ⌘1–8 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
 document.addEventListener('keydown', (e) => {
   if (!e.metaKey) return
   if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) {
@@ -156,6 +160,7 @@ document.addEventListener('keydown', (e) => {
   graphView,
   algebraView,
   statsView,
+  geometryView,
   sheetView,
   toolsView,
   notebookView,

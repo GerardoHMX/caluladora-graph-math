@@ -40,6 +40,20 @@ export class Geo3DError extends Error {
 
 const f = (v: number) => formatNumber(Math.abs(v) < 1e-12 ? 0 : v, 8).text
 const pt = (p: Vec3) => `(${f(p[0])}, ${f(p[1])}, ${f(p[2])})`
+/** «x», «(x − 2)» o «(x + 2)». */
+const sh = (v: string, h: number) =>
+  Math.abs(h) < 1e-12 ? v : h > 0 ? `(${v} − ${f(h)})` : `(${v} + ${f(-h)})`
+/** «x + y − 2z» a partir de coeficientes. */
+export function linearCombo(coefs: number[], vars: string[]): string {
+  let out = ''
+  coefs.forEach((cf, i) => {
+    if (Math.abs(cf) < 1e-12) return
+    const abs = Math.abs(cf)
+    const term = `${abs === 1 ? '' : f(abs)}${vars[i]}`
+    out += out ? (cf < 0 ? ` − ${term}` : ` + ${term}`) : cf < 0 ? `−${term}` : term
+  })
+  return out || '0'
+}
 
 /** Superficie z = f(x, y) sobre una rejilla n × n. Las celdas con valores no finitos se omiten. */
 export function surface(
@@ -191,7 +205,7 @@ export function sphere(c: Vec3, r: number, color: string, label: string, n = 28)
       { label: 'Esfera', text: `centro ${pt(c)}, radio ${f(r)}` },
       {
         label: 'Ecuación',
-        text: `(x − ${f(c[0])})² + (y − ${f(c[1])})² + (z − ${f(c[2])})² = ${f(r * r)}`,
+        text: `${sh('x', c[0])}² + ${sh('y', c[1])}² + ${sh('z', c[2])}² = ${f(r * r)}`,
       },
       { label: 'Área', text: `4πr² = ${f(4 * Math.PI * r * r)}` },
       { label: 'Volumen', text: `4/3·πr³ = ${f((4 / 3) * Math.PI * r ** 3)}` },

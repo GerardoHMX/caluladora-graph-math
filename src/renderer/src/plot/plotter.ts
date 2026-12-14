@@ -79,6 +79,8 @@ export interface Scene {
   rects?: RectItem[]
   segs?: SegItem[]
   dots?: DotItem[]
+  /** Polígonos rellenos (geometría). */
+  polys?: Array<{ pts: Array<{ x: number; y: number }>; color: string; opacity?: number }>
   /** Ocultar el eje/etiquetas Y (p. ej. diagrama de caja). */
   hideY?: boolean
 }
@@ -212,6 +214,13 @@ export function renderSvg(
     const hgt = Math.abs(py(r.y1) - py(r.y0))
     parts.push(
       `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(hgt)}" fill="${r.color}" fill-opacity="${r.opacity ?? 0.55}" stroke="${r.color}" stroke-width="1.2"/>`,
+    )
+  }
+
+  // Polígonos
+  for (const pg of scene.polys ?? []) {
+    parts.push(
+      `<polygon points="${pg.pts.map((p) => `${f2(px(p.x))},${f2(py(p.y))}`).join(' ')}" fill="${pg.color}" fill-opacity="${pg.opacity ?? 0.18}" stroke="${pg.color}" stroke-width="1.8"/>`,
     )
   }
 

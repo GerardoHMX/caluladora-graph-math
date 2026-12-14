@@ -23,7 +23,8 @@ describe('Geometría 3D (spec §12)', () => {
   it('esfera: área y volumen', () => {
     const r = space3d.sphere([0, 0, 0], 3, '#000', 'S')
     expect(info(r, 'Volumen')).toBe('4/3·πr³ = 113.09734')
-    expect(info(r, 'Ecuación')).toBe('(x − 0)² + (y − 0)² + (z − 0)² = 9')
+    expect(info(r, 'Ecuación')).toBe('x² + y² + z² = 9')
+    expect(space3d.linearCombo([1, -2, 0.5], ['x', 'y', 'z'])).toBe('x − 2y + 0.5z')
   })
   it('cilindro y cono', () => {
     expect(info(space3d.cylinder([0, 0, 0], 2, 5, '#000', 'C'), 'Volumen')).toBe('πr²h = 62.831853')

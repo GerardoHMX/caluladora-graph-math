@@ -15,6 +15,12 @@ import {
   prettyExpr,
   rref,
   sampleParametric,
+  splitRelation,
+  symDerivative,
+  symExpand,
+  symIntegral,
+  symSimplify,
+  symSolveFor,
   solveEquation,
   solveFormula,
   solveInequality,
@@ -36,7 +42,7 @@ import { fmt } from '../pretty'
 import { setupMathfield } from '../keypad'
 import { state } from '../state'
 
-type Section = 'eq' | 'sys' | 'ineq' | 'solver' | 'mat' | 'seq' | 'conic' | 'base'
+type Section = 'eq' | 'sys' | 'ineq' | 'solver' | 'mat' | 'seq' | 'conic' | 'sym' | 'base'
 
 const SECTIONS: Array<[Section, string]> = [
   ['eq', 'Ecuación'],
@@ -46,6 +52,7 @@ const SECTIONS: Array<[Section, string]> = [
   ['mat', 'Matrices'],
   ['seq', 'Sucesiones'],
   ['conic', 'Cónicas'],
+  ['sym', 'Simbólico'],
   ['base', 'Base N'],
 ]
 
@@ -125,6 +132,7 @@ export class AlgebraView {
       mat: this.matrixPanel(),
       seq: this.sequencePanel(),
       conic: this.conicPanel(),
+      sym: this.symbolicPanel(),
       base: this.basePanel(),
     }
     this.el = h('section', { class: 'view algebra-view' }, this.nav, this.body)
@@ -1210,6 +1218,93 @@ export class AlgebraView {
           '+ Gráfica al cuaderno',
         ),
       ),
+    )
+  }
+
+  // ---------------------------------------------------------------- simbólico
+
+  private symbolicPanel(): HTMLElement {
+    const mf = this.field('\\left(x+1\\right)^{2}\\cdot\\sin\\left(x\\right)', 'Expresión')
+    const variable = this.numberInput('x', 'Variable', 'num short')
+    const out = h('div', { class: 'alg-out' })
+    const run = (op: 'deriv' | 'integ' | 'simp' | 'expand' | 'solve') => {
+      try {
+        const latex = mf.value
+        const v = variable.value.trim() || 'x'
+        const expr = state.calc.translate(latex)
+        const vL = v.replace(/_(\w+)/, '_{$1}')
+        if (op === 'solve') {
+          const rel = splitRelation(expr)
+          if (!rel || rel.op !== '=')
+            throw new CalcError('Para despejar escribe una ecuación con «=»')
+          const sols = symSolveFor(rel.lhs, rel.rhs, v)
+          this.result('sym', out, {
+            title: `Despejar ${v}`,
+            problem: [line(latex)],
+            lines: sols.map((r) => ({ latex: `${vL}=${r.latex}`, text: `${v} = ${r.text}` })),
+          })
+          return
+        }
+        if (splitRelation(expr))
+          throw new CalcError('Escribe una expresión sin «=» (para ecuaciones usa Despejar)')
+        const titles = {
+          deriv: `Derivada respecto a ${v}`,
+          integ: `Integral indefinida respecto a ${v}`,
+          simp: 'Simplificación',
+          expand: 'Desarrollo',
+        }
+        const r =
+          op === 'deriv'
+            ? symDerivative(expr, v)
+            : op === 'integ'
+              ? symIntegral(expr, v)
+              : op === 'simp'
+                ? symSimplify(expr)
+                : symExpand(expr)
+        const lhs = {
+          deriv: `\\frac{\\mathrm{d}}{\\mathrm{d}${vL}}\\left(${latex}\\right)`,
+          integ: `\\int ${latex}\\,\\mathrm{d}${vL}`,
+          simp: latex,
+          expand: latex,
+        }[op]
+        this.result('sym', out, {
+          title: titles[op],
+          problem: [line(latex)],
+          lines: [
+            {
+              latex: `${lhs}=${r.latex}${op === 'integ' ? '+C' : ''}`,
+              text: `${r.text}${op === 'integ' ? ' + C' : ''}`,
+            },
+          ],
+          note:
+            op === 'deriv' || op === 'integ'
+              ? 'Las funciones trigonométricas se derivan e integran en radianes.'
+              : undefined,
+        })
+      } catch (err) {
+        this.fail(out, err)
+      }
+    }
+    return h(
+      'div',
+      { class: 'alg-panel' },
+      h(
+        'p',
+        { class: 'muted' },
+        'Cálculo simbólico básico: derivadas, integrales de casos habituales (polinomios, sen, cos, exp, 1/x), simplificar, desarrollar y despejar ecuaciones lineales o de la forma a·x² + b = 0.',
+      ),
+      mf,
+      h(
+        'div',
+        { class: 'alg-options' },
+        h('label', {}, 'Variable ', variable),
+        h('button', { class: 'btn primary', onclick: () => run('deriv') }, 'Derivar'),
+        h('button', { class: 'btn primary', onclick: () => run('integ') }, 'Integrar'),
+        h('button', { class: 'btn', onclick: () => run('simp') }, 'Simplificar'),
+        h('button', { class: 'btn', onclick: () => run('expand') }, 'Desarrollar'),
+        h('button', { class: 'btn', onclick: () => run('solve') }, 'Despejar'),
+      ),
+      out,
     )
   }
 

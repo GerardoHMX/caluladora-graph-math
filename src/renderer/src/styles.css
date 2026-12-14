@@ -90,7 +90,7 @@ body {
   color: var(--fg);
   font: inherit;
   font-weight: 500;
-  padding: 5px 11px;
+  padding: 5px 9px;
   border-radius: 6px;
   cursor: pointer;
 }
@@ -113,6 +113,7 @@ body {
   display: none;
 }
 .doc-title {
+  min-width: 0;
   color: var(--muted);
   margin-left: 10px;
   white-space: nowrap;
@@ -1184,6 +1185,127 @@ input.num.wide-num {
   text-align: left;
 }
 
+/* ------------------------------------------------------------------ geometría */
+.geometry-view {
+  display: flex;
+  flex-direction: column;
+}
+.geo-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.geo3d,
+.geo-plane {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.geo-side {
+  width: 320px;
+  flex: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 14px 20px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+.geo-side.right {
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+.geo-side h3 {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 14px 0 8px;
+}
+.geo-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+.plot3d {
+  cursor: grab;
+}
+.obj3d {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+.obj3d-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.obj3d-head strong {
+  flex: 1;
+  font-size: 12.5px;
+}
+.obj3d .fn-row {
+  grid-template-columns: auto 1fr;
+}
+.param-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 6px;
+}
+.param-grid label {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: var(--muted);
+}
+.param-grid input.num.tiny {
+  width: 100%;
+}
+.add-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.btn.ghost.small {
+  margin: 0;
+  padding: 4px;
+  font-size: 12px;
+}
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.info-line {
+  font-size: 12.5px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--soft);
+}
+.geo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.geo-hint {
+  font-size: 12.5px;
+}
+.geo-board {
+  cursor: crosshair;
+}
+.relation {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
 /* ------------------------------------------------------------------ cuaderno */
 .notebook-view {
   display: flex;
@@ -1567,6 +1689,7 @@ body.no-keypad .keypad {
   .graph-view,
   .algebra-view,
   .stats-view,
+  .geometry-view,
   .sheet-view {
     display: none !important;
   }
