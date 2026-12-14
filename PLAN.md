@@ -4,6 +4,7 @@
 
 - Especificación funcional completa: [`calculadora_grafica.md`](calculadora_grafica.md)
 - Fecha de inicio del plan: 2026-12-14
+- Repositorio: https://github.com/GerardoHMX/caluladora-graph-math (público, licencia MIT, rama `main`)
 
 ---
 
