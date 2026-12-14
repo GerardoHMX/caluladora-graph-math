@@ -1115,6 +1115,8 @@ export class AlgebraView {
       ['Circunferencia', 'x^{2}+y^{2}-4x+6y-12=0'],
       ['Hipérbola', '\\frac{x^{2}}{16}-\\frac{y^{2}}{9}=1'],
       ['Parábola', 'y^{2}=8x'],
+      ['Hipérbola xy = 1', 'xy=1'],
+      ['Elipse girada', '5x^{2}-6xy+5y^{2}=8'],
     ]
     const run = () => {
       try {
@@ -1152,7 +1154,7 @@ export class AlgebraView {
             slope: l.m,
             intercept: l.b,
             x0: l.x0,
-            color: l.kind === 'asymptote' ? '#8250df' : '#bc4c00',
+            color: l.kind === 'asymptote' ? '#8250df' : l.kind === 'axis' ? '#8c959f' : '#bc4c00',
             dashed: true,
           })),
           shade: null,
@@ -1179,7 +1181,7 @@ export class AlgebraView {
       h(
         'p',
         { class: 'muted' },
-        'Escribe la ecuación en cualquier forma (general o canónica). Se analizan cónicas con ejes paralelos a los coordenados.',
+        'Escribe la ecuación en cualquier forma (general o canónica). Si tiene término xy (cónica girada) se giran los ejes y los resultados se dan en las coordenadas originales.',
       ),
       mf,
       h(

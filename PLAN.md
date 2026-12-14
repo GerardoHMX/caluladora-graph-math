@@ -204,7 +204,7 @@ Nueva pestaña **Estadística**; en Gráficas, funciones paramétricas/polares, 
 - [x] 3.1 Gráficas paramétricas x(t), y(t) y polares r(θ) con rango del parámetro (respetan DEG/RAD); botón **1:1** de escala igual
 - [x] 3.2 Deslizadores automáticos: cada letra sin valor (a, b, c…) se vuelve un parámetro con rango editable (y = ax² + bx + c)
 - [x] 3.3 Límite en x → a por tabla de valores (detecta laterales distintos y divergencia); máximo y mínimo absolutos en [a, b] (optimización). La tabla de aproximación se calcula pero solo se muestra el resultado
-- [x] 3.4 Cónicas desde la ecuación general o canónica: tipo, ecuación canónica, centro, radios/semiejes, focos, vértices, ejes, directrices, asíntotas, excentricidad y gráfica. Sin cónicas rotadas (término xy)
+- [x] 3.4 Cónicas desde la ecuación general o canónica: tipo, ecuación canónica, centro, radios/semiejes, focos, vértices, ejes, directrices, asíntotas, excentricidad y gráfica. Cónicas rotadas (término xy) añadidas después de la Fase 6
 - [x] 3.5 Sucesiones aritméticas, geométricas, término general y recurrentes (Fibonacci) con tabla, Sₙ y gráfica
 - [x] 3.6 Descriptiva de 1 variable (con frecuencias): media, σ/s, varianzas, cuartiles (método de calculadora), rango, RIC, moda, tabla de frecuencias
 - [x] 3.7 Dos variables: covarianza, correlación; regresiones lineal, polinómica (grado 2–6, QR), exponencial, logarítmica y potencial con r, R² y predicción ŷ
@@ -256,7 +256,8 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 - Licencia de `buffers` (dependencia indirecta de exceljs, no usada): decidir si se distribuye la app a terceros.
 - Firma y notarización de Apple (99 USD/año) solo si se reparte la app.
 - Reducir el tamaño del `.app` (~330 MB) empaquetando el proceso principal.
-- Cónicas rotadas (término xy) e integración por partes.
+- Integración por partes.
+- [x] Cónicas rotadas (término xy) por giro de ejes (hecho 2026-12-14).
 - [x] Guardar las construcciones geométricas en el .calcnb (hecho 2026-12-14).
 
 ## 5. Riesgos y mitigación
@@ -295,3 +296,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Fase 5 aprobada y subida a GitHub                                                                                                                                                                                                    | Fase 6                                |
 | 2026-12-14 | Fase 6: menús nativos, preferencias, apariencia, plantilla de reporte con logo, ícono, manual y README. 362 pruebas                                                                                                                  | Revisión del usuario                  |
 | 2026-12-14 | Mejora: las construcciones de geometría en el plano se guardan en el .calcnb (validación al abrir, etiquetas sin repetir). 366 pruebas                                                                                               | Siguiente mejora opcional             |
+| 2026-12-14 | Mejora: cónicas rotadas (término xy) por giro de ejes, con elementos en coordenadas originales. 371 pruebas                                                                                                                          | Siguiente mejora opcional             |

@@ -71,8 +71,7 @@ describe('Cónicas (spec §14)', () => {
     expect(el(r, 'Foco')).toBe('(0, -15/4)')
     expect(el(r, 'Directriz')).toBe('y = -17/4')
   })
-  it('rechaza término xy y grado 3', () => {
-    expect(() => analyzeConic(calc, 'xy=1')).toThrow(/rotadas/)
+  it('rechaza ecuaciones que no son de segundo grado', () => {
     expect(() => analyzeConic(calc, 'x^{3}+y=0')).toThrow(/segundo grado/)
   })
   it('degenerada', () => expect(() => analyzeConic(calc, 'x^{2}+y^{2}=0')).toThrow(/degenerada/))
@@ -92,5 +91,70 @@ describe('Límites y optimización (spec §7)', () => {
       max: { x: 3, y: 18 },
       min: { x: -3, y: -18 },
     })
+  })
+})
+
+describe('Cónicas rotadas (término xy)', () => {
+  /** Comprueba que los puntos de las curvas dibujadas cumplen la ecuación original. */
+  const onCurve = (r: ReturnType<typeof analyzeConic>) => {
+    const [A, B, C, D, E, F] = r.coef
+    for (const c of r.curves) {
+      for (const t of [c.t0 + 0.3, (c.t0 + c.t1) / 2, c.t1 - 0.7]) {
+        const x = c.x(t)
+        const y = c.y(t)
+        const q = A * x * x + B * x * y + C * y * y + D * x + E * y + F
+        expect(Math.abs(q)).toBeLessThan(1e-7 * Math.max(1, x * x + y * y))
+      }
+    }
+  }
+
+  it('hipérbola equilátera xy = 1', () => {
+    const r = analyzeConic(calc, 'xy=1')
+    expect(r.type).toBe('hyperbola')
+    expect(r.rotation).toBeCloseTo(45, 12)
+    expect(el(r, 'Centro')).toBe('(0, 0)')
+    expect(el(r, 'Vértices')).toBe('(-1, -1), (1, 1)')
+    expect(el(r, 'Focos')).toBe('(-1.4142136, -1.4142136), (1.4142136, 1.4142136)')
+    expect(el(r, 'Asíntotas')).toBe('x = 0; y = 0')
+    expect(el(r, 'Excentricidad')).toBe('1.4142136')
+    expect(r.canonical.text).toBe('x′²/2 − y′²/2 = 1')
+    onCurve(r)
+  })
+
+  it('elipse 5x² − 6xy + 5y² = 8 (girada 45°)', () => {
+    const r = analyzeConic(calc, '5x^{2}-6xy+5y^{2}=8')
+    expect(r.type).toBe('ellipse')
+    expect(el(r, 'Semieje mayor a')).toBe('2')
+    expect(el(r, 'Semieje menor b')).toBe('1')
+    expect(el(r, 'Eje mayor')).toBe('y = x')
+    expect(el(r, 'Vértices')).toBe('(-1.4142136, -1.4142136), (1.4142136, 1.4142136)')
+    expect(el(r, 'Focos')).toBe('(-1.2247449, -1.2247449), (1.2247449, 1.2247449)')
+    expect(el(r, 'Discriminante B² − 4AC')).toBe('-64 (tipo elipse)')
+    onCurve(r)
+  })
+
+  it('parábola x² + 2xy + y² + x − y = 0', () => {
+    const r = analyzeConic(calc, 'x^{2}+2xy+y^{2}+x-y=0')
+    expect(r.type).toBe('parabola')
+    expect(el(r, 'Vértice')).toBe('(0, 0)')
+    expect(el(r, 'Eje')).toBe('y = −x')
+    expect(el(r, 'Abre hacia')).toBe('la dirección de 135°')
+    onCurve(r)
+  })
+
+  it('elipse desplazada y girada: el centro vuelve al sistema original', () => {
+    // (x − 1)² + (x − 1)(y − 2) + (y − 2)² = 3
+    const r = analyzeConic(
+      calc,
+      '\\left(x-1\\right)^{2}+\\left(x-1\\right)\\left(y-2\\right)+\\left(y-2\\right)^{2}=3',
+    )
+    expect(r.type).toBe('ellipse')
+    expect(el(r, 'Centro')).toBe('(1, 2)')
+    onCurve(r)
+  })
+
+  it('degeneradas con término xy', () => {
+    expect(() => analyzeConic(calc, 'xy=0')).toThrow(/degenerada/)
+    expect(() => analyzeConic(calc, 'x^{2}+2xy+y^{2}=0')).toThrow(/degenerada/)
   })
 })
