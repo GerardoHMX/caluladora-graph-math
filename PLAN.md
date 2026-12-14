@@ -195,7 +195,7 @@ Nueva pestaña **Álgebra** con secciones Ecuación · Sistema · Inecuación ·
 - [x] 2.9 Base N de 32 bits: DEC/HEX/BIN/OCT, AND/OR/XOR/XNOR/NOT, aritmética entera. (Va en su sección de Álgebra; no hay pestaña de teclado Base-N)
 - [x] 2.10 Bloque «solución» en el cuaderno: planteamiento, resultado, nota y pasos → Word (ecuaciones nativas) y Excel (hoja «Álgebra» con valores numéricos)
 
-**Criterio de cierre:** resolver los ejemplos de la especificación (x² − 5x + 6 > 0, Ec = mv²/2) y un sistema de circuito, y llevarlos al cuaderno. ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
+**Criterio de cierre:** resolver los ejemplos de la especificación (x² − 5x + 6 > 0, Ec = mv²/2) y un sistema de circuito, y llevarlos al cuaderno. ✅ Verificado automáticamente y **validado por el usuario** (2026-12-14).
 
 ### Fase 3 — Análisis, estadística y gráficas avanzadas (spec §3, §7, §14–§18)
 
@@ -261,3 +261,4 @@ Nueva pestaña **Álgebra** con secciones Ecuación · Sistema · Inecuación ·
 | 2026-12-14 | Fase 1: motor (traductor LaTeX, calculadora, análisis numérico), interfaz (Cálculo, Gráficas, Cuaderno, teclado propio), exportación Word/Excel/PDF/PNG/SVG/portapapeles. 165 pruebas + pruebas de humo en la app real y empaquetada | Validar .docx/.xlsx en Office; Fase 2 |
 | 2026-12-14 | Historial reescrito sin `Co-Authored-By` y subido. Usuario validó Word/Excel: Fase 1 cerrada                                                                                                                                         | 2.1                                   |
 | 2026-12-14 | Fase 2: motor de álgebra (polinomios, sistemas con fracciones y pasos, inecuaciones, solver, matrices, vectores, complejos, base N), vista Álgebra, teclado Matrices/Complejos, bloque «solución» exportable. 234 pruebas            | Revisión del usuario; Fase 3          |
+| 2026-12-14 | Usuario validó la Fase 2; cambios subidos a GitHub                                                                                                                                                                                   | 3.1                                   |
