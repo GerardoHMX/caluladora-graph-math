@@ -135,6 +135,10 @@ export interface NotebookMeta {
   /** Fecha ISO (AAAA-MM-DD). */
   date: string
   pageSize: PageSize
+  /** Empresa, escuela o departamento (encabezado del reporte). */
+  organization?: string
+  /** Logo como data URL (PNG/JPEG). */
+  logo?: string
 }
 
 export interface Notebook {

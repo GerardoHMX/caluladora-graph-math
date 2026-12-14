@@ -11,6 +11,7 @@ import { GeometryView } from './views/geometry-view'
 import { GraphView } from './views/graph-view'
 import { NotebookView } from './views/notebook-view'
 import { SheetView } from './views/sheet-view'
+import { openManual } from './help'
 import { StatsView } from './views/stats-view'
 import { ToolsView } from './views/tools-view'
 
@@ -75,11 +76,17 @@ const angleBtn = h('button', {
     renderHeader()
   },
 })
+const helpBtn = h(
+  'button',
+  { class: 'mode', title: 'Manual de usuario (⌘?)', onclick: () => openManual() },
+  '?',
+)
 const keypadBtn = h('button', {
   class: 'mode',
   title: 'Mostrar u ocultar el teclado',
   onclick: () => {
     document.body.classList.toggle('no-keypad')
+    saveSettings()
     renderHeader()
   },
 })
@@ -116,6 +123,7 @@ app.append(
     h('span', { class: 'spacer' }),
     angleBtn,
     keypadBtn,
+    helpBtn,
   ),
   h(
     'div',
@@ -135,22 +143,90 @@ state.on('view', renderHeader)
 show('calc')
 
 // Atajos: ⌘1–8 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
-document.addEventListener('keydown', (e) => {
-  if (!e.metaKey) return
-  if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) {
-    show(
-      (['calc', 'graph', 'algebra', 'stats', 'sheet', 'tools', 'notebook'] as const)[
-        Number(e.key) - 1
-      ]!,
-    )
-    e.preventDefault()
-  } else if (e.key.toLowerCase() === 's') {
-    void notebookView.save(e.shiftKey)
-    e.preventDefault()
-  } else if (e.key.toLowerCase() === 'o') {
-    void notebookView.open()
-    e.preventDefault()
+// ---------------------------------------------------------------- preferencias
+
+interface Settings {
+  angle: 'deg' | 'rad'
+  keypad: boolean
+  keypadSize: 'small' | 'normal' | 'large'
+  theme: 'system' | 'light' | 'dark'
+}
+const SETTINGS_KEY = 'calculadora-grafica:preferencias'
+function loadSettings(): Settings {
+  const base: Settings = { angle: 'deg', keypad: true, keypadSize: 'normal', theme: 'system' }
+  try {
+    return {
+      ...base,
+      ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<Settings>),
+    }
+  } catch {
+    return base
   }
+}
+const settings = loadSettings()
+function saveSettings(): void {
+  settings.angle = state.angle
+  settings.keypad = !document.body.classList.contains('no-keypad')
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+}
+function applySettings(): void {
+  state.angle = settings.angle
+  document.body.classList.toggle('no-keypad', !settings.keypad)
+  document.body.dataset['keypad'] = settings.keypadSize
+  void window.calc.setTheme(settings.theme)
+  renderHeader()
+}
+applySettings()
+state.on('angle', saveSettings)
+
+// ---------------------------------------------------------------- menú nativo
+
+window.calc.onMenu((action) => {
+  if (action.startsWith('view:')) return show(action.slice(5) as ViewId)
+  if (action.startsWith('theme:')) {
+    settings.theme = action.slice(6) as Settings['theme']
+    return saveSettings()
+  }
+  switch (action) {
+    case 'new':
+      return notebookView.newNotebook()
+    case 'open':
+      return void notebookView.open()
+    case 'save':
+      return void notebookView.save(false)
+    case 'saveAs':
+      return void notebookView.save(true)
+    case 'export:docx':
+    case 'export:xlsx':
+    case 'export:pdf':
+      show('notebook')
+      return void notebookView.exportAs(action.slice(7) as 'docx' | 'xlsx' | 'pdf')
+    case 'print':
+      show('notebook')
+      return void notebookView.print()
+    case 'angle':
+      state.angle = state.angle === 'deg' ? 'rad' : 'deg'
+      return renderHeader()
+    case 'keypad:toggle':
+      document.body.classList.toggle('no-keypad')
+      saveSettings()
+      return renderHeader()
+    case 'keypad:small':
+    case 'keypad:normal':
+    case 'keypad:large':
+      settings.keypadSize = action.slice(7) as Settings['keypadSize']
+      document.body.dataset['keypad'] = settings.keypadSize
+      document.body.classList.remove('no-keypad')
+      saveSettings()
+      return renderHeader()
+    case 'help:manual':
+      return openManual()
+  }
+})
+
+window.calc.onOpenFile(({ path, json }) => {
+  show('notebook')
+  notebookView.openFromFinder(json, path)
 })
 
 // Para pruebas automáticas (CALC_SMOKE_SCRIPT).

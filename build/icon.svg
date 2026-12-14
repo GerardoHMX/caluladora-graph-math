@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="curve" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#f97316"/>
+    </linearGradient>
+    <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  </g>
+  <g clip-path="url(#sq)">
+    <!-- cuadrícula -->
+    <g stroke="#ffffff" stroke-opacity="0.12" stroke-width="6">
+      <path d="M232 100V924M364 100V924M628 100V924M760 100V924M892 100V924"/>
+      <path d="M100 232H924M100 364H924M100 628H924M100 760H924M100 892H924"/>
+    </g>
+    <!-- ejes -->
+    <g stroke="#ffffff" stroke-opacity="0.75" stroke-width="12" stroke-linecap="round">
+      <path d="M150 586H874"/>
+      <path d="M380 160V864"/>
+    </g>
+    <!-- curva y = sen -->
+    <path d="M140 640 C 240 380, 330 330, 420 460 S 600 760, 700 560 S 840 260, 900 300"
+          fill="none" stroke="url(#curve)" stroke-width="44" stroke-linecap="round"/>
+    <!-- punto de intersección -->
+    <circle cx="560" cy="586" r="34" fill="#ffffff"/>
+    <circle cx="560" cy="586" r="18" fill="#f97316"/>
+  </g>
+</svg>

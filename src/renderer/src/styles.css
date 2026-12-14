@@ -1345,6 +1345,47 @@ input.num.wide-num {
   padding-bottom: 12px;
   margin-bottom: 20px;
 }
+.nb-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.nb-org {
+  flex: 1;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  color: #57606a;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+.nb-logo img {
+  max-height: 56px;
+  max-width: 220px;
+  display: block;
+}
+.logo-wrap {
+  position: relative;
+}
+.logo-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #ffffff;
+  opacity: 0;
+}
+.logo-wrap:hover .logo-remove {
+  opacity: 1;
+}
+.btn.ghost.logo-add {
+  width: auto;
+  margin: 0;
+  color: #57606a;
+  background: transparent;
+}
 .meta-title {
   width: 100%;
   font-family: inherit;
@@ -1645,6 +1686,77 @@ body.no-keypad .keypad {
   padding: 0;
 }
 
+/* Tamaños del teclado (Ver → Tamaño del teclado) */
+body[data-keypad='small'] .keypad {
+  width: 290px;
+}
+body[data-keypad='small'] .key {
+  height: 40px;
+  font-size: 12.5px;
+}
+body[data-keypad='small'] .k-num,
+body[data-keypad='small'] .k-op {
+  font-size: 15px;
+}
+body[data-keypad='large'] .keypad {
+  width: 400px;
+}
+body[data-keypad='large'] .key {
+  height: 60px;
+  font-size: 16px;
+}
+body[data-keypad='large'] .k-num,
+body[data-keypad='large'] .k-op {
+  font-size: 21px;
+}
+
+/* Manual */
+.modal.manual {
+  position: relative;
+  width: min(820px, 90vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 26px 34px;
+}
+.manual-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.manual-body h1 {
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+.manual-body h2 {
+  font-size: 17px;
+  margin: 22px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.manual-body p,
+.manual-body li {
+  line-height: 1.55;
+}
+.manual-body table {
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+.manual-body th,
+.manual-body td {
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  text-align: left;
+}
+.manual-body th {
+  background: var(--soft);
+}
+.manual-body code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  background: var(--soft);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
 /* ------------------------------------------------------------------ avisos */
 .toast {
   position: fixed;
@@ -1710,7 +1822,12 @@ body.no-keypad .keypad {
     padding: 0;
     border-radius: 0;
   }
-  .nb-meta select {
+  .nb-meta select,
+  .logo-add,
+  .logo-remove {
+    display: none;
+  }
+  .nb-org:placeholder-shown {
     display: none;
   }
   .nb-meta input {

@@ -19,5 +19,11 @@ mac:
       arch: arm64
   # D8: sin firma de Apple (uso personal). Abrir la primera vez con clic derecho → Abrir.
   identity: null
+  icon: build/icon.icns
   extendInfo:
     CFBundleDisplayName: Calculadora Gráfica
+fileAssociations:
+  - ext: calcnb
+    name: Cuaderno de la Calculadora Gráfica
+    role: Editor
+    icon: build/icon.icns

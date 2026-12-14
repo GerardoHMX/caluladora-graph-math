@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import { toExcelFormula } from '../src/export/excel-formula'
-import { buildDocx } from '../src/export/docx-export'
+import { buildDocx, imageSize } from '../src/export/docx-export'
 import { buildXlsx } from '../src/export/xlsx-export'
 import { emptyNotebook, type Notebook } from '../src/notebook/model'
 
@@ -185,5 +185,28 @@ describe('Exportar la hoja de cálculo', () => {
     expect(xml).toContain('<w:tbl>')
     expect(xml).toContain('>26<')
     expect(xml).not.toContain('=A2')
+  })
+})
+
+describe('Plantilla de reporte', () => {
+  it('Word lleva organización, logo y encabezado en cada página', async () => {
+    const nb = sample()
+    nb.meta.organization = 'Ingeniería ACME'
+    nb.meta.logo = PNG
+    const zip = await JSZip.loadAsync(await buildDocx(nb))
+    const doc = await zip.file('word/document.xml')!.async('string')
+    expect(doc).toContain('Ingeniería ACME')
+    const header = Object.keys(zip.files).find((f) => /^word\/header\d*\.xml$/.test(f))!
+    expect(await zip.file(header)!.async('string')).toContain('Ingeniería ACME · Prueba')
+    // logo + gráfica dibujados (docx guarda una sola vez las imágenes idénticas)
+    expect(doc.match(/<w:drawing>/g)).toHaveLength(2)
+  })
+  it('tamaño de imagen PNG y JPEG', () => {
+    const png = Buffer.from(PNG.split(',')[1]!, 'base64')
+    expect(imageSize(png, 'png')).toEqual({ width: 1, height: 1 })
+    const jpg = Buffer.from([
+      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x30, 0x00, 0x40, 0, 0, 0, 0, 0,
+    ])
+    expect(imageSize(jpg, 'jpg')).toEqual({ width: 64, height: 48 })
   })
 })

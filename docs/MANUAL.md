@@ -1,0 +1,100 @@
+# Manual de usuario — Calculadora Gráfica
+
+Calculadora científica y graficadora para macOS. Calcula, grafica, resuelve, analiza datos y arma un **cuaderno de trabajo** que puedes entregar en **Word**, **Excel** o **PDF**.
+
+## Primeros pasos
+
+- La ventana tiene pestañas arriba: **Cálculo, Gráficas, Álgebra, Estadística, Geometría, Hoja, Herramientas y Cuaderno** (⌘1 a ⌘8).
+- A la derecha está el **teclado en pantalla**. Puedes ocultarlo (⌘K) o cambiar su tamaño en **Ver → Tamaño del teclado**.
+- El botón **DEG / RAD** cambia entre grados y radianes (⌘D). La app recuerda tu elección.
+- En cualquier resultado, **+ Cuaderno** lo añade a tu reporte.
+
+## Escribir fórmulas
+
+Puedes usar el teclado en pantalla o el de la Mac:
+
+| Escribes                        | Obtienes                                |
+| ------------------------------- | --------------------------------------- |
+| `/`                             | fracción (con → sales del denominador)  |
+| `^`                             | exponente (con → sales del exponente)   |
+| `sqrt`                          | raíz cuadrada                           |
+| `pi`                            | π                                       |
+| `sen`, `cos`, `tg`, `log`, `ln` | funciones (log = decimal, ln = natural) |
+| `5 → A` (tecla →)               | guarda 5 en la variable A               |
+| Enter                           | EXE (calcular)                          |
+| Esc                             | AC (borrar)                             |
+
+En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en naranja) y **ALPHA** escribe las variables A–F, M, X, Y (en rojo). Las pestañas **f(x)**, **Matriz**, **ℂ** y **Estad.** tienen más funciones.
+
+## Cálculo
+
+- Operaciones con fracciones exactas: **S⇔D** cambia entre fracción y decimal.
+- Variables (`5 → A`), **Ans** (último resultado), factorial, nCr, nPr, MCD, MCM, factorización (FACT).
+- Integrales definidas, derivadas en un punto y sumatorios desde la pestaña **f(x)** del teclado.
+- Matrices (`MatA`…`MatF`), vectores `[1,2,3]`, números complejos (`3+4i`, forma polar `5∠30`).
+- Probabilidad: `normcd(a, b, μ, σ)`, `invnorm(p)`, `binompdf(k, n, p)`…
+
+## Gráficas
+
+- Hasta 6 funciones: **y = f(x)**, **paramétricas** x(t), y(t) y **polares** r(θ).
+- Si escribes letras sin valor (por ejemplo `ax² + bx + c`) aparecen **deslizadores** para cambiarlas.
+- Arrastra para mover, rueda para acercar. **Estándar**, **Trig**, **Ajustar Y** y **1:1** ajustan la ventana.
+- **Análisis**: raíces, máximos y mínimos, corte con el eje Y, intersecciones, derivada y tangente en x₀, límite, integral con área sombreada y máximo/mínimo absolutos en [a, b].
+- **Tabla** muestra valores; puedes copiarla o añadirla al cuaderno.
+
+## Álgebra
+
+- **Ecuación**: polinomios de cualquier grado (todas las raíces, también complejas) o ecuaciones exponenciales, logarítmicas y trigonométricas por búsqueda numérica en un intervalo.
+- **Sistema**: de 2 a 6 incógnitas con fracciones exactas y **pasos** de la reducción por filas.
+- **Inecuación**: polinómicas, con el resultado en intervalos.
+- **Solver**: escribe una fórmula (por ejemplo `Ec = ½mv²`), elige la incógnita y llena los datos.
+- **Matrices**: MatA…MatF con determinante, inversa, transpuesta y forma escalonada con pasos.
+- **Sucesiones** (aritméticas, geométricas, recurrentes) y **Cónicas** (elementos y gráfica).
+- **Simbólico**: derivar, integrar casos habituales, simplificar, desarrollar y despejar.
+- **Base N**: decimal, hexadecimal, binario y octal con operaciones lógicas.
+
+## Estadística
+
+- Escribe los datos en las columnas **X**, **Y** y **Frec.**, pégalos desde Excel o usa **Importar CSV/Excel…**.
+- **Descriptiva** de una y dos variables, **Regresión** (lineal, polinómica, exponencial, logarítmica, potencial), **Gráficos** (histograma, caja, dispersión), **Distribuciones**, **Inferencia** (intervalos y contrastes) y **Simulación**.
+
+## Geometría
+
+- **Espacio 3D**: superficies z = f(x, y), planos, esferas, cilindros, conos y rectas. Arrastra para girar.
+- **Geometría en el plano**: elige una herramienta y haz clic en la cuadrícula. Si mueves un punto (herramienta **Mover**), la construcción se actualiza. **Relación** dice si dos rectas son paralelas o perpendiculares.
+
+## Hoja
+
+Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, `=SI(A1>0;"sí";"no")`, `=A2*$B$1`. Enter baja, Tab avanza. **Rellenar ↓** copia una fórmula ajustando las referencias. **Excel** exporta la hoja con sus fórmulas.
+
+## Herramientas
+
+- **Finanzas**: interés simple y compuesto, valor del dinero en el tiempo (N, I%, VP, PAGO, VF), tabla de amortización, VPN y TIR, conversión de tasas. Lo que recibes va positivo y lo que pagas, negativo.
+- **Constantes** físicas (con **Insertar** en la calculadora) y **Unidades** (12 magnitudes).
+
+## Cuaderno y entrega
+
+- El cuaderno reúne títulos, notas, cálculos, gráficas, tablas y resultados. Reordénalos con ↑ ↓.
+- En el encabezado escribe el **título**, el **autor**, la **organización** y añade un **logo**.
+- **Word**: ecuaciones editables, gráficas en alta resolución y tablas. **Excel**: fórmulas reales. **PDF** e **Imprimir** en tamaño Carta o A4.
+- **Guardar** (⌘S) crea un archivo `.calcnb` que puedes volver a abrir (también con doble clic en Finder).
+
+## Atajos de teclado
+
+| Atajo    | Acción                       |
+| -------- | ---------------------------- |
+| ⌘1 … ⌘8  | Cambiar de pestaña           |
+| ⌘N / ⌘O  | Nuevo cuaderno / Abrir       |
+| ⌘S / ⇧⌘S | Guardar / Guardar como       |
+| ⌘E / ⇧⌘E | Exportar a Word / a Excel    |
+| ⌘P       | Imprimir                     |
+| ⌘D       | Grados / radianes            |
+| ⌘K       | Mostrar u ocultar el teclado |
+| ⌘?       | Este manual                  |
+
+## Límites conocidos
+
+- La búsqueda numérica de raíces puede no encontrar todas las soluciones fuera del intervalo elegido.
+- La integración simbólica cubre casos habituales; no hace integración por partes.
+- Las cónicas con término x·y (rotadas) no se analizan.
+- En 3D, donde dos superficies se cruzan puede verse algún defecto de dibujo.

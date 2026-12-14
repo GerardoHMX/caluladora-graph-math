@@ -21,7 +21,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "licenses": "node scripts/third-party-notices.mjs",
-    "dist": "npm run build && npm run licenses && electron-builder --mac --dir"
+    "dist": "npm run build && npm run licenses && electron-builder --mac --dir",
+    "icon": "electron scripts/make-icon.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

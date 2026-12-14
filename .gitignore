@@ -10,3 +10,4 @@ coverage/
 .idea/
 THIRD_PARTY_NOTICES.txt
 *.tsbuildinfo
+build/icon.iconset/

@@ -12,6 +12,7 @@
     "src/engine/**/*",
     "tests/**/*",
     "src/export/**/*",
-    "src/notebook/**/*"
+    "src/notebook/**/*",
+    "src/renderer/src/markdown.ts"
   ]
 }

@@ -20,6 +20,19 @@ const api = {
     smokePath?: string,
   ): Promise<{ name: string; headers: string[]; rows: string[][] } | null> =>
     ipcRenderer.invoke('file:importTable', smokePath),
+  /** Acciones del menú nativo. Devuelve una función para dejar de escuchar. */
+  onMenu: (cb: (action: string) => void): (() => void) => {
+    const h = (_e: unknown, action: string) => cb(action)
+    ipcRenderer.on('menu', h)
+    return () => ipcRenderer.off('menu', h)
+  },
+  /** Cuaderno abierto desde Finder (doble clic en un .calcnb). */
+  onOpenFile: (cb: (file: { path: string; json: string }) => void): void => {
+    ipcRenderer.on('open-file', (_e, file: { path: string; json: string }) => cb(file))
+  },
+  setTheme: (source: 'system' | 'light' | 'dark'): Promise<void> =>
+    ipcRenderer.invoke('theme:set', source),
+  pickImage: (): Promise<string | null> => ipcRenderer.invoke('file:pickImage'),
   copyImage: (pngDataUrl: string): Promise<void> => ipcRenderer.invoke('clip:image', pngDataUrl),
   copyRich: (html: string, text: string): Promise<void> =>
     ipcRenderer.invoke('clip:rich', html, text),

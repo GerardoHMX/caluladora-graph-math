@@ -1,4 +1,15 @@
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, shell } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  ClipboardItem,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  nativeTheme,
+  shell,
+} from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -6,8 +17,38 @@ import { buildDocx } from '../export/docx-export'
 import { buildXlsx } from '../export/xlsx-export'
 import { importCsv, importXlsx } from '../export/import-table'
 import { parseNotebook } from '../notebook/model'
+import { buildMenu } from './menu'
 
 app.setName('Calculadora Gráfica')
+app.setAboutPanelOptions({
+  applicationName: 'Calculadora Gráfica',
+  applicationVersion: app.getVersion(),
+  copyright: '© 2026 GerardoHuizar — Licencia MIT',
+  credits: 'Calculadora científica y graficadora para macOS.',
+})
+
+let mainWindow: BrowserWindow | null = null
+/** Archivo .calcnb abierto desde Finder antes de que la ventana esté lista. */
+let pendingOpen: string | null = null
+
+async function sendOpenFile(path: string): Promise<void> {
+  if (!mainWindow) {
+    pendingOpen = path
+    return
+  }
+  try {
+    const json = await readFile(path, 'utf8')
+    mainWindow.webContents.send('open-file', { path, json })
+    app.addRecentDocument(path)
+  } catch {
+    dialog.showErrorBox('No se pudo abrir', path)
+  }
+}
+
+app.on('open-file', (e, path) => {
+  e.preventDefault()
+  void sendOpenFile(path)
+})
 
 // Pruebas automáticas: los diálogos de guardar escriben en esta carpeta sin preguntar.
 const SMOKE_OUT = process.env['CALC_SMOKE_OUT']
@@ -105,6 +146,25 @@ function registerIpc(): void {
     return importCsv(name, await readFile(path, 'utf8'))
   })
 
+  ipcMain.handle('theme:set', (_e, source: 'system' | 'light' | 'dark') => {
+    nativeTheme.themeSource = source
+  })
+
+  ipcMain.handle('file:pickImage', async (e) => {
+    const res = await dialog.showOpenDialog(winOf(e), {
+      properties: ['openFile'],
+      filters: [{ name: 'Imagen', extensions: ['png', 'jpg', 'jpeg'] }],
+    })
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    // Se reduce a 400 px de alto como máximo para no inflar el cuaderno.
+    let img = nativeImage.createFromPath(path)
+    if (img.isEmpty()) throw new Error('No se pudo leer la imagen')
+    const { height } = img.getSize()
+    if (height > 400) img = img.resize({ height: 400, quality: 'best' })
+    return img.toDataURL()
+  })
+
   ipcMain.handle('clip:image', async (_e, dataUrl: string) => {
     const png = Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64')
     await clipboard.write([
@@ -150,7 +210,18 @@ function createWindow(): void {
     },
   })
 
+  mainWindow = win
   win.once('ready-to-show', () => win.show())
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null
+  })
+  win.webContents.once('did-finish-load', () => {
+    if (pendingOpen) {
+      const p = pendingOpen
+      pendingOpen = null
+      void sendOpenFile(p)
+    }
+  })
 
   // Avisar si el cuaderno tiene cambios sin guardar.
   let confirmedClose = false
@@ -234,6 +305,14 @@ function createWindow(): void {
             await new Promise((r) => setTimeout(r, 200))
           }
         }
+        // CALC_SMOKE_MENU='["view:stats", …]': acciones del menú nativo, como si se eligieran.
+        const menuActions = process.env['CALC_SMOKE_MENU']
+        if (menuActions) {
+          for (const a of JSON.parse(menuActions) as string[]) {
+            win.webContents.send('menu', a)
+            await new Promise((r) => setTimeout(r, 250))
+          }
+        }
         const scriptPath = process.env['CALC_SMOKE_SCRIPT']
         if (scriptPath) {
           try {
@@ -261,6 +340,12 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  Menu.setApplicationMenu(buildMenu(() => mainWindow, !app.isPackaged))
+  if (!app.isPackaged && process.platform === 'darwin') {
+    const icon = join(import.meta.dirname, '../../build/icon.png')
+    const img = nativeImage.createFromPath(icon)
+    if (!img.isEmpty()) app.dock?.setIcon(img)
+  }
   registerIpc()
   createWindow()
   app.on('activate', () => {

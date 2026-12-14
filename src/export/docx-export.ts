@@ -7,6 +7,7 @@ import {
   BorderStyle,
   Document,
   Footer,
+  Header,
   HeadingLevel,
   ImageRun,
   Math as DocxMath,
@@ -276,6 +277,49 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+/** Logo y organización arriba del título (plantilla de reporte). */
+function brandParagraphs(nb: Notebook): Paragraph[] {
+  const children: ParagraphChild[] = []
+  const logo = nb.meta.logo
+  if (logo && /^data:image\/(png|jpe?g);base64,/.test(logo)) {
+    const type = /^data:image\/png/.test(logo) ? 'png' : 'jpg'
+    const data = Buffer.from(logo.replace(/^data:image\/[a-z]+;base64,/, ''), 'base64')
+    const { width, height } = imageSize(data, type)
+    const h = 56
+    children.push(
+      new ImageRun({
+        type,
+        data,
+        transformation: { width: Math.round((width * h) / height), height: h },
+      }),
+    )
+  }
+  if (nb.meta.organization) {
+    if (children.length) children.push(new TextRun({ text: '   ' }))
+    children.push(
+      new TextRun({ text: nb.meta.organization, bold: true, size: 26, color: '57606A' }),
+    )
+  }
+  return children.length ? [new Paragraph({ spacing: { after: 120 }, children })] : []
+}
+
+/** Dimensiones de un PNG o JPEG a partir de sus bytes (sin dependencias). */
+export function imageSize(data: Buffer, type: 'png' | 'jpg'): { width: number; height: number } {
+  if (type === 'png' && data.length > 24)
+    return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) }
+  // JPEG: buscar el marcador SOF0/SOF2.
+  let i = 2
+  while (i + 9 < data.length) {
+    if (data[i] !== 0xff) break
+    const marker = data[i + 1]!
+    const len = data.readUInt16BE(i + 2)
+    if (marker >= 0xc0 && marker <= 0xc3)
+      return { height: data.readUInt16BE(i + 5), width: data.readUInt16BE(i + 7) }
+    i += 2 + len
+  }
+  return { width: 160, height: 56 }
+}
+
 export async function buildDocx(nb: Notebook): Promise<Buffer> {
   const page = PAGES[nb.meta.pageSize] ?? PAGES.Letter
   const contentWidthPx = Math.floor(((page.width - 2 * MARGIN) / 1440) * 96)
@@ -295,6 +339,22 @@ export async function buildDocx(nb: Notebook): Promise<Buffer> {
             margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
           },
         },
+        headers: {
+          default: new Header({
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [
+                  new TextRun({
+                    text: [nb.meta.organization, nb.meta.title].filter(Boolean).join(' · '),
+                    size: 16,
+                    color: '8C959F',
+                  }),
+                ],
+              }),
+            ],
+          }),
+        },
         footers: {
           default: new Footer({
             children: [
@@ -312,6 +372,7 @@ export async function buildDocx(nb: Notebook): Promise<Buffer> {
           }),
         },
         children: [
+          ...brandParagraphs(nb),
           new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(nb.meta.title)] }),
           ...(metaLine
             ? [

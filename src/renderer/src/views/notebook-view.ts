@@ -3,6 +3,7 @@
  * con guardar/abrir y exportación a Word, Excel, PDF e impresión.
  */
 import {
+  emptyNotebook,
   newId,
   parseNotebook,
   serializeNotebook,
@@ -17,6 +18,8 @@ import { state } from '../state'
 export class NotebookView {
   readonly el: HTMLElement
   private readonly doc: HTMLElement
+  private readonly logoBox: HTMLElement
+  private readonly org: HTMLInputElement
   private readonly meta: {
     title: HTMLInputElement
     author: HTMLInputElement
@@ -54,6 +57,14 @@ export class NotebookView {
         h('option', { value: 'A4' }, 'A4'),
       ),
     }
+    this.org = h('input', {
+      class: 'nb-org',
+      type: 'text',
+      placeholder: 'Empresa, escuela o departamento',
+      'aria-label': 'Organización',
+      oninput: (e: Event) => this.setMeta('organization', (e.target as HTMLInputElement).value),
+    })
+    this.logoBox = h('div', { class: 'nb-logo' })
     this.doc = h('div', { class: 'nb-blocks' })
 
     const toolbar = h(
@@ -95,6 +106,7 @@ export class NotebookView {
           h(
             'header',
             { class: 'nb-header' },
+            h('div', { class: 'nb-brand' }, this.org, this.logoBox),
             this.meta.title,
             h('div', { class: 'nb-meta' }, this.meta.author, this.meta.date, this.meta.page),
           ),
@@ -104,6 +116,44 @@ export class NotebookView {
     )
     state.on('notebook', () => this.render())
     this.render()
+  }
+
+  private renderLogo(): void {
+    const logo = state.notebook.meta.logo
+    this.logoBox.replaceChildren(
+      logo
+        ? h(
+            'div',
+            { class: 'logo-wrap' },
+            h('img', { src: logo, alt: 'Logo' }),
+            h(
+              'button',
+              {
+                class: 'icon-btn danger logo-remove',
+                title: 'Quitar logo',
+                onclick: () => ((state.notebook.meta.logo = undefined), state.markDirty()),
+              },
+              '✕',
+            ),
+          )
+        : h(
+            'button',
+            {
+              class: 'btn ghost logo-add',
+              onclick: async () => {
+                try {
+                  const data = await window.calc.pickImage()
+                  if (!data) return
+                  state.notebook.meta.logo = data
+                  state.markDirty()
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : 'No se pudo leer la imagen', 'error')
+                }
+              },
+            },
+            '+ Logo',
+          ),
+    )
   }
 
   private setMeta<K extends keyof typeof state.notebook.meta>(
@@ -132,6 +182,8 @@ export class NotebookView {
     this.meta.author.value = meta.author
     this.meta.date.value = meta.date
     this.meta.page.value = meta.pageSize
+    this.org.value = meta.organization ?? ''
+    this.renderLogo()
     if (!blocks.length) {
       this.doc.replaceChildren(
         h(
@@ -362,18 +414,22 @@ export class NotebookView {
     toast('Cuaderno guardado')
   }
 
+  private confirmDiscard(question: string): boolean {
+    return !(state.dirty && state.notebook.blocks.length) || window.confirm(question)
+  }
+
   async open(): Promise<void> {
-    if (
-      state.dirty &&
-      state.notebook.blocks.length &&
-      !window.confirm('Hay cambios sin guardar. ¿Abrir otro cuaderno de todas formas?')
-    )
+    if (!this.confirmDiscard('Hay cambios sin guardar. ¿Abrir otro cuaderno de todas formas?'))
       return
     const res = await window.calc.openNotebook()
-    if (!res) return
+    if (res) this.load(res.json, res.path)
+  }
+
+  /** Carga un cuaderno (desde el diálogo o desde Finder). */
+  load(json: string, path: string | null): void {
     try {
-      state.notebook = parseNotebook(res.json)
-      state.notebookPath = res.path
+      state.notebook = parseNotebook(json)
+      state.notebookPath = path
       for (const [k, v] of Object.entries(state.notebook.variables)) state.calc.vars.set(k, v)
       state.dirty = false
       state.emit('notebook')
@@ -383,6 +439,25 @@ export class NotebookView {
     } catch (err) {
       toast(err instanceof Error ? err.message : 'No se pudo abrir', 'error')
     }
+  }
+
+  /** Abre un cuaderno recibido desde Finder, preguntando si hay cambios sin guardar. */
+  openFromFinder(json: string, path: string): void {
+    if (!this.confirmDiscard('Hay cambios sin guardar. ¿Abrir el cuaderno de todas formas?')) return
+    this.load(json, path)
+  }
+
+  newNotebook(): void {
+    if (
+      !this.confirmDiscard('Hay cambios sin guardar. ¿Empezar un cuaderno nuevo de todas formas?')
+    )
+      return
+    state.notebook = emptyNotebook()
+    state.notebookPath = null
+    state.dirty = false
+    state.emit('notebook')
+    state.emit('sheet')
+    state.emit('view')
   }
 
   async exportAs(kind: 'docx' | 'xlsx' | 'pdf'): Promise<void> {

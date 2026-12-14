@@ -10,6 +10,11 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
+    // Scripts CommonJS de herramientas (se ejecutan con Electron/Node).
+    files: ['scripts/**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     // The math engine must stay UI-free (decision D10 in PLAN.md).
     files: ['src/engine/**/*.ts'],
     rules: {

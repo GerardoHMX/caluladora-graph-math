@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 6 — Pulido                                                                |
-| Última tarea completada | Fase 5 (5.1–5.3)                                                               |
-| Siguiente tarea         | 6.2 Menús nativos y atajos                                                     |
+| Fase en curso           | Todas las fases terminadas (0–6) → revisión del usuario                        |
+| Última tarea completada | Fase 6 (6.1–6.5) y 1.6e                                                        |
+| Siguiente tarea         | Revisión del usuario; mejoras opcionales (ver Pendientes)                      |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -138,7 +138,7 @@ Cálculo científico (spec §2)
 - [x] 1.6b Pestañas del teclado: Cálculo · f(x) · Matriz · ℂ · Estad.
 - [x] 1.6c Teclado físico: `/` fracción, `^` potencia (sin salto automático: 2^10 = 1024), `sqrt`, `pi`, `sen`, `tg`, `log`, flechas, Enter = EXE, Esc = AC. ⌘Z es nativo de MathLive (no probado automáticamente)
 - [x] 1.6d Español: `sen`/`tg`/`mcd`/`mcm`, menús y mensajes en español. Separador decimal: **punto** (decisión del usuario); la coma configurable queda descartada por ahora
-- [~] 1.6e Mostrar/ocultar teclado ✔. Ajustar su tamaño: pendiente
+- [x] 1.6e Mostrar/ocultar teclado y tamaño pequeño/normal/grande (hecho en la Fase 6)
 
 Gráficas (spec §3, §7)
 
@@ -242,11 +242,21 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 
 ### Fase 6 — Pulido
 
-- [ ] 6.1 Plantilla de reporte: encabezado con título, autor, fecha, logo
-- [ ] 6.2 Atajos de teclado y menús nativos de macOS
-- [ ] 6.3 Modo claro / oscuro
-- [ ] 6.4 Icono de la app
-- [ ] 6.5 Manual de usuario breve
+- [x] 6.1 Plantilla de reporte: organización y logo en el encabezado del cuaderno; en Word, logo + organización sobre el título y encabezado «organización · título» en cada página; también en PDF/impresión
+- [x] 6.2 Menús nativos de macOS en español (Archivo, Edición, Ver, Ventana, Ayuda) con atajos ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⇧⌘E, ⌘P, ⌘1–⌘8, ⌘D, ⌘K, ⌘?; panel «Acerca de»; abrir .calcnb con doble clic en Finder (asociación de archivos)
+- [x] 6.3 Apariencia automática, clara u oscura (Ver → Apariencia); preferencias recordadas (DEG/RAD, teclado, tamaño, tema)
+- [x] 6.4 Ícono propio (`build/icon.svg` → `npm run icon` genera PNG e ICNS)
+- [x] 6.5 Manual de usuario (`docs/MANUAL.md`), visible en Ayuda → Manual de usuario (⌘?); README del repositorio
+- [x] 1.6e (pendiente de la Fase 1) Tamaño del teclado: pequeño, normal o grande
+
+**Criterio de cierre:** ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
+
+## Pendientes y mejoras opcionales
+
+- Licencia de `buffers` (dependencia indirecta de exceljs, no usada): decidir si se distribuye la app a terceros.
+- Firma y notarización de Apple (99 USD/año) solo si se reparte la app.
+- Reducir el tamaño del `.app` (~330 MB) empaquetando el proceso principal.
+- Cónicas rotadas (término xy), integración por partes, guardar construcciones geométricas en el .calcnb.
 
 ## 5. Riesgos y mitigación
 
@@ -282,3 +292,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Fase 4 aprobada y subida a GitHub                                                                                                                                                                                                    | Fase 5                                |
 | 2026-12-14 | Fase 5: pestaña Geometría (3D y plano interactivo) y Álgebra simbólica. 346 pruebas                                                                                                                                                  | Revisión del usuario; Fase 6          |
 | 2026-12-14 | Fase 5 aprobada y subida a GitHub                                                                                                                                                                                                    | Fase 6                                |
+| 2026-12-14 | Fase 6: menús nativos, preferencias, apariencia, plantilla de reporte con logo, ícono, manual y README. 362 pruebas                                                                                                                  | Revisión del usuario                  |
