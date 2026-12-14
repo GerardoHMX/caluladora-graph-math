@@ -3,11 +3,18 @@
  */
 import { MathfieldElement } from 'mathlive'
 import {
+  analyzeConic,
+  arithmetic,
   basen,
   CalcError,
+  explicitSequence,
+  geometric,
+  recursiveSequence,
+  type SequenceTerm,
   formatNumber,
   prettyExpr,
   rref,
+  sampleParametric,
   solveEquation,
   solveFormula,
   solveInequality,
@@ -16,12 +23,20 @@ import {
   type Cx,
   type RrefStep,
 } from '@engine/index'
-import { newId, type MathLine, type SolutionBlock } from '../../../notebook/model'
-import { h, tex, toast } from '../dom'
+import {
+  newId,
+  type GraphBlock,
+  type MathLine,
+  type SolutionBlock,
+  type TableBlock,
+} from '../../../notebook/model'
+import { h, svgToPng, tex, toast } from '../dom'
+import { InteractivePlot, renderSvg, type Scene } from '../plot/plotter'
+import { fmt } from '../pretty'
 import { setupMathfield } from '../keypad'
 import { state } from '../state'
 
-type Section = 'eq' | 'sys' | 'ineq' | 'solver' | 'mat' | 'base'
+type Section = 'eq' | 'sys' | 'ineq' | 'solver' | 'mat' | 'seq' | 'conic' | 'base'
 
 const SECTIONS: Array<[Section, string]> = [
   ['eq', 'Ecuación'],
@@ -29,6 +44,8 @@ const SECTIONS: Array<[Section, string]> = [
   ['ineq', 'Inecuación'],
   ['solver', 'Solver'],
   ['mat', 'Matrices'],
+  ['seq', 'Sucesiones'],
+  ['conic', 'Cónicas'],
   ['base', 'Base N'],
 ]
 
@@ -106,6 +123,8 @@ export class AlgebraView {
       ineq: this.inequalityPanel(),
       solver: this.solverPanel(),
       mat: this.matrixPanel(),
+      seq: this.sequencePanel(),
+      conic: this.conicPanel(),
       base: this.basePanel(),
     }
     this.el = h('section', { class: 'view algebra-view' }, this.nav, this.body)
@@ -828,6 +847,369 @@ export class AlgebraView {
         h('button', { class: 'btn primary', onclick: runExpr }, 'Calcular'),
       ),
       exprOut,
+    )
+  }
+
+  // ---------------------------------------------------------------- gráfica auxiliar
+
+  /** Gráfica compacta para sucesiones y cónicas, con botón «+ Cuaderno». */
+  private miniPlot(): {
+    plot: InteractivePlot
+    el: HTMLElement
+    scene: { current: Scene }
+    addToNotebook: (title: string, results: GraphBlock['results']) => Promise<void>
+  } {
+    const scene = {
+      current: {
+        window: { xmin: -10, xmax: 10, ymin: -10, ymax: 10 },
+        functions: [],
+        markers: [],
+        lines: [],
+        shade: null,
+      } as Scene,
+    }
+    const plot = new InteractivePlot(scene.current, (w) => {
+      scene.current = { ...scene.current, window: w }
+    })
+    const el = h('div', { class: 'alg-plot' }, plot.el)
+    const addToNotebook = async (title: string, results: GraphBlock['results']) => {
+      const W = 960
+      const H = 600
+      const svg = renderSvg(scene.current, W, H, { legend: true })
+      const png = await svgToPng(svg, W, H, 2.5)
+      state.addBlock({
+        id: newId(),
+        type: 'graph',
+        title,
+        functions: [],
+        window: { ...scene.current.window },
+        svg,
+        png,
+        width: W,
+        height: H,
+        results,
+        angle: state.angle,
+      })
+      toast('Gráfica añadida al cuaderno')
+    }
+    return { plot, el, scene, addToNotebook }
+  }
+
+  // ---------------------------------------------------------------- sucesiones
+
+  private sequencePanel(): HTMLElement {
+    const kind = h(
+      'select',
+      { 'aria-label': 'Tipo de sucesión' },
+      h('option', { value: 'arith' }, 'Aritmética  aₙ = a₁ + (n − 1)·d'),
+      h('option', { value: 'geom' }, 'Geométrica  aₙ = a₁·rⁿ⁻¹'),
+      h('option', { value: 'explicit' }, 'Término general  aₙ = f(n)'),
+      h('option', { value: 'rec' }, 'Recurrente  aₙ = f(aₙ₋₁, aₙ₋₂, n)'),
+    )
+    kind.value = 'rec'
+    const a1 = this.numberInput('1', 'a₁')
+    const a2 = this.numberInput('1', 'a₂ o razón')
+    const count = this.numberInput('10', 'Número de términos')
+    const formula = this.field('a+b', 'Fórmula')
+    const hint = h('p', { class: 'muted' })
+    const labelA2 = h('span', {})
+    const labelA1 = h('label', {}, 'a₁ ', a1)
+    const out = h('div', { class: 'alg-out' })
+    const tableBox = h('div', { class: 'seq-table' })
+    const mini = this.miniPlot()
+    let lastTerms: SequenceTerm[] = []
+
+    const sync = () => {
+      const k = kind.value
+      formula.style.display = k === 'explicit' || k === 'rec' ? '' : 'none'
+      labelA2.textContent =
+        k === 'arith'
+          ? 'Diferencia d '
+          : k === 'geom'
+            ? 'Razón r '
+            : k === 'rec'
+              ? 'a₂ (opcional) '
+              : ''
+      a2.style.display = k === 'explicit' ? 'none' : ''
+      labelA1.style.display = k === 'explicit' ? 'none' : ''
+      hint.textContent =
+        k === 'explicit'
+          ? 'Escribe aₙ en función de n. Ej.: n², 1/n, (−1)ⁿ/n.'
+          : k === 'rec'
+            ? 'Escribe aₙ usando a = aₙ₋₁, b = aₙ₋₂ y n. Ej.: Fibonacci → a + b con a₁ = a₂ = 1.'
+            : ''
+      if (k === 'explicit' && !formula.value) formula.value = 'n^{2}'
+    }
+    kind.addEventListener('change', () => {
+      if (kind.value === 'explicit') formula.value = 'n^{2}'
+      if (kind.value === 'rec') formula.value = 'a+b'
+      if (kind.value === 'arith') a2.value = '3'
+      if (kind.value === 'geom') a2.value = '2'
+      sync()
+    })
+    const run = () => {
+      try {
+        const n = Math.round(state.calc.evaluateNumber(count.value))
+        const k = kind.value
+        let terms: SequenceTerm[]
+        let title: string
+        let general: MathLine
+        if (k === 'arith') {
+          const A = state.calc.evaluateNumber(a1.value)
+          const d = state.calc.evaluateNumber(a2.value)
+          terms = arithmetic(A, d, n)
+          title = 'Progresión aritmética'
+          general = {
+            latex: `a_{n}=${formatNumber(A).latex}+\\left(n-1\\right)\\cdot${formatNumber(d).latex}`,
+            text: `aₙ = ${formatNumber(A).text} + (n − 1)·${formatNumber(d).text}`,
+          }
+        } else if (k === 'geom') {
+          const A = state.calc.evaluateNumber(a1.value)
+          const r = state.calc.evaluateNumber(a2.value)
+          terms = geometric(A, r, n)
+          title = 'Progresión geométrica'
+          general = {
+            latex: `a_{n}=${formatNumber(A).latex}\\cdot${formatNumber(r).latex}^{n-1}`,
+            text: `aₙ = ${formatNumber(A).text}·${formatNumber(r).text}^(n−1)`,
+          }
+        } else if (k === 'explicit') {
+          terms = explicitSequence(state.calc, formula.value, n)
+          title = 'Sucesión (término general)'
+          general = { latex: `a_{n}=${formula.value}`, text: `aₙ = ${plain(formula.value)}` }
+        } else {
+          const init = [state.calc.evaluateNumber(a1.value)]
+          if (a2.value.trim()) init.push(state.calc.evaluateNumber(a2.value))
+          terms = recursiveSequence(state.calc, formula.value, init, n)
+          title = 'Sucesión recurrente'
+          general = {
+            latex: `a_{n}=${formula.value.replace(/\ba\b/g, 'a_{n-1}').replace(/\bb\b/g, 'a_{n-2}')}`,
+            text: `aₙ = ${plain(formula.value)} (a = aₙ₋₁, b = aₙ₋₂)`,
+          }
+        }
+        lastTerms = terms
+        const last = terms[terms.length - 1]!
+        this.result('seq', out, {
+          title,
+          problem: [general],
+          lines: [
+            {
+              latex: `a_{${last.n}}=${num(last.value).latex}`,
+              text: `a${last.n} = ${num(last.value).text}`,
+            },
+            {
+              latex: `S_{${last.n}}=${num(last.sum).latex}`,
+              text: `S${last.n} = ${num(last.sum).text}`,
+            },
+          ],
+        })
+        tableBox.replaceChildren(
+          h(
+            'table',
+            { class: 'values' },
+            h('thead', {}, h('tr', {}, h('th', {}, 'n'), h('th', {}, 'aₙ'), h('th', {}, 'Sₙ'))),
+            h(
+              'tbody',
+              {},
+              ...terms.map((t) =>
+                h(
+                  'tr',
+                  {},
+                  h('td', {}, String(t.n)),
+                  h('td', {}, fmt(t.value)),
+                  h('td', {}, fmt(t.sum)),
+                ),
+              ),
+            ),
+          ),
+        )
+        // Gráfica de puntos (n, aₙ)
+        const ys = terms.map((t) => t.value).filter(Number.isFinite)
+        let lo = Math.min(0, ...ys)
+        let hi = Math.max(0, ...ys)
+        if (hi - lo < 1e-9) hi = lo + 1
+        const pad = (hi - lo) * 0.1
+        lo -= pad
+        hi += pad
+        mini.scene.current = {
+          window: { xmin: 0, xmax: terms.length + 1, ymin: lo, ymax: hi },
+          functions: [],
+          markers: [],
+          lines: [],
+          shade: null,
+          dots: terms
+            .filter((t) => Number.isFinite(t.value))
+            .map((t) => ({ x: t.n, y: t.value, color: '#0969da' })),
+        }
+        mini.plot.update(mini.scene.current)
+      } catch (err) {
+        this.fail(out, err)
+      }
+    }
+    const addTable = () => {
+      if (!lastTerms.length) return toast('Calcula primero la sucesión', 'error')
+      const block: TableBlock = {
+        id: newId(),
+        type: 'table',
+        title: this.lastSolution.seq?.title ?? 'Sucesión',
+        columns: [
+          { header: 'n', expr: null },
+          { header: 'aₙ', expr: null },
+          { header: 'Sₙ', expr: null },
+        ],
+        rows: lastTerms.map((t) => [t.n, t.value, t.sum]),
+        angle: state.angle,
+      }
+      state.addBlock(block)
+      toast('Tabla añadida al cuaderno')
+    }
+    sync()
+    requestAnimationFrame(run)
+    return h(
+      'div',
+      { class: 'alg-panel' },
+      h('div', { class: 'alg-options' }, kind),
+      formula,
+      hint,
+      h(
+        'div',
+        { class: 'alg-options' },
+        labelA1,
+        h('label', {}, labelA2, a2),
+        h('label', {}, 'Términos ', count),
+        h('button', { class: 'btn primary', onclick: run }, 'Calcular'),
+      ),
+      out,
+      h('div', { class: 'seq-layout' }, tableBox, mini.el),
+      h(
+        'div',
+        { class: 'row-buttons' },
+        h('button', { class: 'btn', onclick: addTable }, '+ Tabla al cuaderno'),
+        h(
+          'button',
+          {
+            class: 'btn',
+            onclick: () => void mini.addToNotebook(this.lastSolution.seq?.title ?? 'Sucesión', []),
+          },
+          '+ Gráfica al cuaderno',
+        ),
+      ),
+    )
+  }
+
+  // ---------------------------------------------------------------- cónicas
+
+  private conicPanel(): HTMLElement {
+    const mf = this.field('\\frac{x^{2}}{9}+\\frac{y^{2}}{4}=1', 'Ecuación de la cónica')
+    const out = h('div', { class: 'alg-out' })
+    const mini = this.miniPlot()
+    const examples: Array<[string, string]> = [
+      ['Elipse', '\\frac{x^{2}}{9}+\\frac{y^{2}}{4}=1'],
+      ['Circunferencia', 'x^{2}+y^{2}-4x+6y-12=0'],
+      ['Hipérbola', '\\frac{x^{2}}{16}-\\frac{y^{2}}{9}=1'],
+      ['Parábola', 'y^{2}=8x'],
+    ]
+    const run = () => {
+      try {
+        const r = analyzeConic(state.calc, mf.value)
+        this.result('conic', out, {
+          title: r.name,
+          problem: [line(mf.value)],
+          lines: [
+            { latex: r.canonical.latex, text: r.canonical.text },
+            ...r.elements.map((e) => ({
+              latex: `\\text{${e.label}: }${e.latex}`,
+              text: `${e.label}: ${e.text}`,
+            })),
+          ],
+        })
+        // Ventana con la misma escala en ambos ejes, centrada en la cónica.
+        const xs = r.points.map((p) => p.x)
+        const ys = r.points.map((p) => p.y)
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+        const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+        const span = Math.max(
+          8,
+          (Math.max(...xs) - Math.min(...xs)) * 2.2,
+          (Math.max(...ys) - Math.min(...ys)) * 2.2,
+        )
+        const { width, height } = mini.plot.size
+        const hw = span / 2
+        const hh = (hw * height) / width
+        const win = { xmin: cx - hw, xmax: cx + hw, ymin: cy - hh, ymax: cy + hh }
+        mini.scene.current = {
+          window: win,
+          functions: [],
+          markers: r.points.map((p) => ({ x: p.x, y: p.y, label: p.label, color: '#24292f' })),
+          lines: r.lines.map((l) => ({
+            slope: l.m,
+            intercept: l.b,
+            x0: l.x0,
+            color: l.kind === 'asymptote' ? '#8250df' : '#bc4c00',
+            dashed: true,
+          })),
+          shade: null,
+          curves: [
+            {
+              segments: r.curves.flatMap((c) => sampleParametric(c.x, c.y, c.t0, c.t1, win, 1200)),
+              color: '#0969da',
+              label: `${r.name}: ${r.canonical.text}`,
+            },
+          ],
+        }
+        mini.plot.update(mini.scene.current)
+      } catch (err) {
+        this.fail(out, err)
+      }
+    }
+    mf.addEventListener('input', (e) => {
+      if ((e as InputEvent).inputType === 'insertLineBreak') run()
+    })
+    requestAnimationFrame(() => requestAnimationFrame(run))
+    return h(
+      'div',
+      { class: 'alg-panel' },
+      h(
+        'p',
+        { class: 'muted' },
+        'Escribe la ecuación en cualquier forma (general o canónica). Se analizan cónicas con ejes paralelos a los coordenados.',
+      ),
+      mf,
+      h(
+        'div',
+        { class: 'alg-options' },
+        h('button', { class: 'btn primary', onclick: run }, 'Analizar'),
+        h('span', { class: 'muted' }, 'Ejemplos:'),
+        ...examples.map(([label, latex]) =>
+          h(
+            'button',
+            {
+              class: 'chip',
+              onclick: () => {
+                mf.value = latex
+                run()
+              },
+            },
+            label,
+          ),
+        ),
+      ),
+      h('div', { class: 'conic-layout' }, out, mini.el),
+      h(
+        'div',
+        { class: 'row-buttons' },
+        h(
+          'button',
+          {
+            class: 'btn',
+            onclick: () =>
+              void mini.addToNotebook(
+                this.lastSolution.conic?.title ?? 'Cónica',
+                this.lastSolution.conic?.lines.map((l) => ({ label: '', text: l.text })) ?? [],
+              ),
+          },
+          '+ Gráfica al cuaderno',
+        ),
+      ),
     )
   }
 

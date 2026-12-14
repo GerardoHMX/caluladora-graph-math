@@ -70,6 +70,8 @@ export interface GraphBlock {
   width: number
   height: number
   results: ResultLine[]
+  /** Valores de los parámetros (deslizadores) usados en las funciones. */
+  params?: Record<string, number>
   angle: AngleMode
 }
 

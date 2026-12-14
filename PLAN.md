@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 3 — Análisis, estadística y gráficas avanzadas                            |
-| Última tarea completada | Fase 2 (2.1–2.10)                                                              |
-| Siguiente tarea         | 3.1 Gráficas paramétricas y polares                                            |
+| Fase en curso           | Fase 3 terminada → revisión del usuario; siguiente: Fase 4                     |
+| Última tarea completada | Fase 3 (3.1–3.12)                                                              |
+| Siguiente tarea         | Revisión del usuario; luego 4.1 Hoja de cálculo                                |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -38,20 +38,20 @@
 
 ## 2. Stack tecnológico (versiones verificadas 2026-12-14)
 
-| Área                       | Librería                                                | Licencia                |
-| -------------------------- | ------------------------------------------------------- | ----------------------- |
-| App de escritorio          | electron 45, electron-builder 26, vite 8                | MIT                     |
-| Lenguaje                   | typescript 6.0                                          | Apache-2.0              |
-| Motor de cálculo           | mathjs 15                                               | Apache-2.0              |
-| Entrada matemática natural | mathlive 0.111                                          | MIT                     |
-| Render de fórmulas         | katex 0.19                                              | MIT                     |
-| Gráficas 2D                | function-plot 1.26 / jsxgraph 1.14 (geometría, cónicas) | MIT / MIT o LGPL        |
-| Gráficas 3D                | three 0.187 o plotly.js 4                               | MIT                     |
-| Estadística y probabilidad | jstat 1.9                                               | MIT (confirmar en repo) |
-| Exportar Word              | docx 9                                                  | MIT                     |
-| Exportar Excel             | exceljs 4                                               | MIT                     |
-| CAS opcional               | nerdamer 2 / algebrite 1                                | Apache-2.0 / MIT        |
-| Pruebas                    | vitest                                                  | MIT                     |
+| Área                       | Librería                                                | Licencia         |
+| -------------------------- | ------------------------------------------------------- | ---------------- |
+| App de escritorio          | electron 45, electron-builder 26, vite 8                | MIT              |
+| Lenguaje                   | typescript 6.0                                          | Apache-2.0       |
+| Motor de cálculo           | mathjs 15                                               | Apache-2.0       |
+| Entrada matemática natural | mathlive 0.111                                          | MIT              |
+| Render de fórmulas         | katex 0.19                                              | MIT              |
+| Gráficas 2D                | function-plot 1.26 / jsxgraph 1.14 (geometría, cónicas) | MIT / MIT o LGPL |
+| Gráficas 3D                | three 0.187 o plotly.js 4                               | MIT              |
+| Estadística y probabilidad | implementación propia (`src/engine/stats`), sin jstat   | —                |
+| Exportar Word              | docx 9                                                  | MIT              |
+| Exportar Excel             | exceljs 4                                               | MIT              |
+| CAS opcional               | nerdamer 2 / algebrite 1                                | Apache-2.0 / MIT |
+| Pruebas                    | vitest                                                  | MIT              |
 
 Entorno: macOS 15 (Apple Silicon), **Node 24 vía nvm** (`.nvmrc`; el global del usuario sigue en Node 20), sin Xcode (no hace falta).
 
@@ -135,7 +135,7 @@ Cálculo científico (spec §2)
 - [x] 1.5 Modo grados/radianes con valores exactos en ángulos notables (sen 180° = 0); hiperbólicas
 - [x] 1.6 Entrada natural con MathLive y resultado renderizado con KaTeX
 - [x] 1.6a Teclado en pantalla **propio** (no el de MathLive): capas SHIFT y ALPHA de un solo uso, EXE, DEL, AC, ◀ ▶
-- [x] 1.6b Pestañas del teclado: Cálculo · Funciones · Matrices · Complejos (Fase 2). Estadística llega en la Fase 3
+- [x] 1.6b Pestañas del teclado: Cálculo · f(x) · Matriz · ℂ · Estad.
 - [x] 1.6c Teclado físico: `/` fracción, `^` potencia (sin salto automático: 2^10 = 1024), `sqrt`, `pi`, `sen`, `tg`, `log`, flechas, Enter = EXE, Esc = AC. ⌘Z es nativo de MathLive (no probado automáticamente)
 - [x] 1.6d Español: `sen`/`tg`/`mcd`/`mcm`, menús y mensajes en español. Separador decimal: **punto** (decisión del usuario); la coma configurable queda descartada por ahora
 - [~] 1.6e Mostrar/ocultar teclado ✔. Ajustar su tamaño: pendiente
@@ -197,20 +197,24 @@ Nueva pestaña **Álgebra** con secciones Ecuación · Sistema · Inecuación ·
 
 **Criterio de cierre:** resolver los ejemplos de la especificación (x² − 5x + 6 > 0, Ec = mv²/2) y un sistema de circuito, y llevarlos al cuaderno. ✅ Verificado automáticamente y **validado por el usuario** (2026-12-14).
 
-### Fase 3 — Análisis, estadística y gráficas avanzadas (spec §3, §7, §14–§18)
+### Fase 3 — Análisis, estadística y gráficas avanzadas (spec §3, §7, §14–§18, §23)
 
-- [ ] 3.1 Gráficas paramétricas y polares
-- [ ] 3.2 Deslizadores de parámetros (ej. y = ax² + bx + c)
-- [ ] 3.3 Límites por tabla de valores; optimización
-- [ ] 3.4 Cónicas: gráfica + centro, radios, focos, vértices, ejes, directrices, asíntotas
-- [ ] 3.5 Sucesiones aritméticas, geométricas y recurrentes (Fibonacci) con tabla y gráfica
-- [ ] 3.6 Estadística descriptiva: media, mediana, cuartiles, varianza, desviación, frecuencias
-- [ ] 3.7 Covarianza, correlación, regresiones (lineal, polinómica, exponencial, logarítmica)
-- [ ] 3.8 Histogramas, diagramas de caja, dispersión
-- [ ] 3.9 Distribuciones: normal, binomial, Poisson, t, χ², F
-- [ ] 3.10 Intervalos de confianza y contrastes de hipótesis
-- [ ] 3.11 Simulaciones aleatorias
-- [ ] 3.12 Importar datos desde CSV / Excel (sustituye sensores, spec §23)
+Nueva pestaña **Estadística**; en Gráficas, funciones paramétricas/polares, parámetros y herramientas nuevas; en Álgebra, secciones **Sucesiones** y **Cónicas**; pestaña de teclado **Estad.**
+
+- [x] 3.1 Gráficas paramétricas x(t), y(t) y polares r(θ) con rango del parámetro (respetan DEG/RAD); botón **1:1** de escala igual
+- [x] 3.2 Deslizadores automáticos: cada letra sin valor (a, b, c…) se vuelve un parámetro con rango editable (y = ax² + bx + c)
+- [x] 3.3 Límite en x → a por tabla de valores (detecta laterales distintos y divergencia); máximo y mínimo absolutos en [a, b] (optimización). La tabla de aproximación se calcula pero solo se muestra el resultado
+- [x] 3.4 Cónicas desde la ecuación general o canónica: tipo, ecuación canónica, centro, radios/semiejes, focos, vértices, ejes, directrices, asíntotas, excentricidad y gráfica. Sin cónicas rotadas (término xy)
+- [x] 3.5 Sucesiones aritméticas, geométricas, término general y recurrentes (Fibonacci) con tabla, Sₙ y gráfica
+- [x] 3.6 Descriptiva de 1 variable (con frecuencias): media, σ/s, varianzas, cuartiles (método de calculadora), rango, RIC, moda, tabla de frecuencias
+- [x] 3.7 Dos variables: covarianza, correlación; regresiones lineal, polinómica (grado 2–6, QR), exponencial, logarítmica y potencial con r, R² y predicción ŷ
+- [x] 3.8 Histograma (ancho/inicio automáticos o manuales), diagrama de caja con atípicos, dispersión con curva de regresión
+- [x] 3.9 Normal, binomial, Poisson, t, χ² y F: P(X = x)/densidad, P(X ≤ x), P(X ≥ x), P(a ≤ X ≤ b), inversa, con gráfica sombreada; también como funciones de la calculadora (normcd, invnorm, binompdf…). Funciones especiales propias (sin jStat)
+- [x] 3.10 Intervalos z, t y de proporción; contrastes z, t, t de dos muestras (Welch), proporción y bondad de ajuste χ², con p-valor, conclusión y gráfica de la región
+- [x] 3.11 Simulaciones con semilla reproducible: dados, moneda, enteros, muestra normal (los datos pasan a la lista X)
+- [x] 3.12 Importar CSV/TXT (coma, punto y coma o tabulador; coma decimal) y Excel (.xlsx, primera hoja), eligiendo columnas para X, Y y frecuencias; pegar columnas desde Excel
+
+**Criterio de cierre:** estadística, regresión, distribución e inferencia con resultados correctos frente a valores de tablas y exportables al cuaderno. ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
 
 ### Fase 4 — Herramientas de trabajo (spec §19, §21, §22)
 
@@ -262,3 +266,4 @@ Nueva pestaña **Álgebra** con secciones Ecuación · Sistema · Inecuación ·
 | 2026-12-14 | Historial reescrito sin `Co-Authored-By` y subido. Usuario validó Word/Excel: Fase 1 cerrada                                                                                                                                         | 2.1                                   |
 | 2026-12-14 | Fase 2: motor de álgebra (polinomios, sistemas con fracciones y pasos, inecuaciones, solver, matrices, vectores, complejos, base N), vista Álgebra, teclado Matrices/Complejos, bloque «solución» exportable. 234 pruebas            | Revisión del usuario; Fase 3          |
 | 2026-12-14 | Usuario validó la Fase 2; cambios subidos a GitHub                                                                                                                                                                                   | 3.1                                   |
+| 2026-12-14 | Fase 3: estadística, regresiones, distribuciones, inferencia, simulación, importar CSV/Excel (pestaña Estadística); paramétricas, polares, deslizadores, límites (Gráficas); sucesiones y cónicas (Álgebra). 291 pruebas             | Revisión del usuario; Fase 4          |

@@ -292,12 +292,59 @@ const COMPLEX_KEYS: KeyDef[] = [
   { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 6 },
 ]
 
-type TabId = 'calc' | 'func' | 'mat' | 'cplx'
+const fn2 = (name: string, args: number) =>
+  ins(
+    `\\operatorname{${name}}\\left(${['#0', ...Array<string>(args - 1).fill('#?')].join(',')}\\right)`,
+  )
+
+const STATS_KEYS: KeyDef[] = [
+  ...NAV,
+  { label: 'media', action: fn2('media', 1) },
+  { label: 'mediana', action: fn2('mediana', 1) },
+  { label: 'desv', action: fn2('desv', 1) },
+  { label: 'var', action: fn2('varianza', 1) },
+  { label: 'Σ lista', action: fn2('suma', 1) },
+  { label: '[a,b,…]', action: ins('\\left[#?\\right]') },
+
+  { label: 'normcd', action: fn2('normcd', 4) },
+  { label: 'normpdf', action: fn2('normpdf', 3) },
+  { label: 'invnorm', action: fn2('invnorm', 3) },
+  { label: 'binompdf', action: fn2('binompdf', 3) },
+  { label: 'binomcd', action: fn2('binomcd', 3) },
+  { label: 'nCr', action: ins('\\operatorname{nCr}\\left(#0,#?\\right)') },
+
+  { label: 'poisspdf', action: fn2('poissonpdf', 2) },
+  { label: 'poisscd', action: fn2('poissoncd', 2) },
+  { label: 'tcd', action: fn2('tcd', 3) },
+  { label: 'invt', action: fn2('invt', 2) },
+  { label: 'χ²cd', action: fn2('chicd', 3) },
+  { label: 'Fcd', action: fn2('fcd', 4) },
+
+  { label: '7', action: ins('7'), cls: 'k-num' },
+  { label: '8', action: ins('8'), cls: 'k-num' },
+  { label: '9', action: ins('9'), cls: 'k-num' },
+  { label: ',', action: ins(',') },
+  { label: '.', action: ins('.'), cls: 'k-num' },
+  { label: '(−)', action: ins('-') },
+
+  { label: '4', action: ins('4'), cls: 'k-num' },
+  { label: '5', action: ins('5'), cls: 'k-num' },
+  { label: '6', action: ins('6'), cls: 'k-num' },
+  { label: '1', action: ins('1'), cls: 'k-num' },
+  { label: '2', action: ins('2'), cls: 'k-num' },
+  { label: '3', action: ins('3'), cls: 'k-num' },
+
+  { label: '0', action: ins('0'), cls: 'k-num' },
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 5 },
+]
+
+type TabId = 'calc' | 'func' | 'mat' | 'cplx' | 'stat'
 const TABS: Array<[TabId, string, KeyDef[]]> = [
   ['calc', 'Cálculo', CALC_KEYS],
-  ['func', 'Funciones', FUNC_KEYS],
-  ['mat', 'Matrices', MATRIX_KEYS],
-  ['cplx', 'Complejos', COMPLEX_KEYS],
+  ['func', 'f(x)', FUNC_KEYS],
+  ['mat', 'Matriz', MATRIX_KEYS],
+  ['cplx', 'ℂ', COMPLEX_KEYS],
+  ['stat', 'Estad.', STATS_KEYS],
 ]
 
 export class Keypad {
@@ -348,6 +395,13 @@ export class Keypad {
       'button',
       {
         class: `keypad-tab ${this.tab === id ? 'active' : ''}`,
+        title: {
+          calc: 'Cálculo',
+          func: 'Funciones y análisis',
+          mat: 'Matrices y vectores',
+          cplx: 'Números complejos',
+          stat: 'Estadística y probabilidad',
+        }[id],
         role: 'tab',
         'aria-selected': this.tab === id ? 'true' : 'false',
         onmousedown: (e: Event) => e.preventDefault(),

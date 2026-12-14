@@ -3,8 +3,11 @@
  */
 import { MathfieldElement } from 'mathlive'
 import {
+  absoluteExtrema,
   CalcError,
   findExtrema,
+  limitAt,
+  sampleParametric,
   findIntersections,
   findRoots,
   integrate,
@@ -22,7 +25,7 @@ import {
   type ResultLine,
   type TableBlock,
 } from '../../../notebook/model'
-import { h, svgToPng, toast } from '../dom'
+import { h, svgToPng, tex, toast } from '../dom'
 import { setupMathfield } from '../keypad'
 import {
   InteractivePlot,
@@ -40,14 +43,32 @@ const MAX_FUNCTIONS = 6
 const EXPORT_W = 960
 const EXPORT_H = 600
 
+type FnKind = 'y' | 'param' | 'polar'
+
 interface FnRow {
   id: string
+  kind: FnKind
   color: string
   enabled: boolean
+  /** y = f(x)  ·  x(t)  ·  r(θ) */
   field: MathfieldElement
+  /** y(t) en las paramétricas. */
+  field2: MathfieldElement
+  /** Rango del parámetro t o θ. */
+  tmin: HTMLInputElement
+  tmax: HTMLInputElement
   error: HTMLElement
   f: RealFn | null
+  /** y(t) compilada (paramétricas). */
+  g: RealFn | null
   expr: string
+  expr2: string
+}
+
+interface Param {
+  value: number
+  min: number
+  max: number
 }
 
 interface AnalysisResult extends ResultLine {
@@ -78,6 +99,8 @@ export class GraphView {
   }
   private readonly tableBody: HTMLElement
   private timer = 0
+  private readonly params = new Map<string, Param>()
+  private readonly paramBox: HTMLElement
 
   constructor() {
     this.plot = new InteractivePlot(this.scene(), (w) => {
@@ -85,6 +108,7 @@ export class GraphView {
       this.syncWindowInputs()
     })
 
+    this.paramBox = h('div', { class: 'param-box' })
     this.fnList = h('div', { class: 'fn-list' })
     const mkNum = (key: keyof PlotWindow) =>
       h('input', {
@@ -146,7 +170,19 @@ export class GraphView {
       { class: 'graph-side' },
       h('h3', {}, 'Funciones'),
       this.fnList,
-      h('button', { class: 'btn ghost', onclick: () => this.addRow('') }, '+ Añadir función'),
+      h(
+        'div',
+        { class: 'add-row' },
+        h('button', { class: 'btn ghost', onclick: () => this.addRow('', 'y') }, '+ y = f(x)'),
+        h(
+          'button',
+          { class: 'btn ghost', onclick: () => this.addRow('', 'param') },
+          '+ Paramétrica',
+        ),
+        h('button', { class: 'btn ghost', onclick: () => this.addRow('', 'polar') }, '+ Polar'),
+      ),
+
+      this.paramBox,
 
       h('h3', {}, 'Ventana'),
       h(
@@ -170,6 +206,11 @@ export class GraphView {
         ),
         h('button', { class: 'btn', onclick: () => this.trigWindow() }, 'Trig'),
         h('button', { class: 'btn', onclick: () => this.fitY() }, 'Ajustar Y'),
+        h(
+          'button',
+          { class: 'btn', title: 'Misma escala en ambos ejes', onclick: () => this.equalScale() },
+          '1:1',
+        ),
       ),
 
       h('h3', {}, 'Análisis'),
@@ -194,6 +235,7 @@ export class GraphView {
         this.x0,
         h('button', { class: 'btn', onclick: () => this.run('deriv') }, 'dy/dx'),
         h('button', { class: 'btn', onclick: () => this.run('tangent') }, 'Tangente'),
+        h('button', { class: 'btn', onclick: () => this.run('limit') }, 'Límite'),
       ),
       h(
         'div',
@@ -203,6 +245,15 @@ export class GraphView {
         h('span', { class: 'lbl' }, 'a'),
         this.ib,
         h('button', { class: 'btn', onclick: () => this.run('integral') }, '∫ dx'),
+        h(
+          'button',
+          {
+            class: 'btn',
+            onclick: () => this.run('absext'),
+            title: 'Máximo y mínimo absolutos en [a, b]',
+          },
+          'Abs.',
+        ),
       ),
       this.resultList,
       h('button', { class: 'btn ghost', onclick: () => this.clearResults() }, 'Borrar resultados'),
@@ -243,60 +294,209 @@ export class GraphView {
 
   // ---------------------------------------------------------------- funciones
 
-  private addRow(latex: string): void {
+  private addRow(latex: string, kind: FnKind = 'y'): void {
     if (this.rows.length >= MAX_FUNCTIONS) {
       toast(`Máximo ${MAX_FUNCTIONS} funciones`, 'error')
       return
     }
     const used = new Set(this.rows.map((r) => r.color))
     const color = COLORS.find((c) => !used.has(c)) ?? COLORS[0]!
-    const field = new MathfieldElement()
-    field.className = 'fn-field'
-    setupMathfield(field)
-    field.value = latex
+    const mk = (value: string, label: string) => {
+      const mf = new MathfieldElement()
+      mf.className = 'fn-field'
+      mf.setAttribute('aria-label', label)
+      setupMathfield(mf)
+      mf.value = value
+      return mf
+    }
+    const deg = state.angle === 'deg'
+    const defaults: Record<FnKind, [string, string, string, string]> = {
+      y: [latex, '', '0', '1'],
+      param: [
+        latex || '3\\cos\\left(t\\right)',
+        '2\\sin\\left(t\\right)',
+        '0',
+        deg ? '360' : '2\\pi',
+      ],
+      polar: [latex || '2\\cos\\left(3\\theta\\right)', '', '0', deg ? '360' : '2\\pi'],
+    }
+    const [v1, v2, t0, t1] = defaults[kind]
+    const rangeInput = (v: string, label: string) =>
+      h('input', {
+        class: 'num tiny',
+        type: 'text',
+        value: v.replace(/\\pi/, 'pi'),
+        'aria-label': label,
+      })
     const row: FnRow = {
       id: newId(),
+      kind,
       color,
       enabled: true,
-      field,
+      field: mk(v1, kind === 'y' ? 'y' : kind === 'param' ? 'x(t)' : 'r(θ)'),
+      field2: mk(v2, 'y(t)'),
+      tmin: rangeInput(t0, 'mínimo'),
+      tmax: rangeInput(t1, 'máximo'),
       error: h('div', { class: 'fn-error' }),
       f: null,
+      g: null,
       expr: '',
+      expr2: '',
     }
-    field.addEventListener('input', () => {
+    const schedule = () => {
       clearTimeout(this.timer)
-      this.timer = window.setTimeout(() => {
-        this.compile(row)
-        this.refresh()
-      }, 150)
-    })
+      this.timer = window.setTimeout(() => this.recompileAll(), 150)
+    }
+    row.field.addEventListener('input', schedule)
+    row.field2.addEventListener('input', schedule)
+    row.tmin.addEventListener('change', () => this.refresh())
+    row.tmax.addEventListener('change', () => this.refresh())
     this.rows.push(row)
-    this.compile(row)
     this.renderRows()
-    this.refresh()
+    this.recompileAll()
+  }
+
+  /** Valores actuales de los parámetros (deslizadores). */
+  private paramValues(): Record<string, number> {
+    return Object.fromEntries([...this.params].map(([k, p]) => [k, p.value]))
+  }
+
+  /** Variable independiente de cada tipo de fila. */
+  private varOf(kind: FnKind): string {
+    return kind === 'y' ? 'x' : kind === 'param' ? 't' : 'theta'
+  }
+
+  /** Detecta parámetros (letras sin valor) y crea sus deslizadores. */
+  private syncParams(): void {
+    const needed = new Set<string>()
+    for (const r of this.rows) {
+      for (const field of r.kind === 'param' ? [r.field, r.field2] : [r.field]) {
+        const latex = field.value.replace(/^\s*[yYr]\s*=/, '').trim()
+        if (!latex) continue
+        let expr: string
+        try {
+          expr = state.calc.translate(latex)
+        } catch {
+          continue
+        }
+        for (const sym of state.calc.symbols(expr)) {
+          if (sym !== this.varOf(r.kind) && !state.calc.vars.has(sym)) needed.add(sym)
+        }
+      }
+    }
+    for (const k of [...this.params.keys()]) if (!needed.has(k)) this.params.delete(k)
+    for (const k of needed)
+      if (!this.params.has(k)) this.params.set(k, { value: 1, min: -10, max: 10 })
+    this.renderParams()
+  }
+
+  private renderParams(): void {
+    if (!this.params.size) {
+      this.paramBox.replaceChildren()
+      return
+    }
+    this.paramBox.replaceChildren(
+      h('h3', {}, 'Parámetros'),
+      ...[...this.params].map(([name, p]) => {
+        const valueEl = h('span', { class: 'param-value' }, fmt(p.value, 4))
+        const slider = h('input', {
+          type: 'range',
+          min: String(p.min),
+          max: String(p.max),
+          step: String((p.max - p.min) / 200),
+          value: String(p.value),
+          'aria-label': `Parámetro ${name}`,
+          oninput: (e: Event) => {
+            p.value = Number((e.target as HTMLInputElement).value)
+            valueEl.textContent = fmt(p.value, 4)
+            this.results = []
+            this.renderResults()
+            this.compileRows()
+            this.refresh()
+          },
+        })
+        const lim = (key: 'min' | 'max') =>
+          h('input', {
+            class: 'num tiny',
+            type: 'text',
+            value: String(p[key]),
+            'aria-label': `${key} de ${name}`,
+            onchange: (e: Event) => {
+              const v = Number((e.target as HTMLInputElement).value)
+              if (Number.isFinite(v)) p[key] = v
+              if (p.min >= p.max) p.max = p.min + 1
+              p.value = Math.min(p.max, Math.max(p.min, p.value))
+              this.renderParams()
+              this.compileRows()
+              this.refresh()
+            },
+          })
+        return h(
+          'div',
+          { class: 'param-row' },
+          h('span', { class: 'param-name', html: tex(name.replace(/_(\w+)/, '_{$1}')) }),
+          h('span', {}, '='),
+          valueEl,
+          slider,
+          h(
+            'div',
+            { class: 'param-lims' },
+            lim('min'),
+            h('span', { class: 'muted' }, 'a'),
+            lim('max'),
+          ),
+        )
+      }),
+    )
   }
 
   private compile(row: FnRow): void {
-    const latex = row.field.value.trim()
     row.error.textContent = ''
     row.f = null
+    row.g = null
     row.expr = ''
+    row.expr2 = ''
+    const latex = row.field.value.replace(/^\s*[yYr]\s*=/, '').trim()
     if (!latex) return
+    const v = this.varOf(row.kind)
+    const values = this.paramValues()
     try {
-      row.f = state.calc.compileFunction(latex)
-      row.expr = state.calc.translate(latex.replace(/^\s*[yY]\s*=/, ''))
+      row.expr = state.calc.translate(latex)
+      if (row.expr.includes('=')) throw new CalcError('Escribe solo la expresión (sin «=»)')
+      row.f = state.calc.compileExpression(row.expr, v, values)
+      if (row.kind === 'param') {
+        const latex2 = row.field2.value.trim()
+        if (!latex2) throw new CalcError('Falta y(t)')
+        row.expr2 = state.calc.translate(latex2)
+        row.g = state.calc.compileExpression(row.expr2, 't', values)
+      }
     } catch (err) {
+      row.f = null
+      row.g = null
       row.error.textContent = err instanceof CalcError ? err.message : 'Expresión no válida'
     }
   }
 
-  private recompileAll(): void {
+  private compileRows(): void {
     this.rows.forEach((r) => this.compile(r))
+  }
+
+  private recompileAll(): void {
+    this.syncParams()
+    this.compileRows()
     this.refresh()
   }
 
   private labelOf(row: FnRow): string {
-    return `y${this.rows.indexOf(row) + 1}`
+    return `${row.kind === 'y' ? 'y' : row.kind === 'param' ? 'C' : 'r'}${this.rows.indexOf(row) + 1}`
+  }
+
+  /** Texto legible de la fila (leyenda, cuaderno). */
+  private describe(row: FnRow): string {
+    if (row.kind === 'y') return `${this.labelOf(row)} = ${prettyExpr(row.expr)}`
+    if (row.kind === 'param')
+      return `${this.labelOf(row)}: x = ${prettyExpr(row.expr)}, y = ${prettyExpr(row.expr2)}`
+    return `${this.labelOf(row)} = ${prettyExpr(row.expr)}`
   }
 
   private renderRows(): void {
@@ -313,40 +513,64 @@ export class GraphView {
             this.refresh()
           },
         })
+        const del = h(
+          'button',
+          {
+            class: 'icon-btn',
+            title: 'Eliminar',
+            onclick: () => {
+              this.rows = this.rows.filter((r) => r !== row)
+              this.renderRows()
+              this.recompileAll()
+            },
+          },
+          '✕',
+        )
+        const n = this.rows.indexOf(row) + 1
+        if (row.kind === 'y') {
+          return h(
+            'div',
+            { class: 'fn-row' },
+            toggle,
+            h('span', { class: 'fn-label' }, `y${n} =`),
+            row.field,
+            del,
+            row.error,
+          )
+        }
+        const v = row.kind === 'param' ? 't' : 'θ'
         return h(
           'div',
-          { class: 'fn-row' },
+          { class: 'fn-row fn-multi' },
           toggle,
-          h('span', { class: 'fn-label' }, `${this.labelOf(row)} =`),
+          h('span', { class: 'fn-label' }, row.kind === 'param' ? `x${n}(t) =` : `r${n}(θ) =`),
           row.field,
-          h(
-            'button',
-            {
-              class: 'icon-btn',
-              title: 'Eliminar',
-              onclick: () => {
-                this.rows = this.rows.filter((r) => r !== row)
-                this.renderRows()
-                this.refresh()
-              },
-            },
-            '✕',
-          ),
+          del,
+          row.kind === 'param' ? h('span') : null,
+          row.kind === 'param' ? h('span', { class: 'fn-label' }, `y${n}(t) =`) : null,
+          row.kind === 'param' ? row.field2 : null,
+          row.kind === 'param' ? h('span') : null,
+          h('span'),
+          h('div', { class: 'fn-range' }, `${v} de `, row.tmin, ' a ', row.tmax),
           row.error,
         )
       }),
     )
-    const opts = () => this.rows.map((r, i) => h('option', { value: String(i) }, this.labelOf(r)))
+    const yRows = this.rows.map((r, i) => [r, i] as const).filter(([r]) => r.kind === 'y')
+    const opts = () => yRows.map(([r, i]) => h('option', { value: String(i) }, this.labelOf(r)))
     const a = this.selA.value
     const b = this.selB.value
     this.selA.replaceChildren(...opts())
     this.selB.replaceChildren(...opts())
-    const n = this.rows.length
-    this.selA.value = a && Number(a) < n ? a : '0'
+    const valid = new Set(yRows.map(([, i]) => String(i)))
+    const first = yRows[0]?.[1]
+    const second = yRows[1]?.[1]
+    this.selA.value = valid.has(a) ? a : String(first ?? '')
     // La segunda función debe ser distinta de la primera siempre que haya al menos dos.
-    let bv = b && Number(b) < n ? b : '1'
-    if (n > 1 && bv === this.selA.value) bv = this.selA.value === '0' ? '1' : '0'
-    this.selB.value = n > 1 ? bv : '0'
+    let bv = valid.has(b) ? b : String(second ?? first ?? '')
+    if (yRows.length > 1 && bv === this.selA.value)
+      bv = String(this.selA.value === String(first) ? second : first)
+    this.selB.value = bv
   }
 
   // ---------------------------------------------------------------- ventana
@@ -384,6 +608,14 @@ export class GraphView {
     })
   }
 
+  /** Ajusta el rango de y para que una unidad mida lo mismo en x que en y. */
+  private equalScale(): void {
+    const { width, height } = this.plot.size
+    const cy = (this.win.ymin + this.win.ymax) / 2
+    const half = ((this.win.xmax - this.win.xmin) * height) / width / 2
+    this.setWindow({ ...this.win, ymin: cy - half, ymax: cy + half })
+  }
+
   private fitY(): void {
     let lo = Infinity
     let hi = -Infinity
@@ -407,20 +639,56 @@ export class GraphView {
 
   // ---------------------------------------------------------------- escena
 
+  /** Funciones y = f(x) visibles (las que admiten análisis y tabla). */
   private active(): FnRow[] {
-    return this.rows.filter((r) => r.enabled && r.f)
+    return this.rows.filter((r) => r.enabled && r.f && r.kind === 'y')
+  }
+
+  /** Rango del parámetro t/θ de una fila. */
+  private tRange(row: FnRow): [number, number] {
+    const val = (inp: HTMLInputElement) => {
+      try {
+        return state.calc.evaluateNumber(inp.value)
+      } catch {
+        return NaN
+      }
+    }
+    return [val(row.tmin), val(row.tmax)]
   }
 
   private scene(): Scene {
+    const rows = this.rows ?? []
+    const deg = state.angle === 'deg'
+    const curves = rows
+      .filter((r) => r.enabled && r.f && r.kind !== 'y')
+      .flatMap((r) => {
+        const [t0, t1] = this.tRange(r)
+        if (!Number.isFinite(t0) || !Number.isFinite(t1) || t1 <= t0) return []
+        const f = r.f!
+        let x: RealFn
+        let y: RealFn
+        if (r.kind === 'param') {
+          x = f
+          y = r.g!
+        } else {
+          const rad = (t: number) => (deg ? (t * Math.PI) / 180 : t)
+          x = (t) => f(t) * Math.cos(rad(t))
+          y = (t) => f(t) * Math.sin(rad(t))
+        }
+        return [
+          {
+            segments: sampleParametric(x, y, t0, t1, this.win, 2000),
+            color: r.color,
+            label: this.describe(r),
+          },
+        ]
+      })
     return {
       window: this.win,
-      functions: (this.rows ?? [])
-        .filter((r) => r.enabled && r.f)
-        .map((r) => ({
-          f: r.f!,
-          color: r.color,
-          label: `${this.labelOf(r)} = ${prettyExpr(r.expr)}`,
-        })),
+      functions: rows
+        .filter((r) => r.enabled && r.f && r.kind === 'y')
+        .map((r) => ({ f: r.f!, color: r.color, label: this.describe(r) })),
+      curves,
       markers: (this.results ?? []).flatMap((r) => r.markers),
       lines: (this.results ?? []).flatMap((r) => r.lines),
       shade: [...(this.results ?? [])].reverse().find((r) => r.shade)?.shade ?? null,
@@ -436,13 +704,24 @@ export class GraphView {
 
   private pick(sel: HTMLSelectElement): FnRow {
     const row = this.rows[Number(sel.value)]
-    if (!row) throw new CalcError('Elige una función')
+    if (!row) throw new CalcError('Elige una función y = f(x)')
+    if (row.kind !== 'y')
+      throw new CalcError('El análisis solo está disponible para funciones y = f(x)')
     if (!row.f) throw new CalcError(`${this.labelOf(row)} no tiene una expresión válida`)
     return row
   }
 
   private run(
-    tool: 'roots' | 'extrema' | 'yint' | 'intersect' | 'deriv' | 'tangent' | 'integral',
+    tool:
+      | 'roots'
+      | 'extrema'
+      | 'yint'
+      | 'intersect'
+      | 'deriv'
+      | 'tangent'
+      | 'integral'
+      | 'limit'
+      | 'absext',
   ): void {
     try {
       const row = this.pick(this.selA)
@@ -541,6 +820,50 @@ export class GraphView {
                     dashed: true,
                   }
                 : { slope: null, intercept: 0, x0, color: '#57606a', dashed: true },
+            ],
+          })
+          break
+        }
+        case 'limit': {
+          const a = state.calc.evaluateNumber(this.x0.value)
+          const L = limitAt(f, a)
+          const text =
+            L.status === 'exists'
+              ? `= ${fmt(L.value)}`
+              : L.status === 'infinite'
+                ? 'diverge (tiende a ±∞)'
+                : L.status === 'different'
+                  ? `no existe: por la izquierda ${fmt(L.left)}, por la derecha ${fmt(L.right)}`
+                  : 'no se pudo estimar'
+          add({
+            label: `lím ${name} cuando x → ${fmt(a)} (tabla de valores)`,
+            text,
+            markers:
+              L.status === 'exists'
+                ? [{ x: a, y: L.value, label: `L = ${fmt(L.value, 6)}`, color: row.color }]
+                : [],
+          })
+          break
+        }
+        case 'absext': {
+          const a = state.calc.evaluateNumber(this.ia.value)
+          const b = state.calc.evaluateNumber(this.ib.value)
+          if (!(b > a)) throw new CalcError('El intervalo debe cumplir a < b')
+          const r = absoluteExtrema(f, a, b)
+          if (!r.max || !r.min)
+            throw new CalcError(`${name} no está definida en [${fmt(a)}, ${fmt(b)}]`)
+          add({
+            label: `Máximo absoluto de ${name} en [${fmt(a)}, ${fmt(b)}]`,
+            text: fmtPoint(r.max.x, r.max.y),
+            markers: [
+              { ...r.max, label: `Máx abs ${fmtPoint(r.max.x, r.max.y)}`, color: row.color },
+            ],
+          })
+          add({
+            label: `Mínimo absoluto de ${name} en [${fmt(a)}, ${fmt(b)}]`,
+            text: fmtPoint(r.min.x, r.min.y),
+            markers: [
+              { ...r.min, label: `Mín abs ${fmtPoint(r.min.x, r.min.y)}`, color: row.color },
             ],
           })
           break
@@ -695,19 +1018,42 @@ export class GraphView {
   }
 
   private async graphToNotebook(): Promise<void> {
-    const rows = this.active()
-    if (!rows.length) {
+    const visible = this.rows.filter((r) => r.enabled && r.f)
+    if (!visible.length) {
       toast('No hay funciones para graficar', 'error')
       return
     }
+    const yRows = visible.filter((r) => r.kind === 'y')
+    const curveRows = visible.filter((r) => r.kind !== 'y')
+    const params = this.paramValues()
     const svg = this.exportSvg()
     const png = await svgToPng(svg, EXPORT_W, EXPORT_H, 2.5)
+    const extra: ResultLine[] = [
+      ...curveRows.map((r) => {
+        const [t0, t1] = this.tRange(r)
+        const v = r.kind === 'param' ? 't' : 'θ'
+        return {
+          label: r.kind === 'param' ? 'Curva paramétrica' : 'Curva polar',
+          text: `${this.describe(r)}, ${v} ∈ [${fmt(t0)}, ${fmt(t1)}]`,
+        }
+      }),
+      ...(Object.keys(params).length
+        ? [
+            {
+              label: 'Parámetros',
+              text: Object.entries(params)
+                .map(([k, v]) => `${k} = ${fmt(v)}`)
+                .join(', '),
+            },
+          ]
+        : []),
+    ]
     const block: GraphBlock = {
       id: newId(),
       type: 'graph',
-      title: `Gráfica de ${rows.map((r) => this.labelOf(r)).join(', ')}`,
-      functions: rows.map((r) => ({
-        latex: r.field.value,
+      title: `Gráfica de ${visible.map((r) => this.labelOf(r)).join(', ')}`,
+      functions: yRows.map((r) => ({
+        latex: r.field.value.replace(/^\s*[yY]\s*=/, ''),
         expr: r.expr,
         color: r.color,
         label: this.labelOf(r),
@@ -717,7 +1063,8 @@ export class GraphView {
       png,
       width: EXPORT_W,
       height: EXPORT_H,
-      results: this.results.map((r) => ({ label: r.label, text: r.text })),
+      results: [...extra, ...this.results.map((r) => ({ label: r.label, text: r.text }))],
+      params,
       angle: state.angle,
     }
     state.addBlock(block)

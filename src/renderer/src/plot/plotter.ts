@@ -34,12 +34,53 @@ export interface Shade {
   color: string
 }
 
+/** Curva ya muestreada (paramétricas, polares, cónicas, regresiones). */
+export interface CurveItem {
+  segments: Array<Array<{ x: number; y: number }>>
+  color: string
+  label: string
+  dashed?: boolean
+}
+
+/** Rectángulo en coordenadas del gráfico (barras de histograma, cajas). */
+export interface RectItem {
+  x0: number
+  x1: number
+  y0: number
+  y1: number
+  color: string
+  opacity?: number
+}
+
+/** Segmento (bigotes y mediana del diagrama de caja). */
+export interface SegItem {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  color: string
+  width?: number
+}
+
+/** Punto de datos (dispersión). */
+export interface DotItem {
+  x: number
+  y: number
+  color: string
+}
+
 export interface Scene {
   window: PlotWindow
   functions: PlotItem[]
   markers: Marker[]
   lines: LineItem[]
   shade: Shade | null
+  curves?: CurveItem[]
+  rects?: RectItem[]
+  segs?: SegItem[]
+  dots?: DotItem[]
+  /** Ocultar el eje/etiquetas Y (p. ej. diagrama de caja). */
+  hideY?: boolean
 }
 
 const FONT = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif'
@@ -111,12 +152,16 @@ export function renderSvg(
   // Ejes
   const ax = Math.min(Math.max(py(0), 0), H)
   const ay = Math.min(Math.max(px(0), 0), W)
-  parts.push(`<path d="M0 ${f2(ax)}H${W}M${f2(ay)} 0V${H}" stroke="#57606a" stroke-width="1.3"/>`)
+  parts.push(
+    scene.hideY
+      ? `<path d="M0 ${f2(H - 1)}H${W}" stroke="#57606a" stroke-width="1.3"/>`
+      : `<path d="M0 ${f2(ax)}H${W}M${f2(ay)} 0V${H}" stroke="#57606a" stroke-width="1.3"/>`,
+  )
 
   // Etiquetas de los ejes
   const labels: string[] = []
   const halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"'
-  const xLabelY = ax > H - 18 ? ax - 6 : ax + 14
+  const xLabelY = scene.hideY ? H - 6 : ax > H - 18 ? ax - 6 : ax + 14
   for (let x = Math.ceil(xmin / sx) * sx; x <= xmax; x += sx) {
     if (Math.abs(x) < sx / 2 || px(x) < 12 || px(x) > W - 12) continue
     labels.push(
@@ -124,7 +169,7 @@ export function renderSvg(
     )
   }
   const yLabelLeft = ay > W - 40
-  for (let y = Math.ceil(ymin / sy) * sy; y <= ymax; y += sy) {
+  for (let y = Math.ceil(ymin / sy) * sy; y <= ymax && !scene.hideY; y += sy) {
     if (Math.abs(y) < sy / 2 || py(y) < 10 || py(y) > H - 8) continue
     const lx = yLabelLeft ? ay - 5 : ay + 5
     labels.push(
@@ -159,6 +204,17 @@ export function renderSvg(
     )
   }
 
+  // Barras y cajas
+  for (const r of scene.rects ?? []) {
+    const x = Math.min(px(r.x0), px(r.x1))
+    const y = Math.min(py(r.y0), py(r.y1))
+    const w = Math.abs(px(r.x1) - px(r.x0))
+    const hgt = Math.abs(py(r.y1) - py(r.y0))
+    parts.push(
+      `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(hgt)}" fill="${r.color}" fill-opacity="${r.opacity ?? 0.55}" stroke="${r.color}" stroke-width="1.2"/>`,
+    )
+  }
+
   // Rectas (tangente, normal)
   for (const l of scene.lines) {
     const dash = l.dashed ? ' stroke-dasharray="6 4"' : ''
@@ -189,6 +245,35 @@ export function renderSvg(
       )
   }
 
+  // Curvas muestreadas
+  for (const c of scene.curves ?? []) {
+    const d = c.segments
+      .map((seg) =>
+        seg.map((p, i) => `${i === 0 ? 'M' : 'L'}${f2(px(p.x))} ${f2(py(p.y))}`).join(''),
+      )
+      .join('')
+    if (d) {
+      const dash = c.dashed ? ' stroke-dasharray="6 4"' : ''
+      parts.push(
+        `<path d="${d}" fill="none" stroke="${c.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash}/>`,
+      )
+    }
+  }
+
+  // Segmentos
+  for (const sg of scene.segs ?? []) {
+    parts.push(
+      `<path d="M${f2(px(sg.x1))} ${f2(py(sg.y1))}L${f2(px(sg.x2))} ${f2(py(sg.y2))}" stroke="${sg.color}" stroke-width="${sg.width ?? 1.6}"/>`,
+    )
+  }
+
+  // Puntos de datos
+  for (const d of scene.dots ?? []) {
+    parts.push(
+      `<circle cx="${f2(px(d.x))}" cy="${f2(py(d.y))}" r="3.6" fill="${d.color}" fill-opacity="0.85" stroke="#ffffff" stroke-width="1"/>`,
+    )
+  }
+
   // Puntos destacados
   for (const m of scene.markers) {
     const x = px(m.x)
@@ -207,18 +292,22 @@ export function renderSvg(
   parts.push('</g>')
 
   // Leyenda
-  if (opts.legend && scene.functions.length) {
+  const legendItems = [
+    ...scene.functions.map((f) => ({ label: f.label, color: f.color })),
+    ...(scene.curves ?? []).filter((c) => c.label).map((c) => ({ label: c.label, color: c.color })),
+  ]
+  if (opts.legend && legendItems.length) {
     const lineH = 18
     const boxW = Math.min(
       W - 20,
-      16 + Math.max(...scene.functions.map((f) => f.label.length)) * 7.2 + 26,
+      16 + Math.max(...legendItems.map((f) => f.label.length)) * 7.2 + 26,
     )
-    const boxH = 10 + scene.functions.length * lineH
+    const boxH = 10 + legendItems.length * lineH
     parts.push(`<g transform="translate(10,10)">`)
     parts.push(
       `<rect width="${f2(boxW)}" height="${boxH}" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#d0d7de"/>`,
     )
-    scene.functions.forEach((f, i) => {
+    legendItems.forEach((f, i) => {
       const y = 5 + i * lineH + lineH / 2
       parts.push(
         `<path d="M10 ${y}H28" stroke="${f.color}" stroke-width="3" stroke-linecap="round"/>`,

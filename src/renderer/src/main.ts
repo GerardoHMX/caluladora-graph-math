@@ -9,21 +9,24 @@ import { AlgebraView } from './views/algebra-view'
 import { CalcView } from './views/calc-view'
 import { GraphView } from './views/graph-view'
 import { NotebookView } from './views/notebook-view'
+import { StatsView } from './views/stats-view'
 
 // Las fuentes se cargan por CSS (empaquetadas por Vite); sin sonidos.
 MathfieldElement.fontsDirectory = null
 MathfieldElement.soundsDirectory = null
 
-type ViewId = 'calc' | 'graph' | 'algebra' | 'notebook'
+type ViewId = 'calc' | 'graph' | 'algebra' | 'stats' | 'notebook'
 
 const calcView = new CalcView()
 const graphView = new GraphView()
 const algebraView = new AlgebraView()
+const statsView = new StatsView()
 const notebookView = new NotebookView()
 const views: Record<ViewId, HTMLElement> = {
   calc: calcView.el,
   graph: graphView.el,
   algebra: algebraView.el,
+  stats: statsView.el,
   notebook: notebookView.el,
 }
 let current: ViewId = 'calc'
@@ -40,11 +43,17 @@ const tabs = (Object.keys(views) as ViewId[]).map((id) =>
   h(
     'button',
     { class: 'tab', role: 'tab', 'data-view': id, onclick: () => show(id) },
-    { calc: 'Cálculo', graph: 'Gráficas', algebra: 'Álgebra', notebook: 'Cuaderno' }[id],
+    {
+      calc: 'Cálculo',
+      graph: 'Gráficas',
+      algebra: 'Álgebra',
+      stats: 'Estadística',
+      notebook: 'Cuaderno',
+    }[id],
   ),
 )
 const nbCount = h('span', { class: 'badge' })
-tabs[3]!.append(nbCount)
+tabs[4]!.append(nbCount)
 
 const angleBtn = h('button', {
   class: 'mode',
@@ -107,11 +116,11 @@ state.on('notebook', renderHeader)
 state.on('view', renderHeader)
 show('calc')
 
-// Atajos: ⌘1–4 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
+// Atajos: ⌘1–5 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
 document.addEventListener('keydown', (e) => {
   if (!e.metaKey) return
-  if (['1', '2', '3', '4'].includes(e.key)) {
-    show((['calc', 'graph', 'algebra', 'notebook'] as const)[Number(e.key) - 1]!)
+  if (['1', '2', '3', '4', '5'].includes(e.key)) {
+    show((['calc', 'graph', 'algebra', 'stats', 'notebook'] as const)[Number(e.key) - 1]!)
     e.preventDefault()
   } else if (e.key.toLowerCase() === 's') {
     void notebookView.save(e.shiftKey)
@@ -128,6 +137,7 @@ document.addEventListener('keydown', (e) => {
   calcView,
   graphView,
   algebraView,
+  statsView,
   notebookView,
   show,
 }

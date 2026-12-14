@@ -15,6 +15,11 @@ const api = {
   exportPdf: (pageSize: 'Letter' | 'A4', title: string): Promise<string | null> =>
     ipcRenderer.invoke('nb:pdf', pageSize, title),
   print: (pageSize: 'Letter' | 'A4'): Promise<void> => ipcRenderer.invoke('nb:print', pageSize),
+  /** Abre un CSV/Excel y devuelve sus filas como texto. */
+  importTable: (
+    smokePath?: string,
+  ): Promise<{ name: string; headers: string[]; rows: string[][] } | null> =>
+    ipcRenderer.invoke('file:importTable', smokePath),
   copyImage: (pngDataUrl: string): Promise<void> => ipcRenderer.invoke('clip:image', pngDataUrl),
   copyRich: (html: string, text: string): Promise<void> =>
     ipcRenderer.invoke('clip:rich', html, text),

@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { buildDocx } from '../export/docx-export'
 import { buildXlsx } from '../export/xlsx-export'
+import { importCsv, importXlsx } from '../export/import-table'
 import { parseNotebook } from '../notebook/model'
 
 app.setName('Calculadora Gráfica')
@@ -88,6 +89,21 @@ function registerIpc(): void {
         winOf(e).webContents.print({ pageSize, printBackground: true }, () => resolve())
       }),
   )
+
+  ipcMain.handle('file:importTable', async (e, smokePath?: string) => {
+    let path = SMOKE_OUT && smokePath ? smokePath : undefined
+    if (!path) {
+      const res = await dialog.showOpenDialog(winOf(e), {
+        properties: ['openFile'],
+        filters: [{ name: 'Datos (CSV, TXT, Excel)', extensions: ['csv', 'txt', 'tsv', 'xlsx'] }],
+      })
+      path = res.filePaths[0]
+      if (res.canceled || !path) return null
+    }
+    const name = basename(path)
+    if (/\.xlsx$/i.test(path)) return importXlsx(name, await readFile(path))
+    return importCsv(name, await readFile(path, 'utf8'))
+  })
 
   ipcMain.handle('clip:image', async (_e, dataUrl: string) => {
     const png = Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64')

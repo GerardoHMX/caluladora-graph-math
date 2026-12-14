@@ -138,8 +138,10 @@ function graphSheet(
   wb: ExcelJS.Workbook,
   name: string,
   b: GraphBlock,
-  values: Record<string, number>,
+  globalValues: Record<string, number>,
 ): void {
+  // Los parámetros de los deslizadores se exportan como valores fijos.
+  const values = { ...globalValues, ...(b.params ?? {}) }
   const ws = wb.addWorksheet(name)
   ws.getCell('A1').value = b.title
   ws.getCell('A1').font = { bold: true, size: 13 }
