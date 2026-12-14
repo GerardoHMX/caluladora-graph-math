@@ -152,3 +152,38 @@ describe('Exportar a Excel', () => {
     expect(m4.result).toBe(96)
   })
 })
+
+describe('Exportar la hoja de cálculo', () => {
+  const sheetNb = (): Notebook => {
+    const nb = emptyNotebook()
+    nb.blocks = [
+      {
+        id: 's',
+        type: 'sheet',
+        title: 'Energía',
+        cells: { A1: 'v', B1: 'E', A2: '5', B2: '=A2^2', B3: '=SUMA(B2:B2;1)', A3: "'007" },
+        values: { A1: 'v', B1: 'E', A2: 5, B2: 25, B3: 26, A3: '007' },
+        cols: 2,
+        rows: 3,
+      },
+    ]
+    return nb
+  }
+  it('Excel conserva celdas y fórmulas (en sintaxis de Excel)', async () => {
+    const wb = new ExcelJS.Workbook()
+    await wb.xlsx.load((await buildXlsx(sheetNb())) as unknown as ArrayBuffer)
+    const ws = wb.getWorksheet('Energía')!
+    expect(ws.getCell('A2').value).toBe(5)
+    expect(ws.getCell('B2').value).toEqual({ formula: 'A2^2', result: 25 })
+    expect((ws.getCell('B3').value as ExcelJS.CellFormulaValue).formula).toBe('SUM(B2:B2,1)')
+    expect(ws.getCell('A3').value).toBe('007')
+    expect(ws.getCell('A1').font?.bold).toBe(true)
+  })
+  it('Word muestra los valores en una tabla con encabezados', async () => {
+    const zip = await JSZip.loadAsync(await buildDocx(sheetNb()))
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:tbl>')
+    expect(xml).toContain('>26<')
+    expect(xml).not.toContain('=A2')
+  })
+})

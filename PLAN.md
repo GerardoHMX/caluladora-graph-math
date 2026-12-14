@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 4 — Herramientas de trabajo                                               |
-| Última tarea completada | Fase 3 (3.1–3.12)                                                              |
-| Siguiente tarea         | 4.4–4.5 Constantes y unidades, luego 4.3 Finanzas y 4.1 Hoja de cálculo        |
+| Fase en curso           | Fase 4 terminada → revisión del usuario; siguiente: Fase 5                     |
+| Última tarea completada | Fase 4 (4.1–4.5)                                                               |
+| Siguiente tarea         | Revisión del usuario; luego 5.1 Gráficas 3D                                    |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -218,11 +218,15 @@ Nueva pestaña **Estadística**; en Gráficas, funciones paramétricas/polares, 
 
 ### Fase 4 — Herramientas de trabajo (spec §19, §21, §22)
 
-- [ ] 4.1 Hoja de cálculo: celdas, fórmulas, referencias, rellenar series
-- [ ] 4.2 Exportar hoja de cálculo a Excel conservando fórmulas
-- [ ] 4.3 Matemáticas financieras: interés simple/compuesto, préstamos, tabla de amortización, anualidades, VPN/TIR
-- [ ] 4.4 Constantes físicas (c, G, h, e, mₑ, Nₐ, k_B, R…)
-- [ ] 4.5 Conversión de unidades: longitud, masa, temperatura, presión, energía
+Nuevas pestañas **Hoja** y **Herramientas** (Finanzas · Constantes · Unidades).
+
+- [x] 4.1 Hoja de cálculo 26 × 100: fórmulas estilo Excel en español o inglés (SUMA/SUM, PROMEDIO, SI, RAIZ, REDONDEAR…; separador «,» o «;»), rangos, referencias $A$1, barra de fórmulas, navegación con teclado, rellenar hacia abajo con ajuste de referencias, series, errores #DIV/0!, #NOMBRE?, #CICLO!; ejemplo de energía cinética; se guarda dentro del .calcnb
+- [x] 4.2 Exportar la hoja a Excel con las mismas celdas y fórmulas (nombres en inglés como los guarda Excel) y su resultado; bloque «hoja» en el cuaderno (Word: tabla de valores)
+- [x] 4.3 Finanzas: interés simple y compuesto (incl. continuo), solver TVM (N, I%, VP, PAGO, VF; vencida/anticipada), amortización francesa y alemana con tabla, VPN, TIR, recuperación, conversión de tasas nominal/efectiva
+- [x] 4.4 22 constantes CODATA 2018 (c, G, h, e, mₑ, Nₐ, k_B, R…) con «Insertar» en la calculadora
+- [x] 4.5 Conversión de unidades en 12 magnitudes (longitud, masa, temperatura, presión, energía, potencia, fuerza, área, volumen, velocidad, tiempo, ángulo), con tabla en todas las unidades
+
+**Criterio de cierre:** la tabla de energía cinética de la especificación en la hoja con fórmulas exportadas a Excel, y los cálculos financieros contra valores de referencia. ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
 
 ### Fase 5 — Avanzado (spec §12, §13, §25)
 
@@ -268,3 +272,4 @@ Nueva pestaña **Estadística**; en Gráficas, funciones paramétricas/polares, 
 | 2026-12-14 | Usuario validó la Fase 2; cambios subidos a GitHub                                                                                                                                                                                   | 3.1                                   |
 | 2026-12-14 | Fase 3: estadística, regresiones, distribuciones, inferencia, simulación, importar CSV/Excel (pestaña Estadística); paramétricas, polares, deslizadores, límites (Gráficas); sucesiones y cónicas (Álgebra). 291 pruebas             | Revisión del usuario; Fase 4          |
 | 2026-12-14 | Fase 3 aprobada por el usuario y subida a GitHub                                                                                                                                                                                     | Fase 4                                |
+| 2026-12-14 | Fase 4: hoja de cálculo con fórmulas y exportación a Excel, finanzas (TVM, amortización, VPN/TIR), constantes y unidades. 328 pruebas                                                                                                | Revisión del usuario; Fase 5          |

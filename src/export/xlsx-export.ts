@@ -10,11 +10,13 @@ import type {
   CalcBlock,
   GraphBlock,
   Notebook,
+  SheetBlock,
   SolutionBlock,
   TableBlock,
   TableColumn,
 } from '../notebook/model'
 import { toExcelFormula } from './excel-formula'
+import { parseAddr, toExcelSyntax } from '../engine/tools/sheet'
 
 const HEADER_FILL: ExcelJS.Fill = {
   type: 'pattern',
@@ -270,6 +272,31 @@ function solutionSheet(wb: ExcelJS.Workbook, blocks: SolutionBlock[]): void {
   ws.getColumn(2).width = 18
 }
 
+/** Hoja de cálculo con las mismas celdas y fórmulas (en sintaxis de Excel) y su resultado. */
+function sheetSheet(wb: ExcelJS.Workbook, name: string, b: SheetBlock): void {
+  const ws = wb.addWorksheet(name)
+  for (const [a, input] of Object.entries(b.cells)) {
+    if (!parseAddr(a)) continue
+    const cell = ws.getCell(a)
+    const v = b.values[a]
+    if (input.startsWith('=')) {
+      const result =
+        typeof v === 'string' && v.startsWith('#')
+          ? { error: v as ExcelJS.CellErrorValue['error'] }
+          : v
+      cell.value = { formula: toExcelSyntax(input.slice(1)), result } as ExcelJS.CellFormulaValue
+    } else {
+      cell.value = typeof v === 'number' || typeof v === 'boolean' ? v : input.replace(/^'/, '')
+    }
+  }
+  // Encabezados en negrita si la primera fila es texto.
+  const first = Object.keys(b.cells).filter((a) => /^[A-Z]+1$/.test(a))
+  if (first.length && first.every((a) => typeof b.values[a] === 'string')) {
+    for (const a of first) ws.getCell(a).font = { bold: true }
+  }
+  for (let c = 0; c < b.cols; c++) ws.getColumn(c + 1).width = 14
+}
+
 export async function buildXlsx(nb: Notebook): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
   wb.creator = nb.meta.author || 'Calculadora Gráfica'
@@ -290,9 +317,11 @@ export async function buildXlsx(nb: Notebook): Promise<Buffer> {
 
   let t = 0
   let g = 0
+  let h = 0
   for (const b of nb.blocks) {
     if (b.type === 'table') tableSheet(wb, name(`Tabla ${++t}`), b, values)
     else if (b.type === 'graph') graphSheet(wb, name(`Gráfica ${++g}`), b, values)
+    else if (b.type === 'sheet') sheetSheet(wb, name(b.title || `Hoja ${++h}`), b)
   }
   if (wb.worksheets.length === 0) {
     const ws = wb.addWorksheet('Cuaderno')

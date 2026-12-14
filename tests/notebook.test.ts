@@ -26,3 +26,11 @@ describe('Cuaderno (.calcnb)', () => {
     expect(parseNotebook(json).blocks).toHaveLength(1)
   })
 })
+
+describe('Cuaderno con hoja de cálculo', () => {
+  it('conserva la hoja al guardar y abrir', () => {
+    const nb = emptyNotebook()
+    nb.sheet = { A1: '2', B1: '=A1*3' }
+    expect(parseNotebook(serializeNotebook(nb)).sheet).toEqual({ A1: '2', B1: '=A1*3' })
+  })
+})

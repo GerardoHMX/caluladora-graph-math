@@ -9,14 +9,16 @@ class AppState {
   notebook: Notebook = emptyNotebook()
   notebookPath: string | null = null
   dirty = false
+  /** Inserta LaTeX en el editor de la calculadora y muestra esa vista (lo define main.ts). */
+  insertIntoCalc: ((latex: string) => void) | null = null
   private listeners = new Map<string, Set<Listener>>()
 
-  on(event: 'notebook' | 'angle' | 'view', fn: Listener): void {
+  on(event: 'notebook' | 'angle' | 'view' | 'sheet', fn: Listener): void {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set())
     this.listeners.get(event)!.add(fn)
   }
 
-  emit(event: 'notebook' | 'angle' | 'view'): void {
+  emit(event: 'notebook' | 'angle' | 'view' | 'sheet'): void {
     this.listeners.get(event)?.forEach((fn) => fn())
   }
 

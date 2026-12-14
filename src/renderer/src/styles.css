@@ -90,7 +90,7 @@ body {
   color: var(--fg);
   font: inherit;
   font-weight: 500;
-  padding: 5px 14px;
+  padding: 5px 11px;
   border-radius: 6px;
   cursor: pointer;
 }
@@ -948,6 +948,242 @@ table.stat-table td:nth-child(2) {
   margin: 0;
 }
 
+/* ------------------------------------------------------------------ hoja de cálculo */
+.sheet-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sheet-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.sheet-toolbar .sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 4px;
+}
+.tb-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.formula-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.name-box {
+  width: 70px;
+  font:
+    600 13px ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.fx {
+  font-style: italic;
+  color: var(--muted);
+  font-weight: 600;
+}
+.formula-bar {
+  flex: 1;
+  font:
+    14px ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 8px;
+  background: var(--panel);
+  color: var(--fg);
+}
+.formula-bar:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-color: var(--accent);
+}
+.sheet-scroll {
+  flex: 1;
+  overflow: auto;
+  outline: none;
+  background: var(--panel);
+}
+.sheet-grid {
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-grid th {
+  position: sticky;
+  top: 0;
+  background: var(--soft);
+  color: var(--muted);
+  font-weight: 600;
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+  min-width: 34px;
+  z-index: 1;
+}
+.sheet-grid tbody th {
+  position: sticky;
+  left: 0;
+  text-align: right;
+}
+.sheet-grid th.corner {
+  left: 0;
+  z-index: 2;
+}
+.sheet-grid td {
+  border: 1px solid var(--border);
+  min-width: 96px;
+  max-width: 180px;
+  height: 24px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: cell;
+}
+.sheet-grid td.num {
+  text-align: right;
+}
+.sheet-grid td.fml {
+  color: color-mix(in srgb, var(--fg) 85%, var(--accent));
+}
+.sheet-grid td.err {
+  color: var(--danger);
+  font-weight: 600;
+}
+.sheet-grid td.sel {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.sheet-help {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+}
+.sheet-snapshot td.txt {
+  text-align: left;
+}
+.sheet-snapshot tbody th {
+  background: #eef1f4;
+  color: #57606a;
+}
+
+/* ------------------------------------------------------------------ herramientas */
+.alg-panel.wide {
+  max-width: 1000px;
+}
+.fin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.tvm-grid {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+}
+.tvm-row {
+  display: grid;
+  grid-template-columns: 22px 1fr 160px;
+  align-items: center;
+  gap: 6px;
+}
+.tvm-row input.num {
+  width: 100%;
+}
+.tvm-row.is-unknown span {
+  color: var(--accent);
+  font-weight: 650;
+}
+.amort-wrap {
+  max-height: 340px;
+  overflow: auto;
+  margin: 8px 0;
+}
+.amort-wrap table.values {
+  margin-top: 0;
+}
+textarea.flows {
+  font:
+    13px ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  width: 200px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+}
+.alg-options.top {
+  align-items: flex-start;
+}
+.alg-options .col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.const-table td {
+  text-align: left;
+}
+.const-table td.sym {
+  font-size: 16px;
+  text-align: center;
+  width: 50px;
+}
+.const-table td.unit {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.const-table td .chip {
+  margin-left: 4px;
+}
+input.num.wide-num {
+  width: 140px;
+}
+.unit-result {
+  padding: 10px 0;
+}
+.res-value.big {
+  font-size: 22px;
+}
+.unit-all table.values td {
+  text-align: right;
+}
+.unit-all table.values td:first-child,
+.unit-all table.values td.unit {
+  text-align: left;
+}
+
 /* ------------------------------------------------------------------ cuaderno */
 .notebook-view {
   display: flex;
@@ -1330,7 +1566,8 @@ body.no-keypad .keypad {
   .calc-view,
   .graph-view,
   .algebra-view,
-  .stats-view {
+  .stats-view,
+  .sheet-view {
     display: none !important;
   }
   .workspace,

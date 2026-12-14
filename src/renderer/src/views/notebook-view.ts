@@ -11,6 +11,7 @@ import {
 } from '../../../notebook/model'
 import { h, tex, toast } from '../dom'
 import { fmt } from '../pretty'
+import { indexToCol } from '@engine/index'
 import { state } from '../state'
 
 export class NotebookView {
@@ -264,6 +265,64 @@ export class NotebookView {
             : null,
         )
         break
+      case 'sheet': {
+        const show = (v: number | string | boolean | undefined) =>
+          v === undefined
+            ? ''
+            : typeof v === 'number'
+              ? fmt(v)
+              : typeof v === 'boolean'
+                ? v
+                  ? 'VERDADERO'
+                  : 'FALSO'
+                : v
+        body = h(
+          'div',
+          { class: 'blk-table' },
+          h('div', { class: 'blk-table-title' }, b.title),
+          h(
+            'table',
+            { class: 'values sheet-snapshot' },
+            h(
+              'thead',
+              {},
+              h(
+                'tr',
+                {},
+                h('th', {}),
+                ...Array.from({ length: b.cols }, (_, c) => h('th', {}, indexToCol(c))),
+              ),
+            ),
+            h(
+              'tbody',
+              {},
+              ...Array.from({ length: b.rows }, (_, r) =>
+                h(
+                  'tr',
+                  {},
+                  h('th', {}, String(r + 1)),
+                  ...Array.from({ length: b.cols }, (_, c) => {
+                    const a = `${indexToCol(c)}${r + 1}`
+                    const f = b.cells[a]?.startsWith('=') ? b.cells[a] : undefined
+                    return h(
+                      'td',
+                      {
+                        title: f ?? '',
+                        class:
+                          typeof b.values[a] === 'string' && !String(b.values[a]).startsWith('#')
+                            ? 'txt'
+                            : '',
+                      },
+                      show(b.values[a]),
+                    )
+                  }),
+                ),
+              ),
+            ),
+          ),
+        )
+        break
+      }
       case 'table':
         body = h(
           'div',
@@ -318,6 +377,7 @@ export class NotebookView {
       for (const [k, v] of Object.entries(state.notebook.variables)) state.calc.vars.set(k, v)
       state.dirty = false
       state.emit('notebook')
+      state.emit('sheet')
       state.emit('view')
       toast('Cuaderno abierto')
     } catch (err) {

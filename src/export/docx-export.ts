@@ -25,7 +25,15 @@ import {
 } from 'docx'
 import { latexToMath } from 'docx/math'
 import { formatNumber } from '../engine/core/format'
-import type { Block, GraphBlock, Notebook, SolutionBlock, TableBlock } from '../notebook/model'
+import type {
+  Block,
+  GraphBlock,
+  Notebook,
+  SheetBlock,
+  SolutionBlock,
+  TableBlock,
+} from '../notebook/model'
+import { indexToCol } from '../engine/tools/sheet'
 import { normalizeLatex } from './latex'
 
 /** Tamaños de página en twips (1/1440 in) y ancho útil en píxeles a 96 ppp. */
@@ -170,6 +178,69 @@ function solutionParagraphs(b: SolutionBlock): Paragraph[] {
   return out
 }
 
+/** Hoja de cálculo → tabla de valores (la primera fila de texto actúa como encabezado). */
+function sheetBlock(b: SheetBlock, contentTwips: number): (Paragraph | Table)[] {
+  const value = (c: number, r: number) => b.values[`${indexToCol(c)}${r + 1}`]
+  const firstRowIsHeader = Array.from({ length: b.cols }, (_, c) => value(c, 0)).every(
+    (v) => v === undefined || typeof v === 'string',
+  )
+  const show = (v: number | string | boolean | undefined) =>
+    v === undefined
+      ? ''
+      : typeof v === 'number'
+        ? fmtCell(v)
+        : typeof v === 'boolean'
+          ? v
+            ? 'VERDADERO'
+            : 'FALSO'
+          : v
+  const columns = Array.from({ length: b.cols }, (_, c) => ({
+    header: firstRowIsHeader ? show(value(c, 0)) || indexToCol(c) : indexToCol(c),
+  }))
+  const start = firstRowIsHeader ? 1 : 0
+  const rows = Array.from({ length: b.rows - start }, (_, r) =>
+    Array.from({ length: b.cols }, (_, c) => show(value(c, r + start))),
+  )
+  return [
+    caption(b.title),
+    tableFromStrings(
+      columns.map((c) => c.header),
+      rows,
+      contentTwips,
+    ),
+    new Paragraph({ children: [] }),
+  ]
+}
+
+function tableFromStrings(headers: string[], rows: string[][], contentTwips: number): Table {
+  const border = { style: BorderStyle.SINGLE, size: 4, color: 'BFC5CC' }
+  const borders = { top: border, bottom: border, left: border, right: border }
+  const cell = (text: string, header: boolean) =>
+    new TableCell({
+      borders,
+      shading: header ? { type: ShadingType.CLEAR, fill: 'EEF1F4', color: 'auto' } : undefined,
+      children: [
+        new Paragraph({
+          alignment: header
+            ? AlignmentType.CENTER
+            : /^[−-]?[\d.]+(×10\^[−-]?\d+)?$/.test(text)
+              ? AlignmentType.RIGHT
+              : AlignmentType.LEFT,
+          children: [new TextRun({ text, bold: header })],
+        }),
+      ],
+    })
+  return new Table({
+    width: { size: contentTwips, type: WidthType.DXA },
+    columnWidths: headers.map(() => Math.floor(contentTwips / headers.length)),
+    layout: TableLayoutType.FIXED,
+    rows: [
+      new TableRow({ tableHeader: true, children: headers.map((h) => cell(h, true)) }),
+      ...rows.map((r) => new TableRow({ children: r.map((v) => cell(v, false)) })),
+    ],
+  })
+}
+
 function blockToDocx(
   b: Block,
   contentWidthPx: number,
@@ -194,6 +265,8 @@ function blockToDocx(
       return tableBlock(b, contentTwips)
     case 'solution':
       return solutionParagraphs(b)
+    case 'sheet':
+      return sheetBlock(b, contentTwips)
   }
 }
 

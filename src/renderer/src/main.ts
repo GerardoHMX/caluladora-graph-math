@@ -9,24 +9,30 @@ import { AlgebraView } from './views/algebra-view'
 import { CalcView } from './views/calc-view'
 import { GraphView } from './views/graph-view'
 import { NotebookView } from './views/notebook-view'
+import { SheetView } from './views/sheet-view'
 import { StatsView } from './views/stats-view'
+import { ToolsView } from './views/tools-view'
 
 // Las fuentes se cargan por CSS (empaquetadas por Vite); sin sonidos.
 MathfieldElement.fontsDirectory = null
 MathfieldElement.soundsDirectory = null
 
-type ViewId = 'calc' | 'graph' | 'algebra' | 'stats' | 'notebook'
+type ViewId = 'calc' | 'graph' | 'algebra' | 'stats' | 'sheet' | 'tools' | 'notebook'
 
 const calcView = new CalcView()
 const graphView = new GraphView()
 const algebraView = new AlgebraView()
 const statsView = new StatsView()
+const sheetView = new SheetView()
+const toolsView = new ToolsView()
 const notebookView = new NotebookView()
 const views: Record<ViewId, HTMLElement> = {
   calc: calcView.el,
   graph: graphView.el,
   algebra: algebraView.el,
   stats: statsView.el,
+  sheet: sheetView.el,
+  tools: toolsView.el,
   notebook: notebookView.el,
 }
 let current: ViewId = 'calc'
@@ -48,12 +54,14 @@ const tabs = (Object.keys(views) as ViewId[]).map((id) =>
       graph: 'Gráficas',
       algebra: 'Álgebra',
       stats: 'Estadística',
+      sheet: 'Hoja',
+      tools: 'Herramientas',
       notebook: 'Cuaderno',
     }[id],
   ),
 )
 const nbCount = h('span', { class: 'badge' })
-tabs[4]!.append(nbCount)
+tabs[6]!.append(nbCount)
 
 const angleBtn = h('button', {
   class: 'mode',
@@ -90,6 +98,7 @@ function show(id: ViewId): void {
   for (const [k, el] of Object.entries(views)) el.classList.toggle('hidden', k !== id)
   document.body.dataset['view'] = id
   if (id === 'calc') calcView.focus()
+  if (id === 'sheet') sheetView.focus()
   renderHeader()
 }
 
@@ -112,15 +121,24 @@ app.append(
   ),
 )
 keypad.setActive(calcView.field)
+state.insertIntoCalc = (latex) => {
+  show('calc')
+  calcView.field.executeCommand(['insert', latex, { format: 'latex' }])
+  calcView.focus()
+}
 state.on('notebook', renderHeader)
 state.on('view', renderHeader)
 show('calc')
 
-// Atajos: ⌘1–5 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
+// Atajos: ⌘1–7 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
 document.addEventListener('keydown', (e) => {
   if (!e.metaKey) return
-  if (['1', '2', '3', '4', '5'].includes(e.key)) {
-    show((['calc', 'graph', 'algebra', 'stats', 'notebook'] as const)[Number(e.key) - 1]!)
+  if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) {
+    show(
+      (['calc', 'graph', 'algebra', 'stats', 'sheet', 'tools', 'notebook'] as const)[
+        Number(e.key) - 1
+      ]!,
+    )
     e.preventDefault()
   } else if (e.key.toLowerCase() === 's') {
     void notebookView.save(e.shiftKey)
@@ -138,6 +156,8 @@ document.addEventListener('keydown', (e) => {
   graphView,
   algebraView,
   statsView,
+  sheetView,
+  toolsView,
   notebookView,
   show,
 }

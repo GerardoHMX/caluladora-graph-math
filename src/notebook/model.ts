@@ -112,7 +112,22 @@ export interface SolutionBlock {
   angle: AngleMode
 }
 
-export type Block = HeadingBlock | NoteBlock | CalcBlock | GraphBlock | TableBlock | SolutionBlock
+/** Instantánea de la hoja de cálculo (celdas con fórmulas y valores calculados). */
+export interface SheetBlock {
+  id: string
+  type: 'sheet'
+  title: string
+  /** Contenido de cada celda tal como se escribió («=A2*B2^2/2», «Masa», «2»). */
+  cells: Record<string, string>
+  /** Valor calculado de cada celda (número, texto, booleano o código de error «#DIV/0!»). */
+  values: Record<string, number | string | boolean>
+  /** Rango usado: columnas y filas. */
+  cols: number
+  rows: number
+}
+
+export type Block =
+  HeadingBlock | NoteBlock | CalcBlock | GraphBlock | TableBlock | SolutionBlock | SheetBlock
 
 export interface NotebookMeta {
   title: string
@@ -129,6 +144,8 @@ export interface Notebook {
   blocks: Block[]
   /** Variables de la calculadora (solo números) para recalcular al abrir. */
   variables: Record<string, number>
+  /** Hoja de cálculo de trabajo (celda → contenido). */
+  sheet?: Record<string, string>
 }
 
 export function newId(): string {
@@ -167,7 +184,7 @@ export function parseNotebook(json: string): Notebook {
   if (!Array.isArray(nb.blocks) || typeof nb.meta !== 'object' || nb.meta === null) {
     throw new Error('El cuaderno está incompleto')
   }
-  const valid = new Set(['heading', 'note', 'calc', 'graph', 'table', 'solution'])
+  const valid = new Set(['heading', 'note', 'calc', 'graph', 'table', 'solution', 'sheet'])
   const blocks = nb.blocks.filter(
     (b): b is Block => typeof b === 'object' && b !== null && valid.has((b as Block).type),
   )
@@ -177,6 +194,7 @@ export function parseNotebook(json: string): Notebook {
     meta: { ...base.meta, ...nb.meta },
     blocks,
     variables: typeof nb.variables === 'object' && nb.variables !== null ? nb.variables : {},
+    sheet: typeof nb.sheet === 'object' && nb.sheet !== null ? nb.sheet : undefined,
   }
 }
 
