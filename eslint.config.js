@@ -11,7 +11,7 @@ export default tseslint.config(
   },
   {
     // Scripts CommonJS de herramientas (se ejecutan con Electron/Node).
-    files: ['scripts/**/*.cjs'],
+    files: ['scripts/**/*.cjs', 'src/main/stubs/**/*.cjs'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {

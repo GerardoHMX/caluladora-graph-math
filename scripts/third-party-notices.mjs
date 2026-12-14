@@ -10,8 +10,10 @@ const ALLOWED =
 // Paquetes revisados a mano (ver «Notas de licencias» en PLAN.md).
 const REVIEWED = {
   // Sin licencia declarada y repositorio original eliminado. Dependencia indirecta de
-  // exceljs → unzipper → binary, usada solo para LEER .xlsx (la app solo escribe).
-  'buffers@0.1.1': 'SIN DECLARAR (revisado: dependencia indirecta de exceljs, no usada por la app)',
+  // exceljs → unzipper → binary. El empaquetado sustituye unzipper por un stub, así que
+  // buffers no se distribuye; se mantiene aquí porque npm lo sigue instalando.
+  'buffers@0.1.1':
+    'SIN DECLARAR (revisado: dependencia indirecta de exceljs; NO se incluye en la app, ver src/main/stubs/unzipper.cjs)',
 }
 
 const tree = JSON.parse(

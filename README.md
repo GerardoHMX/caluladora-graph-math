@@ -26,10 +26,11 @@ npm install
 npm run dev        # abrir la app en modo desarrollo
 npm test           # pruebas automáticas
 npm run dist       # generar release/mac-arm64/Calculadora Grafica.app
+npm run dist:share # generar .dmg y .zip para compartir (incluye LEEME de instalación)
 npm run icon       # regenerar el ícono desde build/icon.svg
 ```
 
-La app empaquetada no está firmada: la primera vez se abre con clic derecho → Abrir.
+La app no está notarizada por Apple: la primera vez hay que autorizarla en Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente» (ver `build/LEEME.txt`, que va dentro del .dmg).
 
 ## Licencia
 

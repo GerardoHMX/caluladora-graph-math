@@ -22,10 +22,16 @@ electronLanguages:
 mac:
   category: public.app-category.education
   target:
-    - target: dir
+    - target: dmg
       arch: arm64
-  # D8: sin firma de Apple (uso personal). Abrir la primera vez con clic derecho → Abrir.
-  identity: null
+    - target: zip
+      arch: arm64
+  # D8: sin certificado de Apple. Firma ad-hoc («-») de todo el paquete: no evita el aviso
+  # de Gatekeeper, pero sí que macOS diga que la app «está dañada» al descargarla.
+  # El hardened runtime se desactiva porque con firma ad-hoc impide cargar Electron.
+  identity: '-'
+  hardenedRuntime: false
+  artifactName: Calculadora-Grafica-${version}-${arch}-mac.${ext}
   icon: build/icon.icns
   extendInfo:
     CFBundleDisplayName: Calculadora Gráfica
@@ -34,3 +40,21 @@ fileAssociations:
     name: Cuaderno de la Calculadora Gráfica
     role: Editor
     icon: build/icon.icns
+dmg:
+  title: Calculadora Gráfica
+  window:
+    width: 620
+    height: 380
+  contents:
+    - x: 150
+      y: 170
+      type: file
+    - x: 470
+      y: 170
+      type: link
+      path: /Applications
+    - x: 310
+      y: 300
+      type: file
+      path: build/LEEME.txt
+  artifactName: Calculadora-Grafica-${version}-${arch}.dmg

@@ -116,13 +116,14 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · `[~]` en curso · `[-]` descartado
 
 **Comandos (usar siempre Node 24: `nvm use`, lee `.nvmrc`):**
 
-| Comando                                                 | Qué hace                                                                             |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npm run dev`                                           | Abre la app en modo desarrollo (recarga al guardar)                                  |
-| `npm test`                                              | Pruebas automáticas (vitest)                                                         |
-| `npm run typecheck` / `npm run lint` / `npm run format` | Revisión de tipos, lint, formato                                                     |
-| `npm run dist`                                          | Genera `release/mac-arm64/Calculadora Grafica.app` (sin firma) + avisos de licencias |
-| `CALC_SMOKE_SCREENSHOT=/ruta.png npx electron .`        | Prueba de humo: abre, guarda captura de la ventana y cierra                          |
+| Comando                                                 | Qué hace                                                                                |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `npm run dev`                                           | Abre la app en modo desarrollo (recarga al guardar)                                     |
+| `npm test`                                              | Pruebas automáticas (vitest)                                                            |
+| `npm run typecheck` / `npm run lint` / `npm run format` | Revisión de tipos, lint, formato                                                        |
+| `npm run dist`                                          | Genera `release/mac-arm64/Calculadora Grafica.app` (firma ad-hoc) + avisos de licencias |
+| `npm run dist:share`                                    | Genera `release/Calculadora-Grafica-<versión>-arm64.dmg` y `.zip` para compartir        |
+| `CALC_SMOKE_SCREENSHOT=/ruta.png npx electron .`        | Prueba de humo: abre, guarda captura de la ventana y cierra                             |
 
 ### Fase 1 — Calculadora, gráficas, cuaderno y exportación (MVP)
 
@@ -253,8 +254,8 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 
 ## Pendientes y mejoras opcionales
 
-- Licencia de `buffers` (dependencia indirecta de exceljs, no usada): decidir si se distribuye la app a terceros.
-- Firma y notarización de Apple (99 USD/año) solo si se reparte la app.
+- [x] Licencia de `buffers`: ya no se incluye en la app (`unzipper` se sustituye por un stub en el empaquetado; 2026-12-14).
+- Distribución directa (no App Store): `npm run dist:share` genera `.dmg` (con LEEME de instalación) y `.zip`, con firma ad-hoc de todo el paquete. Pendiente de decisión: certificado Developer ID + notarización (99 USD/año) para que macOS no pida autorizar la app la primera vez; y si hace falta versión para Mac con Intel.
 - [x] Reducir el tamaño del `.app`: de 334 MB a 261 MB (hecho 2026-12-14). El resto es el propio Electron/Chromium (~250 MB), que no se puede quitar.
 - [x] Integración por partes: polinomio × sen/cos/exp (repetida), ln y polinomio × ln, exp × sen/cos (hecho 2026-12-14).
 - [x] Integración por sustitución u = g(x) cuando el integrando contiene g′(x) (hecho 2026-12-14).
@@ -301,3 +302,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Mejora: integración por partes en Álgebra > Simbólico, con comprobación por derivación. 387 pruebas                                                                                                                                  | Siguiente mejora opcional: reducir el tamaño de la app |
 | 2026-12-14 | Mejora: integración por sustitución u = g(x) (x·e^(x²), sen x·cos x, 2x/(x²+1)…); prueba de polinomio estructural (más rápida); verificación más estricta. 400 pruebas                                                               | Siguiente mejora opcional: reducir el tamaño de la app |
 | 2026-12-14 | Mejora: tamaño de la app de 334 MB a 261 MB (proceso principal empaquetado, sin node_modules, solo idiomas es/en). Exportaciones idénticas a las de antes                                                                            | Sin mejoras pendientes de programación                 |
+| 2026-12-14 | Distribución directa: DMG + ZIP con firma ad-hoc completa y LEEME de instalación; `buffers` fuera de la app                                                                                                                          | Decidir Developer ID/notarización y soporte Intel      |

@@ -1,0 +1,23 @@
+CALCULADORA GRÁFICA — CÓMO INSTALARLA Y ABRIRLA
+================================================
+
+Requisitos: Mac con chip Apple (M1, M2, M3, M4…) y macOS 13 Ventura o posterior.
+
+1. Arrastra «Calculadora Grafica» a la carpeta Aplicaciones (en esta misma ventana).
+
+2. Ábrela con doble clic. La primera vez macOS mostrará un aviso parecido a:
+   «No se abrió "Calculadora Gráfica". Apple no pudo verificar que esté libre de
+   software malicioso…». Pulsa «OK» (o «Listo»). Es normal: la app no se distribuye
+   por la App Store y no está notarizada por Apple.
+
+3. Abre  Ajustes del Sistema → Privacidad y seguridad.
+   Baja hasta la sección «Seguridad»: verás «Se bloqueó el uso de "Calculadora Gráfica"».
+   Pulsa «Abrir igualmente» y confirma con tu contraseña o Touch ID.
+
+4. Vuelve a abrir la app y pulsa «Abrir». Desde ese momento se abre normalmente.
+
+Alternativa (para usuarios avanzados): en la app Terminal, ejecuta
+   xattr -dr com.apple.quarantine "/Applications/Calculadora Grafica.app"
+y después ábrela con doble clic.
+
+Ayuda dentro de la app: menú Ayuda → Manual de usuario (⌘?).
