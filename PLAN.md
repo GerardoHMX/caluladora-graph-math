@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 4 terminada → revisión del usuario; siguiente: Fase 5                     |
+| Fase en curso           | Fase 5 — Avanzado                                                              |
 | Última tarea completada | Fase 4 (4.1–4.5)                                                               |
-| Siguiente tarea         | Revisión del usuario; luego 5.1 Gráficas 3D                                    |
+| Siguiente tarea         | 5.1 Gráficas 3D                                                                |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -226,7 +226,7 @@ Nuevas pestañas **Hoja** y **Herramientas** (Finanzas · Constantes · Unidades
 - [x] 4.4 22 constantes CODATA 2018 (c, G, h, e, mₑ, Nₐ, k_B, R…) con «Insertar» en la calculadora
 - [x] 4.5 Conversión de unidades en 12 magnitudes (longitud, masa, temperatura, presión, energía, potencia, fuerza, área, volumen, velocidad, tiempo, ángulo), con tabla en todas las unidades
 
-**Criterio de cierre:** la tabla de energía cinética de la especificación en la hoja con fórmulas exportadas a Excel, y los cálculos financieros contra valores de referencia. ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
+**Criterio de cierre:** la tabla de energía cinética de la especificación en la hoja con fórmulas exportadas a Excel, y los cálculos financieros contra valores de referencia. ✅ Verificado automáticamente; aprobada por el usuario (2026-12-14).
 
 ### Fase 5 — Avanzado (spec §12, §13, §25)
 
@@ -273,3 +273,4 @@ Nuevas pestañas **Hoja** y **Herramientas** (Finanzas · Constantes · Unidades
 | 2026-12-14 | Fase 3: estadística, regresiones, distribuciones, inferencia, simulación, importar CSV/Excel (pestaña Estadística); paramétricas, polares, deslizadores, límites (Gráficas); sucesiones y cónicas (Álgebra). 291 pruebas             | Revisión del usuario; Fase 4          |
 | 2026-12-14 | Fase 3 aprobada por el usuario y subida a GitHub                                                                                                                                                                                     | Fase 4                                |
 | 2026-12-14 | Fase 4: hoja de cálculo con fórmulas y exportación a Excel, finanzas (TVM, amortización, VPN/TIR), constantes y unidades. 328 pruebas                                                                                                | Revisión del usuario; Fase 5          |
+| 2026-12-14 | Fase 4 aprobada y subida a GitHub                                                                                                                                                                                                    | Fase 5                                |
