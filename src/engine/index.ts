@@ -78,3 +78,24 @@ export {
   type SequenceTerm,
 } from './algebra/sequences'
 export * as stats from './stats'
+export * as finance from './tools/finance'
+export { CONSTANTS, type PhysConstant } from './tools/constants'
+export {
+  UNIT_CATEGORIES,
+  convertUnit,
+  UnitError,
+  type UnitCategory,
+  type UnitDef,
+} from './tools/units'
+export {
+  Sheet,
+  addr,
+  parseAddr,
+  indexToCol,
+  colToIndex,
+  displayValue,
+  isError,
+  shiftFormula,
+  toExcelSyntax,
+  type Computed,
+} from './tools/sheet'
