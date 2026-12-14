@@ -5,12 +5,16 @@
 import { all, create, type MathNode, type MathJsInstance } from 'mathjs'
 import { derivative, integrate, NumericError, type RealFn } from '../analysis/numeric'
 import { latexToMath, LatexError } from '../parser/latex'
+import { rref } from '../algebra/linear'
 import {
   FactorResult,
   formatFraction,
   formatNumber,
   formatValue,
   isFraction,
+  isComplex,
+  formatComplex,
+  formatPolar,
   toFractionApprox,
   type Formatted,
 } from './format'
@@ -257,13 +261,22 @@ export class Calculator {
         derivada: derivFn(1),
         derivada2: derivFn(2),
         factorizar,
+        escalonada: (m: unknown) => {
+          const arr = toNumberMatrix(m)
+          return rref(arr).matrix
+        },
+        unitario: (v: unknown) => {
+          const n = math.norm(v as number[]) as number
+          if (n === 0) throw new CalcError('El vector nulo no tiene vector unitario')
+          return math.divide(v as number[], n)
+        },
       },
       { override: true },
     )
   }
 
   /** Funciones que dependen del modo angular; se inyectan en el scope de cada evaluación. */
-  private angleScope(): Record<string, (x: unknown) => unknown> {
+  private angleScope(): Record<string, (x: unknown, y?: unknown) => unknown> {
     const m = this.math
     const deg = this.angle === 'deg'
     const wrap =
@@ -299,6 +312,31 @@ export class Calculator {
       asin: inv(Math.asin, 'asin'),
       acos: inv(Math.acos, 'acos'),
       atan: inv(Math.atan, 'atan'),
+      // Argumento de un complejo y ángulo entre vectores, en el modo angular.
+      arg: (z: unknown) => {
+        const r = m.arg(z as number) as number
+        return deg ? toDeg(r) : r
+      },
+      angulo: (u: unknown, v?: unknown) => {
+        if (v === undefined) throw new CalcError('ángulo necesita dos vectores')
+        const nu = m.norm(u as number[]) as number
+        const nv = m.norm(v as number[]) as number
+        if (nu === 0 || nv === 0)
+          throw new CalcError('El ángulo no está definido con un vector nulo')
+        const c = Math.max(
+          -1,
+          Math.min(1, (m.dot(u as number[], v as number[]) as number) / (nu * nv)),
+        )
+        const r = Math.acos(c)
+        return deg ? toDeg(r) : r
+      },
+      polar: (r: unknown, theta?: unknown) => {
+        if (typeof r !== 'number' || typeof theta !== 'number')
+          throw new CalcError('Forma polar: r∠θ con números reales')
+        const re = r * (deg ? cosDeg(theta) : cosRad(theta))
+        const im = r * (deg ? sinDeg(theta) : sinRad(theta))
+        return m.complex(re, im)
+      },
     }
   }
 
@@ -364,6 +402,12 @@ export class Calculator {
     value: unknown,
     scope: Map<string, unknown>,
   ): { display: Formatted; alternate: Formatted | null } {
+    if (isComplex(value)) {
+      const rect = formatComplex(value)
+      if (Math.abs(value.im) < 1e-14 * Math.max(1, Math.abs(value.re)))
+        return { display: rect, alternate: null }
+      return { display: rect, alternate: formatPolar(value, this.angle) }
+    }
     if (typeof value !== 'number') return { display: formatValue(value), alternate: null }
     const decimal = formatNumber(value)
     if (Number.isInteger(value)) return { display: decimal, alternate: null }
@@ -478,10 +522,105 @@ export class Calculator {
     }
   }
 
+  /**
+   * Compila una expresión math.js (ya traducida) como función real de `variable`.
+   * `extra` fija otras variables (p. ej. los datos conocidos del solver).
+   */
+  compileExpression(expr: string, variable: string, extra: Record<string, number> = {}): RealFn {
+    let code
+    try {
+      code = this.math.compile(expr)
+    } catch (err) {
+      throw new CalcError(spanishError(err))
+    }
+    const scope = this.buildScope(extra)
+    const local = withVar(scope as unknown as MapLike, variable, 0)
+    const f: RealFn = (t: number) => {
+      local.value = t
+      return toReal(code.evaluate(local as unknown as Map<string, unknown>))
+    }
+    try {
+      for (const t of [0.5, 1.3, -2.7]) {
+        try {
+          f(t)
+        } catch (err) {
+          if (err instanceof Error && /Undefined (symbol|function)/.test(err.message)) throw err
+        }
+      }
+    } catch (err) {
+      throw new CalcError(spanishError(err))
+    }
+    return (t: number) => {
+      try {
+        return f(t)
+      } catch {
+        return NaN
+      }
+    }
+  }
+
+  /**
+   * Coeficientes (orden ascendente) si la expresión es un polinomio en `variable` con
+   * coeficientes numéricos; null en otro caso. Las variables guardadas se sustituyen.
+   */
+  polynomialCoefficients(expr: string, variable: string): number[] | null {
+    const known: Record<string, number> = {}
+    for (const [k, v] of this.vars) if (typeof v === 'number' && k !== variable) known[k] = v
+    try {
+      const r = this.math.rationalize(expr, known, true) as unknown as {
+        coefficients: unknown[]
+        variables: string[]
+      }
+      if (r.variables.length > 1 || (r.variables.length === 1 && r.variables[0] !== variable))
+        return null
+      const coefs = r.coefficients.map((c) => toReal(c))
+      if (coefs.some((c) => !Number.isFinite(c))) return null
+      return coefs.length ? coefs : null
+    } catch {
+      return null
+    }
+  }
+
+  /** Variables (símbolos) que aparecen en una expresión, sin constantes ni funciones. */
+  symbols(expr: string): string[] {
+    const out = new Set<string>()
+    try {
+      this.math.parse(expr).traverse((node, _path, parent) => {
+        if (node.type !== 'SymbolNode') return
+        const name = (node as unknown as { name: string }).name
+        const isFnName =
+          parent?.type === 'FunctionNode' && (parent as unknown as { fn: unknown }).fn === node
+        if (isFnName || ['pi', 'e', 'i', 'Infinity', 'ans'].includes(name)) return
+        out.add(name)
+      })
+    } catch {
+      /* expresión no válida: sin símbolos */
+    }
+    return [...out]
+  }
+
   reset(): void {
     this.vars.clear()
     this.ans = 0
   }
+}
+
+/** Convierte un valor de math.js (matriz o arreglo) a number[][]. */
+function toNumberMatrix(m: unknown): number[][] {
+  const arr = (
+    typeof (m as { toArray?: () => unknown }).toArray === 'function'
+      ? (m as { toArray: () => unknown }).toArray()
+      : m
+  ) as unknown[]
+  if (!Array.isArray(arr) || !arr.length) throw new CalcError('Se esperaba una matriz')
+  const rows = (Array.isArray(arr[0]) ? arr : [arr]) as unknown[][]
+  return rows.map((r) =>
+    r.map((v) => {
+      const n = toReal(v)
+      if (!Number.isFinite(n)) throw new CalcError('La matriz debe tener números reales')
+      return n
+    }),
+  )
 }
 
 /** Factorización prima por división de prueba (suficiente hasta ~1e15). */

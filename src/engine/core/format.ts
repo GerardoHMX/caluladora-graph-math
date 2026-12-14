@@ -84,6 +84,32 @@ export function formatComplex(c: Complex): Formatted {
   }
 }
 
+/** Forma polar r∠θ de un complejo (θ en grados o radianes según el modo). */
+export function formatPolar(c: Complex, angle: 'deg' | 'rad'): Formatted {
+  const r = Math.hypot(c.re, c.im)
+  let t = Math.atan2(c.im, c.re)
+  if (angle === 'deg') t = (t * 180) / Math.PI
+  const fr = formatNumber(r)
+  const ft = formatNumber(Math.abs(t) < 1e-13 ? 0 : t)
+  const unitL = angle === 'deg' ? '^{\\circ}' : ''
+  const unitT = angle === 'deg' ? '°' : ' rad'
+  return { latex: `${fr.latex}\\angle ${ft.latex}${unitL}`, text: `${fr.text}∠${ft.text}${unitT}` }
+}
+
+/** Número para celdas de matriz: fracción si es exacta y sencilla (denominador ≤ 1000). */
+function formatCell(v: unknown): Formatted {
+  if (typeof v === 'number' && Number.isFinite(v) && !Number.isInteger(v)) {
+    const f = toFractionApprox(v, 1000)
+    if (f) {
+      const [p, q] = f
+      const sign = p < 0 ? '-' : ''
+      return { latex: `${sign}\\frac{${Math.abs(p)}}{${q}}`, text: `${sign}${Math.abs(p)}/${q}` }
+    }
+  }
+  if (typeof v === 'number' && Math.abs(v) < 1e-13) return formatNumber(0)
+  return formatValue(v)
+}
+
 export function formatFactors(r: FactorResult): Formatted {
   if (r.factors.length === 0) return { latex: String(r.n), text: String(r.n) }
   const sign = r.n < 0 ? '-' : ''
@@ -107,8 +133,16 @@ export function formatValue(value: unknown): Formatted {
     const arr = (
       typeof (value as Matrix).toArray === 'function' ? (value as Matrix).toArray() : value
     ) as unknown[]
-    const rows = (Array.isArray(arr[0]) ? arr : [arr]) as unknown[][]
-    const cells = rows.map((r) => r.map((c) => formatValue(c)))
+    if (!Array.isArray(arr[0])) {
+      // Vector: [a, b, c]
+      const items = arr.map((c) => formatCell(c))
+      return {
+        latex: `\\left[${items.map((c) => c.latex).join(',\\ ')}\\right]`,
+        text: `[${items.map((c) => c.text).join(', ')}]`,
+      }
+    }
+    const rows = arr as unknown[][]
+    const cells = rows.map((r) => r.map((c) => formatCell(c)))
     return {
       latex: `\\begin{bmatrix}${cells.map((r) => r.map((c) => c.latex).join('&')).join('\\\\')}\\end{bmatrix}`,
       text: `[${cells.map((r) => `[${r.map((c) => c.text).join(', ')}]`).join(', ')}]`,

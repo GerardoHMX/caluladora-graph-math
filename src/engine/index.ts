@@ -39,3 +39,23 @@ export {
 } from './analysis/functions'
 export { derivative, integrate, NumericError, clean, type RealFn } from './analysis/numeric'
 export { prettyExpr } from './core/pretty'
+export { polynomialRoots, distinctRealRoots, evalPoly, type Cx } from './algebra/polynomial'
+export {
+  rref,
+  solveLinearSystem,
+  Q,
+  type RrefResult,
+  type RrefStep,
+  type LinearSolution,
+} from './algebra/linear'
+export {
+  solveEquation,
+  solveFormula,
+  solveInequality,
+  splitRelation,
+  formatIntervals,
+  type EquationResult,
+  type InequalityResult,
+  type Interval,
+} from './algebra/equations'
+export * as basen from './algebra/basen'

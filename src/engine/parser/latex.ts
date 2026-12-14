@@ -84,7 +84,34 @@ const FUNCTIONS: Record<string, string> = {
   min: 'min',
   isPrime: 'isPrime',
   primo: 'isPrime',
+  // Matrices y vectores
+  det: 'det',
+  inv: 'inv',
+  inversa: 'inv',
+  trn: 'transpose',
+  transpuesta: 'transpose',
+  rref: 'escalonada',
+  escalonada: 'escalonada',
+  identidad: 'identity',
+  dot: 'dot',
+  punto: 'dot',
+  cross: 'cross',
+  cruz: 'cross',
+  norma: 'norm',
+  modulo: 'norm',
+  angulo: 'angulo',
+  unitario: 'unitario',
+  // Complejos
+  arg: 'arg',
+  conj: 'conj',
+  Re: 're',
+  Im: 'im',
+  re: 're',
+  im: 'im',
 }
+
+/** Nombres que solo se reconocen escritos como función (\operatorname{…}), no como letras sueltas. */
+const ROMAN_ONLY = new Set(['re', 'im', 'Re', 'Im', 'inv', 'dot', 'arg', 'conj', 'trn', 'rref'])
 
 const INVERSE: Record<string, string> = {
   sin: 'asin',
@@ -99,7 +126,9 @@ const INVERSE: Record<string, string> = {
 }
 
 /** Nombres de función ordenados de más largo a más corto, para reconocerlos dentro de palabras. */
-const FUNCTION_NAMES = Object.keys(FUNCTIONS).sort((a, b) => b.length - a.length)
+const FUNCTION_NAMES = Object.keys(FUNCTIONS)
+  .filter((n) => !ROMAN_ONLY.has(n))
+  .sort((a, b) => b.length - a.length)
 
 const GREEK: Record<string, string> = {
   alpha: 'alpha',
@@ -434,6 +463,16 @@ class Parser {
           const v = lastValue('^')
           if (raw.length === 1 && isCmd(raw[0], 'circ')) {
             v.s = this.degrees(v.s)
+          } else if (
+            raw.length === 1 &&
+            (isChar(raw[0], 'T') ||
+              isCmd(raw[0], 'top') ||
+              isCmd(raw[0], 'intercal') ||
+              isCmd(raw[0], 'mathsf'))
+          ) {
+            v.s = `transpose(${v.s})`
+          } else if (raw.length === 4 && isCmd(raw[0], 'mathsf') && isChar(raw[2], 'T')) {
+            v.s = `transpose(${v.s})`
           } else {
             v.s = `${wrap(v.s)}^(${this.sub(raw)})`
           }
@@ -493,7 +532,7 @@ class Parser {
         }
         if (c === '(' || c === '[') {
           const inner = this.readPlainParen(c)
-          pushValue(`(${this.args(inner)})`)
+          pushValue(c === '[' ? `[${this.args(inner)}]` : `(${this.args(inner)})`)
           postfix()
           continue
         }
@@ -627,7 +666,8 @@ class Parser {
         else if (open === '.' && close === '|') {
           // \left. f \right|_{x=a}: barra de evaluación (solo válida tras d/dx).
           throw new LatexError('Barra de evaluación sin derivada')
-        } else if (
+        } else if (open === '[' && close === ']') pushValue(`[${this.args(inner)}]`)
+        else if (
           (open === '(' || open === '[' || open === '.') &&
           (close === ')' || close === ']' || close === '.')
         )
@@ -697,6 +737,20 @@ class Parser {
         postfix()
         continue
       }
+      if (cmd === 'begin') {
+        pushValue(this.matrixEnv())
+        postfix()
+        continue
+      }
+      if (cmd === 'angle' || cmd === 'measuredangle') {
+        // Forma polar r∠θ (θ en el modo angular actual).
+        const last = pieces[pieces.length - 1]
+        if (!last || last.k !== 'v') throw new LatexError('«∠» necesita el módulo antes: r∠θ')
+        const term = this.readTermTokens(true)
+        if (!term.length) throw new LatexError('Falta el ángulo después de ∠')
+        last.s = `polar(${last.s}, ${this.sub(term)})`
+        continue
+      }
       if (cmd === 'circ') throw new LatexError('Usa ° como exponente: 30^{\\circ}')
       if (cmd === 'pm') throw new LatexError('«±» no se puede evaluar directamente')
       throw new LatexError(`Comando no reconocido: \\${cmd}`)
@@ -718,6 +772,59 @@ class Parser {
       return `${target[0]!.s} = (${expr})`
     }
     return join(pieces)
+  }
+
+  /** \begin{pmatrix} a & b \\ c & d \end{pmatrix} → [[a, b], [c, d]]. Una fila o columna → vector. */
+  private matrixEnv(): string {
+    const envName = plainText(this.readGroupRaw())
+    const kinds = ['pmatrix', 'bmatrix', 'matrix', 'vmatrix', 'Bmatrix', 'smallmatrix', 'array']
+    if (!kinds.includes(envName)) throw new LatexError(`Entorno no soportado: ${envName}`)
+    if (envName === 'array' && this.peek()?.t === 'open') this.readGroupRaw() // {cc}
+    const start = this.i
+    let depth = 0
+    while (!this.eof()) {
+      const t = this.peek()!
+      if (isCmd(t, 'begin')) depth++
+      if (isCmd(t, 'end')) {
+        if (depth === 0) break
+        depth--
+      }
+      this.i++
+    }
+    if (this.eof()) throw new LatexError('Falta cerrar la matriz')
+    const body = this.toks.slice(start, this.i)
+    this.i++ // \end
+    this.readGroupRaw() // {pmatrix}
+    const rows: Token[][][] = [[[]]]
+    let d = 0
+    for (const t of body) {
+      if (t.t === 'open' || isCmd(t, 'left') || isCmd(t, 'begin')) d++
+      else if (t.t === 'close' || isCmd(t, 'right') || isCmd(t, 'end')) d--
+      if (d === 0 && isCmd(t, '\\')) rows.push([[]])
+      else if (d === 0 && isChar(t, '&')) rows[rows.length - 1]!.push([])
+      else rows[rows.length - 1]![rows[rows.length - 1]!.length - 1]!.push(t)
+    }
+    // Quitar una fila vacía final (\\ al final).
+    const clean = rows.filter((r) => r.some((c) => c.length))
+    if (!clean.length) throw new LatexError('Matriz vacía')
+    const cells = clean.map((r) =>
+      r.map((c) => {
+        if (
+          !c.length ||
+          c.every((t) => isCmd(t, 'placeholder') || t.t === 'open' || t.t === 'close')
+        )
+          throw new LatexError('Falta completar un elemento de la matriz')
+        return this.sub(c)
+      }),
+    )
+    const width = cells[0]!.length
+    if (cells.some((r) => r.length !== width))
+      throw new LatexError('Todas las filas deben tener el mismo número de elementos')
+    let out: string
+    if (cells.length === 1) out = `[${cells[0]!.join(', ')}]`
+    else if (width === 1) out = `[${cells.map((r) => r[0]).join(', ')}]`
+    else out = `[${cells.map((r) => `[${r.join(', ')}]`).join(', ')}]`
+    return envName === 'vmatrix' ? `det(${out})` : out
   }
 
   private degrees(s: string): string {

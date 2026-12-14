@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 1 terminada → validar en Word/Excel; siguiente: Fase 2 — Álgebra          |
+| Fase en curso           | Fase 2 — Álgebra                                                               |
 | Última tarea completada | Fase 1 (1.1–1.23), salvo 1.6e (tamaño del teclado)                             |
-| Siguiente tarea         | Validación del usuario; luego 2.1 Ecuaciones lineales y polinómicas            |
+| Siguiente tarea         | 2.1 Ecuaciones lineales y polinómicas                                          |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -169,7 +169,7 @@ Pruebas con ejemplos de la especificación
 - [x] 1.22 ∫₀³ x² dx = 9
 - [x] 1.23 Tabla de energía cinética (m = 2; v = 5…25 → 25, 100, 225, 400, 625) con fórmulas en Excel
 
-**Criterio de cierre:** puedo hacer un cálculo, graficar dos funciones, hallar sus intersecciones, agregarlo todo a un cuaderno y entregarlo como .docx y .xlsx presentables. ✅ Cumplido de forma automática (2026-12-14). **Pendiente: que el usuario abra los .docx/.xlsx en Word y Excel reales** (la vista previa de macOS no dibuja ecuaciones de Word, así que eso solo se verificó en la estructura del archivo).
+**Criterio de cierre:** puedo hacer un cálculo, graficar dos funciones, hallar sus intersecciones, agregarlo todo a un cuaderno y entregarlo como .docx y .xlsx presentables. ✅ Cumplido (2026-12-14): verificado automáticamente y **validado por el usuario abriendo los .docx/.xlsx en Word y Excel**.
 
 **Pruebas de humo (verificación en la app real):**
 
@@ -255,3 +255,4 @@ Pruebas con ejemplos de la especificación
 | 2026-12-14 | Añadidas D11–D12 (teclado en pantalla, español) y tareas 1.6a–1.6e                                                                                                                                                                   | Fase 0.1                              |
 | 2026-12-14 | Fase 0 completa: git, Electron 45 + Vite 8 + TS 6, vitest/eslint/prettier, empaquetado .app verificado, script de licencias. Separador decimal: punto (confirmado)                                                                   | 1.1                                   |
 | 2026-12-14 | Fase 1: motor (traductor LaTeX, calculadora, análisis numérico), interfaz (Cálculo, Gráficas, Cuaderno, teclado propio), exportación Word/Excel/PDF/PNG/SVG/portapapeles. 165 pruebas + pruebas de humo en la app real y empaquetada | Validar .docx/.xlsx en Office; Fase 2 |
+| 2026-12-14 | Historial reescrito sin `Co-Authored-By` y subido. Usuario validó Word/Excel: Fase 1 cerrada                                                                                                                                         | 2.1                                   |
