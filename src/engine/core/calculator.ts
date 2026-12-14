@@ -458,6 +458,24 @@ export class Calculator {
     return null
   }
 
+  /** Evalúa y da formato sin modificar Ans ni las variables (matrices, complejos, números). */
+  evaluateValue(latex: string): Formatted {
+    let expr: string
+    try {
+      expr = this.translate(latex)
+    } catch (err) {
+      throw new CalcError(spanishError(err))
+    }
+    let v: unknown
+    try {
+      v = this.math.evaluate(expr, this.buildScope())
+    } catch (err) {
+      throw new CalcError(spanishError(err))
+    }
+    if (typeof v === 'number' && !Number.isFinite(v)) throw new CalcError('Error matemático')
+    return this.present(expr, v, this.buildScope()).display
+  }
+
   /** Evalúa una expresión numérica sin modificar Ans ni las variables (campos auxiliares). */
   evaluateNumber(latex: string): number {
     let expr: string

@@ -232,6 +232,38 @@ export class NotebookView {
           ),
         )
         break
+      case 'solution':
+        body = h(
+          'div',
+          { class: 'blk-solution' },
+          h('div', { class: 'blk-table-title' }, b.title),
+          ...b.problem.map((l) => h('div', { class: 'sol-line', html: tex(l.latex, true) })),
+          b.lines.length ? h('div', { class: 'sol-label' }, 'Resultado:') : null,
+          ...b.lines.map((l) =>
+            h('div', { class: 'sol-line sol-result', html: tex(l.latex, true) }),
+          ),
+          b.note ? h('p', { class: 'sol-note' }, b.note) : null,
+          b.steps?.length
+            ? h(
+                'details',
+                { class: 'steps' },
+                h('summary', {}, `Pasos (${b.steps.length})`),
+                h(
+                  'ol',
+                  {},
+                  ...b.steps.map((st) =>
+                    h(
+                      'li',
+                      {},
+                      h('div', { class: 'step-op' }, st.op),
+                      h('div', { html: tex(st.latex, true) }),
+                    ),
+                  ),
+                ),
+              )
+            : null,
+        )
+        break
       case 'table':
         body = h(
           'div',

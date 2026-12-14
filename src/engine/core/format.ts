@@ -93,7 +93,7 @@ export function formatPolar(c: Complex, angle: 'deg' | 'rad'): Formatted {
   const ft = formatNumber(Math.abs(t) < 1e-13 ? 0 : t)
   const unitL = angle === 'deg' ? '^{\\circ}' : ''
   const unitT = angle === 'deg' ? '°' : ' rad'
-  return { latex: `${fr.latex}\\angle ${ft.latex}${unitL}`, text: `${fr.text}∠${ft.text}${unitT}` }
+  return { latex: `${fr.latex}\\angle{${ft.latex}${unitL}}`, text: `${fr.text}∠${ft.text}${unitT}` }
 }
 
 /** Número para celdas de matriz: fracción si es exacta y sencilla (denominador ≤ 1000). */
@@ -102,6 +102,7 @@ function formatCell(v: unknown): Formatted {
     const f = toFractionApprox(v, 1000)
     if (f) {
       const [p, q] = f
+      if (q === 1) return formatNumber(p)
       const sign = p < 0 ? '-' : ''
       return { latex: `${sign}\\frac{${Math.abs(p)}}{${q}}`, text: `${sign}${Math.abs(p)}/${q}` }
     }

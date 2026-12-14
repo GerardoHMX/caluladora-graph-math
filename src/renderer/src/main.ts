@@ -5,6 +5,7 @@ import { MathfieldElement } from 'mathlive'
 import { h } from './dom'
 import { Keypad } from './keypad'
 import { state } from './state'
+import { AlgebraView } from './views/algebra-view'
 import { CalcView } from './views/calc-view'
 import { GraphView } from './views/graph-view'
 import { NotebookView } from './views/notebook-view'
@@ -13,14 +14,16 @@ import { NotebookView } from './views/notebook-view'
 MathfieldElement.fontsDirectory = null
 MathfieldElement.soundsDirectory = null
 
-type ViewId = 'calc' | 'graph' | 'notebook'
+type ViewId = 'calc' | 'graph' | 'algebra' | 'notebook'
 
 const calcView = new CalcView()
 const graphView = new GraphView()
+const algebraView = new AlgebraView()
 const notebookView = new NotebookView()
 const views: Record<ViewId, HTMLElement> = {
   calc: calcView.el,
   graph: graphView.el,
+  algebra: algebraView.el,
   notebook: notebookView.el,
 }
 let current: ViewId = 'calc'
@@ -37,11 +40,11 @@ const tabs = (Object.keys(views) as ViewId[]).map((id) =>
   h(
     'button',
     { class: 'tab', role: 'tab', 'data-view': id, onclick: () => show(id) },
-    { calc: 'Cálculo', graph: 'Gráficas', notebook: 'Cuaderno' }[id],
+    { calc: 'Cálculo', graph: 'Gráficas', algebra: 'Álgebra', notebook: 'Cuaderno' }[id],
   ),
 )
 const nbCount = h('span', { class: 'badge' })
-tabs[2]!.append(nbCount)
+tabs[3]!.append(nbCount)
 
 const angleBtn = h('button', {
   class: 'mode',
@@ -104,11 +107,11 @@ state.on('notebook', renderHeader)
 state.on('view', renderHeader)
 show('calc')
 
-// Atajos: ⌘1–3 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
+// Atajos: ⌘1–4 cambian de vista, ⌘S guarda, ⇧⌘S guardar como, ⌘O abre.
 document.addEventListener('keydown', (e) => {
   if (!e.metaKey) return
-  if (e.key === '1' || e.key === '2' || e.key === '3') {
-    show((['calc', 'graph', 'notebook'] as const)[Number(e.key) - 1]!)
+  if (['1', '2', '3', '4'].includes(e.key)) {
+    show((['calc', 'graph', 'algebra', 'notebook'] as const)[Number(e.key) - 1]!)
     e.preventDefault()
   } else if (e.key.toLowerCase() === 's') {
     void notebookView.save(e.shiftKey)
@@ -124,6 +127,7 @@ document.addEventListener('keydown', (e) => {
   state,
   calcView,
   graphView,
+  algebraView,
   notebookView,
   show,
 }

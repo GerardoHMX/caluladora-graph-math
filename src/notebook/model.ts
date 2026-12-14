@@ -89,7 +89,28 @@ export interface TableBlock {
   angle: AngleMode
 }
 
-export type Block = HeadingBlock | NoteBlock | CalcBlock | GraphBlock | TableBlock
+export interface MathLine {
+  latex: string
+  text: string
+}
+
+/** Resultado de un problema de álgebra (ecuación, sistema, inecuación, solver, matrices, base N). */
+export interface SolutionBlock {
+  id: string
+  type: 'solution'
+  title: string
+  /** Planteamiento (ecuaciones del problema). */
+  problem: MathLine[]
+  /** Resultado. */
+  lines: MathLine[]
+  /** Nota aclaratoria (p. ej. «búsqueda numérica en [−100, 100]»). */
+  note?: string
+  /** Pasos de la reducción por filas, si los hay. */
+  steps?: Array<{ op: string; latex: string }>
+  angle: AngleMode
+}
+
+export type Block = HeadingBlock | NoteBlock | CalcBlock | GraphBlock | TableBlock | SolutionBlock
 
 export interface NotebookMeta {
   title: string
@@ -144,7 +165,7 @@ export function parseNotebook(json: string): Notebook {
   if (!Array.isArray(nb.blocks) || typeof nb.meta !== 'object' || nb.meta === null) {
     throw new Error('El cuaderno está incompleto')
   }
-  const valid = new Set(['heading', 'note', 'calc', 'graph', 'table'])
+  const valid = new Set(['heading', 'note', 'calc', 'graph', 'table', 'solution'])
   const blocks = nb.blocks.filter(
     (b): b is Block => typeof b === 'object' && b !== null && valid.has((b as Block).type),
   )

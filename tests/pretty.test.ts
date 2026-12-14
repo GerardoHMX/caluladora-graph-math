@@ -14,6 +14,8 @@ describe('prettyExpr', () => {
     ['\\sum_{i=1}^{10}i^{2}', 'Σ[i=1..10] i²'],
     ['\\sqrt[3]{27}', '³√(27)'],
     ['2\\pi x', '2π·x'],
+    ['\\frac{1}{2}mv^{2}', '1/2·m·v²'],
+    ['10x+0.5y', '10x + 0.5y'],
     ['\\ln\\left(x\\right)+\\log\\left(x\\right)', 'ln(x) + log(x)'],
   ])('%s → %s', (latex, expected) => expect(p(latex)).toBe(expected))
 })

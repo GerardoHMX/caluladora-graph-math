@@ -130,6 +130,14 @@ export interface RrefResult {
   steps: RrefStep[]
 }
 
+/** «− 3·F1», «+ F1», «− 1/2·F2» a partir del factor f de F_r − f·F_p. */
+function rowCombination(f: string, pivotRow: number): string {
+  const neg = f.startsWith('-')
+  const abs = neg ? f.slice(1) : f
+  const coef = abs === '1' ? '' : `${abs}·`
+  return `${neg ? '+' : '−'} ${coef}F${pivotRow}`
+}
+
 function coefText(t: string): string {
   return t.startsWith('-') ? `(${t})` : t
 }
@@ -165,7 +173,7 @@ function runRref<T>(F: Field<T>, A: T[][], stopCol: number): Omit<RrefResult, 'e
       const f = M[r]![col]!
       if (F.isZero(f)) continue
       M[r] = M[r]!.map((v, j) => F.sub(v, F.mul(f, M[row]![j]!)))
-      snapshot(`F${r + 1} → F${r + 1} − ${coefText(F.text(f))}·F${row + 1}`)
+      snapshot(`F${r + 1} → F${r + 1} ${rowCombination(F.text(f), row + 1)}`)
     }
     pivots.push(col)
     row++

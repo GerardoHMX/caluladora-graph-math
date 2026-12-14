@@ -10,6 +10,7 @@ import type {
   CalcBlock,
   GraphBlock,
   Notebook,
+  SolutionBlock,
   TableBlock,
   TableColumn,
 } from '../notebook/model'
@@ -234,6 +235,39 @@ function calcSheet(
   ws.getColumn(4).width = 22
 }
 
+/** Hoja «Álgebra»: cada problema con su planteamiento y resultado (texto). */
+function solutionSheet(wb: ExcelJS.Workbook, blocks: SolutionBlock[]): void {
+  const ws = wb.addWorksheet('Álgebra')
+  let r = 1
+  for (const b of blocks) {
+    const t = ws.getCell(r, 1)
+    t.value = b.title
+    t.font = { bold: true, size: 12 }
+    t.fill = HEADER_FILL
+    r++
+    for (const l of b.problem) ws.getCell(r++, 1).value = l.text
+    for (const l of b.lines) {
+      // «x₁ = 3» → columna A: nombre, columna B: valor numérico si lo es.
+      const m = /^(.+?) = (.+)$/.exec(l.text)
+      const num = m ? Number(m[2]!.replace('−', '-')) : NaN
+      if (m && Number.isFinite(num) && !/\//.test(m[2]!)) {
+        ws.getCell(r, 1).value = m[1]!
+        ws.getCell(r, 2).value = num
+        ws.getCell(r, 2).numFmt = NUM_FMT
+      } else ws.getCell(r, 1).value = l.text
+      ws.getCell(r, 1).font = { bold: true }
+      r++
+    }
+    if (b.note) {
+      ws.getCell(r, 1).value = b.note
+      ws.getCell(r++, 1).font = { italic: true, color: { argb: 'FF6E7781' } }
+    }
+    r++
+  }
+  ws.getColumn(1).width = 48
+  ws.getColumn(2).width = 18
+}
+
 export async function buildXlsx(nb: Notebook): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
   wb.creator = nb.meta.author || 'Calculadora Gráfica'
@@ -247,6 +281,10 @@ export async function buildXlsx(nb: Notebook): Promise<Buffer> {
   const calcs = nb.blocks.filter((b): b is CalcBlock => b.type === 'calc')
   if (calcs.length) calcSheet(wb, calcs, values)
   name('Cálculos')
+
+  const sols = nb.blocks.filter((b): b is SolutionBlock => b.type === 'solution')
+  if (sols.length) solutionSheet(wb, sols)
+  name('Álgebra')
 
   let t = 0
   let g = 0

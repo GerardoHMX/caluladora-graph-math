@@ -91,7 +91,8 @@ export function prettyExpr(expr: string): string {
       .replace(/\^\((-?\d+)\)/g, (_: string, d: string) => sup(d))
       .replace(/\^(-?\d+)/g, (_: string, d: string) => sup(d))
       // Multiplicación implícita número·letra y operadores tipográficos.
-      .replace(/(\d) \* ([a-zA-Zπθ√(])/g, '$1$2')
+      // …pero no tras una fracción: «1/2·m», no «1/2m».
+      .replace(/(^|[^/\d.])(\d+(?:\.\d+)?) \* ([a-zA-Zπθ√(])/g, '$1$2$3')
       .replace(/ \* /g, '·')
       .replace(/ - /g, ' − ')
       .replace(/^-/, '−')

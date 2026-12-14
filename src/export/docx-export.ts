@@ -25,7 +25,7 @@ import {
 } from 'docx'
 import { latexToMath } from 'docx/math'
 import { formatNumber } from '../engine/core/format'
-import type { Block, GraphBlock, Notebook, TableBlock } from '../notebook/model'
+import type { Block, GraphBlock, Notebook, SolutionBlock, TableBlock } from '../notebook/model'
 import { normalizeLatex } from './latex'
 
 /** Tamaños de página en twips (1/1440 in) y ancho útil en píxeles a 96 ppp. */
@@ -135,6 +135,41 @@ function tableBlock(b: TableBlock, contentTwips: number): (Paragraph | Table)[] 
   ]
 }
 
+function solutionParagraphs(b: SolutionBlock): Paragraph[] {
+  const eq = (latex: string) =>
+    new Paragraph({ spacing: { after: 60 }, indent: { left: 360 }, children: [equation(latex)] })
+  const out: Paragraph[] = [caption(b.title)]
+  for (const l of b.problem) out.push(eq(l.latex))
+  if (b.lines.length) {
+    out.push(
+      new Paragraph({
+        spacing: { before: 80 },
+        children: [new TextRun({ text: 'Resultado:', italics: true })],
+      }),
+    )
+    for (const l of b.lines) out.push(eq(l.latex))
+  }
+  if (b.note)
+    out.push(
+      new Paragraph({ children: [new TextRun({ text: b.note, italics: true, color: '57606A' })] }),
+    )
+  if (b.steps?.length) {
+    out.push(
+      new Paragraph({
+        spacing: { before: 80 },
+        children: [new TextRun({ text: 'Pasos (reducción por filas):', italics: true })],
+      }),
+    )
+    b.steps.forEach((st, i) => {
+      out.push(
+        new Paragraph({ children: [new TextRun({ text: `${i + 1}. ${st.op}`, bold: true })] }),
+      )
+      out.push(eq(st.latex))
+    })
+  }
+  return out
+}
+
 function blockToDocx(
   b: Block,
   contentWidthPx: number,
@@ -157,6 +192,8 @@ function blockToDocx(
       return graphParagraphs(b, contentWidthPx)
     case 'table':
       return tableBlock(b, contentTwips)
+    case 'solution':
+      return solutionParagraphs(b)
   }
 }
 

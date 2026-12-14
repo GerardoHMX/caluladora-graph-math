@@ -25,6 +25,16 @@ describe('Matrices (spec §8)', () => {
         '\\operatorname{escalonada}\\left(\\begin{pmatrix}1 & 2 & 3\\\\ 4 & 5 & 6\\end{pmatrix}\\right)',
       ),
     ).toBe('[[1, 0, -1], [0, 1, 2]]'))
+  it('inversa 3×3 con resultado entero (sin «4/1»)', () => {
+    calc.vars.set('MatA', [
+      [2, 1, -1],
+      [-3, -1, 2],
+      [-2, 1, 2],
+    ])
+    expect(calc.evaluateValue('\\mathrm{MatA}^{-1}').text).toBe(
+      '[[4, 3, -1], [-2, -2, 1], [5, 4, -1]]',
+    )
+  })
   it('variables de matriz', () => {
     calc.evaluate(`${M}\\to\\mathrm{MatA}`)
     expect(show('\\det\\left(\\mathrm{MatA}\\right)')).toBe('-2')

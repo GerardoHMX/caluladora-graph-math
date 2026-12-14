@@ -208,11 +208,103 @@ const FUNC_KEYS: KeyDef[] = [
   { label: '=', action: ins('=') },
 ]
 
+const NAV: KeyDef[] = [
+  { label: 'SHIFT', action: sp('shift'), cls: 'k-shift' },
+  { label: 'ALPHA', action: sp('alpha'), cls: 'k-alpha' },
+  { label: '◀', action: sp('left'), cls: 'k-nav' },
+  { label: '▶', action: sp('right'), cls: 'k-nav' },
+  { label: 'DEL', action: sp('del'), cls: 'k-del' },
+  { label: 'AC', action: sp('ac'), cls: 'k-del' },
+]
+
+const mat = (name: string): KeyDef => ({ label: name, action: ins(`\\mathrm{${name}}`) })
+
+const MATRIX_KEYS: KeyDef[] = [
+  ...NAV,
+  { label: '2×2', action: ins('\\begin{pmatrix}#?&#?\\\\#?&#?\\end{pmatrix}') },
+  { label: '3×3', action: ins('\\begin{pmatrix}#?&#?&#?\\\\#?&#?&#?\\\\#?&#?&#?\\end{pmatrix}') },
+  { label: '+ fila', action: { command: 'addRowAfter' } },
+  { label: '+ col', action: { command: 'addColumnAfter' } },
+  { label: '$[a,b]', action: ins('\\left[#?,#?\\right]') },
+  { label: '$[a,b,c]', action: ins('\\left[#?,#?,#?\\right]') },
+
+  mat('MatA'),
+  mat('MatB'),
+  mat('MatC'),
+  mat('MatD'),
+  mat('MatE'),
+  mat('MatF'),
+
+  { label: 'det', action: ins('\\det\\left(#0\\right)') },
+  { label: '$A^{-1}', action: ins('#@^{-1}') },
+  { label: '$A^{T}', action: ins('#@^{T}') },
+  { label: 'Escal.', action: ins('\\operatorname{escalonada}\\left(#0\\right)') },
+  { label: '×', action: ins('\\times '), cls: 'k-op' },
+  { label: ',', action: ins(',') },
+
+  { label: 'u·v', action: ins('\\operatorname{dot}\\left(#0,#?\\right)') },
+  { label: 'u×v', action: ins('\\operatorname{cruz}\\left(#0,#?\\right)') },
+  { label: '|v|', action: ins('\\operatorname{norma}\\left(#0\\right)') },
+  { label: 'ángulo', action: ins('\\operatorname{angulo}\\left(#0,#?\\right)') },
+  { label: 'unit.', action: ins('\\operatorname{unitario}\\left(#0\\right)') },
+  { label: '→', action: ins('\\to ') },
+
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 6 },
+]
+
+const COMPLEX_KEYS: KeyDef[] = [
+  ...NAV,
+  { label: '$i', action: ins('i') },
+  { label: '$\\angle', action: ins('\\angle ') },
+  { label: 'S⇔D', action: sp('sd') },
+  { label: '|z|', action: ins('\\left|#0\\right|') },
+  { label: 'arg', action: ins('\\arg\\left(#0\\right)') },
+  { label: '$\\bar{z}', action: ins('\\operatorname{conj}\\left(#0\\right)') },
+
+  { label: 'Re', action: ins('\\operatorname{Re}\\left(#0\\right)') },
+  { label: 'Im', action: ins('\\operatorname{Im}\\left(#0\\right)') },
+  { label: '$\\sqrt{\\square}', action: ins('\\sqrt{#0}') },
+  { label: '$x^{\\square}', action: ins('#@^{#?}') },
+  { label: '(', action: ins('\\left(#0\\right)') },
+  { label: '→', action: ins('\\to ') },
+
+  { label: '7', action: ins('7'), cls: 'k-num' },
+  { label: '8', action: ins('8'), cls: 'k-num' },
+  { label: '9', action: ins('9'), cls: 'k-num' },
+  { label: '×', action: ins('\\times '), cls: 'k-op' },
+  { label: '÷', action: ins('\\div '), cls: 'k-op' },
+  { label: '°', action: ins('^{\\circ}') },
+
+  { label: '4', action: ins('4'), cls: 'k-num' },
+  { label: '5', action: ins('5'), cls: 'k-num' },
+  { label: '6', action: ins('6'), cls: 'k-num' },
+  { label: '+', action: ins('+'), cls: 'k-op' },
+  { label: '−', action: ins('-'), cls: 'k-op' },
+  { label: 'Ans', action: ins('\\mathrm{Ans}') },
+
+  { label: '1', action: ins('1'), cls: 'k-num' },
+  { label: '2', action: ins('2'), cls: 'k-num' },
+  { label: '3', action: ins('3'), cls: 'k-num' },
+  { label: '0', action: ins('0'), cls: 'k-num' },
+  { label: '.', action: ins('.'), cls: 'k-num' },
+  { label: '$\\pi', action: ins('\\pi') },
+
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 6 },
+]
+
+type TabId = 'calc' | 'func' | 'mat' | 'cplx'
+const TABS: Array<[TabId, string, KeyDef[]]> = [
+  ['calc', 'Cálculo', CALC_KEYS],
+  ['func', 'Funciones', FUNC_KEYS],
+  ['mat', 'Matrices', MATRIX_KEYS],
+  ['cplx', 'Complejos', COMPLEX_KEYS],
+]
+
 export class Keypad {
   readonly el: HTMLElement
   private shift = false
   private alpha = false
-  private tab: 'calc' | 'func' = 'calc'
+  private tab: TabId = 'calc'
   private active: MathfieldElement | null = null
   private grid!: HTMLElement
   private tabs!: HTMLElement
@@ -235,8 +327,7 @@ export class Keypad {
     this.tabs = h(
       'div',
       { class: 'keypad-tabs', role: 'tablist' },
-      this.tabButton('calc', 'Cálculo'),
-      this.tabButton('func', 'Funciones'),
+      ...TABS.map(([id, label]) => this.tabButton(id, label)),
     )
     this.grid = h('div', { class: 'keypad-grid' })
     this.el.replaceChildren(
@@ -252,7 +343,7 @@ export class Keypad {
     this.renderKeys()
   }
 
-  private tabButton(id: 'calc' | 'func', label: string): HTMLButtonElement {
+  private tabButton(id: TabId, label: string): HTMLButtonElement {
     return h(
       'button',
       {
@@ -276,7 +367,7 @@ export class Keypad {
   }
 
   private renderKeys(): void {
-    const keys = this.tab === 'calc' ? CALC_KEYS : FUNC_KEYS
+    const keys = TABS.find(([id]) => id === this.tab)![2]
     this.grid.replaceChildren(
       ...keys.map((k) => {
         const btn = h(

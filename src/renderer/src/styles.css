@@ -547,6 +547,187 @@ table.values th {
   font-weight: 600;
 }
 
+/* ------------------------------------------------------------------ álgebra */
+.algebra-view {
+  display: flex;
+  flex-direction: column;
+}
+.alg-nav {
+  display: flex;
+  gap: 4px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.alg-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.alg-tab:hover {
+  background: var(--soft);
+}
+.alg-tab.active {
+  background: var(--soft);
+  border-color: var(--border);
+}
+.alg-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 24px 40px;
+}
+.alg-panel {
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.alg-panel > p.muted {
+  margin: 0;
+}
+.alg-field {
+  font-size: 22px;
+  min-height: 50px;
+  padding: 8px 10px;
+}
+.alg-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.alg-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+input.num.short {
+  width: 48px;
+}
+input.num.wide {
+  width: 220px;
+}
+.alg-options input.num {
+  width: 90px;
+}
+.alg-options input.num.short {
+  width: 48px;
+}
+.alg-options input.num.wide {
+  width: 220px;
+}
+input.num.invalid {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel));
+}
+.sys-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 72px auto) 72px;
+  align-items: center;
+  gap: 8px 6px;
+  justify-content: start;
+}
+.sys-var {
+  font-size: 16px;
+  padding: 0 2px;
+}
+.mat-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--c), 76px);
+  gap: 6px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--fg);
+  border-right: 2px solid var(--fg);
+  border-radius: 6px;
+  justify-content: start;
+  width: fit-content;
+}
+input.num.cell {
+  text-align: right;
+  font-size: 14px;
+  padding: 6px;
+}
+.solver-vars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.solver-var {
+  display: grid;
+  grid-template-columns: 20px 70px 160px;
+  align-items: center;
+  gap: 8px;
+}
+.solver-var.is-unknown .sv-name {
+  color: var(--accent);
+  font-weight: 700;
+}
+.sv-name {
+  font-size: 16px;
+}
+.alg-out:empty {
+  display: none;
+}
+.alg-result {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.res-title {
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+.res-line {
+  font-size: 18px;
+}
+.res-line .katex-display {
+  margin: 6px 0;
+  text-align: left;
+}
+.res-line .katex-display > .katex {
+  text-align: left;
+}
+.steps {
+  margin-top: 8px;
+}
+.steps summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+.steps ol {
+  padding-left: 22px;
+}
+.step-op {
+  font-weight: 600;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  margin-top: 8px;
+}
+.steps .katex-display {
+  margin: 4px 0;
+  text-align: left;
+}
+.steps .katex-display > .katex {
+  text-align: left;
+}
+.alg-sub {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 18px 0 0;
+}
+.ghost-inline {
+  background: transparent;
+}
+
 /* ------------------------------------------------------------------ cuaderno */
 .notebook-view {
   display: flex;
@@ -693,6 +874,30 @@ table.values th {
   margin: 4px 0 0;
   padding-left: 18px;
 }
+.blk-solution {
+  padding: 4px 0;
+}
+.sol-line .katex-display {
+  margin: 2px 0 2px 18px;
+  text-align: left;
+}
+.sol-line .katex-display > .katex {
+  text-align: left;
+}
+.sol-label {
+  font-style: italic;
+  color: #57606a;
+  margin-top: 4px;
+}
+.sol-result {
+  font-weight: 600;
+}
+.sol-note {
+  font-style: italic;
+  color: #57606a;
+  margin: 4px 0;
+  font-size: 13px;
+}
 .blk-table-title {
   font-weight: 600;
   margin-bottom: 2px;
@@ -751,6 +956,7 @@ body.no-keypad .keypad {
 }
 .keypad-tab {
   flex: 1;
+  font-size: 11.5px;
   border: 0;
   border-radius: 6px;
   padding: 5px;
@@ -900,7 +1106,8 @@ body.no-keypad .keypad {
   .blk-controls,
   .toast,
   .calc-view,
-  .graph-view {
+  .graph-view,
+  .algebra-view {
     display: none !important;
   }
   .workspace,

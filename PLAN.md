@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 2 — Álgebra                                                               |
-| Última tarea completada | Fase 1 (1.1–1.23), salvo 1.6e (tamaño del teclado)                             |
-| Siguiente tarea         | 2.1 Ecuaciones lineales y polinómicas                                          |
+| Fase en curso           | Fase 2 terminada → revisión del usuario; siguiente: Fase 3                     |
+| Última tarea completada | Fase 2 (2.1–2.10)                                                              |
+| Siguiente tarea         | Revisión del usuario; luego 3.1 Gráficas paramétricas y polares                |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -135,7 +135,7 @@ Cálculo científico (spec §2)
 - [x] 1.5 Modo grados/radianes con valores exactos en ángulos notables (sen 180° = 0); hiperbólicas
 - [x] 1.6 Entrada natural con MathLive y resultado renderizado con KaTeX
 - [x] 1.6a Teclado en pantalla **propio** (no el de MathLive): capas SHIFT y ALPHA de un solo uso, EXE, DEL, AC, ◀ ▶
-- [x] 1.6b Pestañas del teclado: Cálculo · Funciones (∫, d/dx, Σ, Π, x, θ, t, hiperbólicas). Las pestañas Matrices/Estadística/Base-N se añaden en las fases 2–3 junto con esas funciones
+- [x] 1.6b Pestañas del teclado: Cálculo · Funciones · Matrices · Complejos (Fase 2). Estadística llega en la Fase 3
 - [x] 1.6c Teclado físico: `/` fracción, `^` potencia (sin salto automático: 2^10 = 1024), `sqrt`, `pi`, `sen`, `tg`, `log`, flechas, Enter = EXE, Esc = AC. ⌘Z es nativo de MathLive (no probado automáticamente)
 - [x] 1.6d Español: `sen`/`tg`/`mcd`/`mcm`, menús y mensajes en español. Separador decimal: **punto** (decisión del usuario); la coma configurable queda descartada por ahora
 - [~] 1.6e Mostrar/ocultar teclado ✔. Ajustar su tamaño: pendiente
@@ -182,16 +182,20 @@ Pruebas con ejemplos de la especificación
 
 ### Fase 2 — Álgebra (spec §4, §5, §6, §8, §9, §11, §20)
 
-- [ ] 2.1 Ecuaciones lineales y polinómicas (todas las raíces, reales y complejas)
-- [ ] 2.2 Solver numérico con multi-arranque en un intervalo (exp, log, trig)
-- [ ] 2.3 Solver de fórmulas: despejar una incógnita numéricamente (ej. v en Ec = mv²/2)
-- [ ] 2.4 Sistemas lineales de n incógnitas
-- [ ] 2.5 Inecuaciones polinómicas → intervalos (ej. x² − 5x + 6 > 0 → (−∞,2) ∪ (3,+∞))
-- [ ] 2.6 Matrices: operaciones, potencias, determinante, inversa, transpuesta, escalonada (con pasos por filas)
-- [ ] 2.7 Vectores 2D/3D: operaciones, módulo, producto escalar y vectorial, ángulo, unitario
-- [ ] 2.8 Números complejos: aritmética, módulo, argumento, conjugado, rectangular ↔ polar
-- [ ] 2.9 Sistemas de numeración: dec/bin/oct/hex y AND, OR, XOR, NOT
-- [ ] 2.10 Exportación a Word/Excel de matrices, sistemas y soluciones
+Nueva pestaña **Álgebra** con secciones Ecuación · Sistema · Inecuación · Solver · Matrices · Base N, y pestañas de teclado **Matrices** y **Complejos**.
+
+- [x] 2.1 Ecuaciones polinómicas de cualquier grado: todas las raíces reales y complejas (Aberth + tratamiento de raíces múltiples); identidad / sin solución
+- [x] 2.2 Ecuaciones no polinómicas (exp, log, trig) por búsqueda numérica en un intervalo, con aviso de que puede haber otras soluciones
+- [x] 2.3 Solver de fórmulas: detecta las variables, eliges la incógnita y llenas los datos (Ec = ½mv² → v = ±10); valor inicial opcional
+- [x] 2.4 Sistemas lineales de 2 a 6 incógnitas con fracciones exactas: única / incompatible / infinitas (con parámetros t₁, t₂…)
+- [x] 2.5 Inecuaciones polinómicas → intervalos (x² − 5x + 6 > 0 → (−∞, 2) ∪ (3, +∞)), ℝ, ∅ y puntos aislados
+- [x] 2.6 Matrices MatA–MatF (editor de hasta 6×6), +, −, ×, potencias, det, inversa, transpuesta, escalonada con **pasos por filas**; matrices escritas en el editor (plantillas 2×2, 3×3, + fila, + columna)
+- [x] 2.7 Vectores `[a, b, c]` 2D/3D: suma, escalar, producto escalar y vectorial, módulo, ángulo (en el modo angular), unitario
+- [x] 2.8 Complejos: aritmética, √ de negativos, |z|, arg, conjugado, Re, Im, forma polar r∠θ (entrada y S⇔D)
+- [x] 2.9 Base N de 32 bits: DEC/HEX/BIN/OCT, AND/OR/XOR/XNOR/NOT, aritmética entera. (Va en su sección de Álgebra; no hay pestaña de teclado Base-N)
+- [x] 2.10 Bloque «solución» en el cuaderno: planteamiento, resultado, nota y pasos → Word (ecuaciones nativas) y Excel (hoja «Álgebra» con valores numéricos)
+
+**Criterio de cierre:** resolver los ejemplos de la especificación (x² − 5x + 6 > 0, Ec = mv²/2) y un sistema de circuito, y llevarlos al cuaderno. ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
 
 ### Fase 3 — Análisis, estadística y gráficas avanzadas (spec §3, §7, §14–§18)
 
@@ -256,3 +260,4 @@ Pruebas con ejemplos de la especificación
 | 2026-12-14 | Fase 0 completa: git, Electron 45 + Vite 8 + TS 6, vitest/eslint/prettier, empaquetado .app verificado, script de licencias. Separador decimal: punto (confirmado)                                                                   | 1.1                                   |
 | 2026-12-14 | Fase 1: motor (traductor LaTeX, calculadora, análisis numérico), interfaz (Cálculo, Gráficas, Cuaderno, teclado propio), exportación Word/Excel/PDF/PNG/SVG/portapapeles. 165 pruebas + pruebas de humo en la app real y empaquetada | Validar .docx/.xlsx en Office; Fase 2 |
 | 2026-12-14 | Historial reescrito sin `Co-Authored-By` y subido. Usuario validó Word/Excel: Fase 1 cerrada                                                                                                                                         | 2.1                                   |
+| 2026-12-14 | Fase 2: motor de álgebra (polinomios, sistemas con fracciones y pasos, inecuaciones, solver, matrices, vectores, complejos, base N), vista Álgebra, teclado Matrices/Complejos, bloque «solución» exportable. 234 pruebas            | Revisión del usuario; Fase 3          |
