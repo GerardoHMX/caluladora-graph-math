@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 3 terminada → revisión del usuario; siguiente: Fase 4                     |
+| Fase en curso           | Fase 4 — Herramientas de trabajo                                               |
 | Última tarea completada | Fase 3 (3.1–3.12)                                                              |
-| Siguiente tarea         | Revisión del usuario; luego 4.1 Hoja de cálculo                                |
+| Siguiente tarea         | 4.4–4.5 Constantes y unidades, luego 4.3 Finanzas y 4.1 Hoja de cálculo        |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -214,7 +214,7 @@ Nueva pestaña **Estadística**; en Gráficas, funciones paramétricas/polares, 
 - [x] 3.11 Simulaciones con semilla reproducible: dados, moneda, enteros, muestra normal (los datos pasan a la lista X)
 - [x] 3.12 Importar CSV/TXT (coma, punto y coma o tabulador; coma decimal) y Excel (.xlsx, primera hoja), eligiendo columnas para X, Y y frecuencias; pegar columnas desde Excel
 
-**Criterio de cierre:** estadística, regresión, distribución e inferencia con resultados correctos frente a valores de tablas y exportables al cuaderno. ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
+**Criterio de cierre:** estadística, regresión, distribución e inferencia con resultados correctos frente a valores de tablas y exportables al cuaderno. ✅ Verificado automáticamente; el usuario aprobó subirla y continuar (2026-12-14).
 
 ### Fase 4 — Herramientas de trabajo (spec §19, §21, §22)
 
@@ -267,3 +267,4 @@ Nueva pestaña **Estadística**; en Gráficas, funciones paramétricas/polares, 
 | 2026-12-14 | Fase 2: motor de álgebra (polinomios, sistemas con fracciones y pasos, inecuaciones, solver, matrices, vectores, complejos, base N), vista Álgebra, teclado Matrices/Complejos, bloque «solución» exportable. 234 pruebas            | Revisión del usuario; Fase 3          |
 | 2026-12-14 | Usuario validó la Fase 2; cambios subidos a GitHub                                                                                                                                                                                   | 3.1                                   |
 | 2026-12-14 | Fase 3: estadística, regresiones, distribuciones, inferencia, simulación, importar CSV/Excel (pestaña Estadística); paramétricas, polares, deslizadores, límites (Gráficas); sucesiones y cónicas (Álgebra). 291 pruebas             | Revisión del usuario; Fase 4          |
+| 2026-12-14 | Fase 3 aprobada por el usuario y subida a GitHub                                                                                                                                                                                     | Fase 4                                |
