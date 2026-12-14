@@ -414,6 +414,26 @@ export class Calculator {
     return null
   }
 
+  /** Evalúa una expresión numérica sin modificar Ans ni las variables (campos auxiliares). */
+  evaluateNumber(latex: string): number {
+    let expr: string
+    try {
+      expr = this.translate(latex)
+    } catch (err) {
+      throw new CalcError(spanishError(err))
+    }
+    if (/^[A-Za-z_][A-Za-z0-9_]* = /.test(expr)) throw new CalcError('Aquí solo se admite un valor')
+    let v: unknown
+    try {
+      v = this.math.evaluate(expr, this.buildScope())
+    } catch (err) {
+      throw new CalcError(spanishError(err))
+    }
+    const n = toReal(v)
+    if (!Number.isFinite(n)) throw new CalcError('El valor debe ser un número real')
+    return n
+  }
+
   /**
    * Compila el lado derecho de y = f(x) como función real. Valores no reales → NaN.
    * Lanza CalcError si la expresión no es válida o usa variables sin valor.

@@ -1,0 +1,339 @@
+/**
+ * Aplicación «Cuaderno»: bloques de títulos, notas, cálculos, gráficas y tablas,
+ * con guardar/abrir y exportación a Word, Excel, PDF e impresión.
+ */
+import {
+  newId,
+  parseNotebook,
+  serializeNotebook,
+  type Block,
+  type PageSize,
+} from '../../../notebook/model'
+import { h, tex, toast } from '../dom'
+import { fmt } from '../pretty'
+import { state } from '../state'
+
+export class NotebookView {
+  readonly el: HTMLElement
+  private readonly doc: HTMLElement
+  private readonly meta: {
+    title: HTMLInputElement
+    author: HTMLInputElement
+    date: HTMLInputElement
+    page: HTMLSelectElement
+  }
+
+  constructor() {
+    this.meta = {
+      title: h('input', {
+        class: 'meta-title',
+        type: 'text',
+        'aria-label': 'Título del cuaderno',
+        oninput: (e: Event) => this.setMeta('title', (e.target as HTMLInputElement).value),
+      }),
+      author: h('input', {
+        type: 'text',
+        placeholder: 'Autor',
+        'aria-label': 'Autor',
+        oninput: (e: Event) => this.setMeta('author', (e.target as HTMLInputElement).value),
+      }),
+      date: h('input', {
+        type: 'date',
+        'aria-label': 'Fecha',
+        oninput: (e: Event) => this.setMeta('date', (e.target as HTMLInputElement).value),
+      }),
+      page: h(
+        'select',
+        {
+          'aria-label': 'Tamaño de página',
+          onchange: (e: Event) =>
+            this.setMeta('pageSize', (e.target as HTMLSelectElement).value as PageSize),
+        },
+        h('option', { value: 'Letter' }, 'Carta'),
+        h('option', { value: 'A4' }, 'A4'),
+      ),
+    }
+    this.doc = h('div', { class: 'nb-blocks' })
+
+    const toolbar = h(
+      'div',
+      { class: 'nb-toolbar' },
+      h(
+        'button',
+        {
+          class: 'btn',
+          onclick: () => this.add({ id: newId(), type: 'heading', text: 'Nuevo apartado' }),
+        },
+        '+ Título',
+      ),
+      h(
+        'button',
+        { class: 'btn', onclick: () => this.add({ id: newId(), type: 'note', text: '' }) },
+        '+ Nota',
+      ),
+      h('span', { class: 'sep' }),
+      h('button', { class: 'btn', onclick: () => void this.open() }, 'Abrir…'),
+      h('button', { class: 'btn', onclick: () => void this.save(false) }, 'Guardar'),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn primary', onclick: () => void this.exportAs('docx') }, 'Word'),
+      h('button', { class: 'btn primary', onclick: () => void this.exportAs('xlsx') }, 'Excel'),
+      h('button', { class: 'btn', onclick: () => void this.exportAs('pdf') }, 'PDF'),
+      h('button', { class: 'btn', onclick: () => void this.print() }, 'Imprimir'),
+    )
+
+    this.el = h(
+      'section',
+      { class: 'view notebook-view' },
+      toolbar,
+      h(
+        'div',
+        { class: 'nb-scroll' },
+        h(
+          'article',
+          { class: 'nb-page' },
+          h(
+            'header',
+            { class: 'nb-header' },
+            this.meta.title,
+            h('div', { class: 'nb-meta' }, this.meta.author, this.meta.date, this.meta.page),
+          ),
+          this.doc,
+        ),
+      ),
+    )
+    state.on('notebook', () => this.render())
+    this.render()
+  }
+
+  private setMeta<K extends keyof typeof state.notebook.meta>(
+    key: K,
+    value: (typeof state.notebook.meta)[K],
+  ): void {
+    state.notebook.meta[key] = value
+    state.dirty = true
+    state.emit('view')
+  }
+
+  private add(block: Block): void {
+    state.addBlock(block)
+    requestAnimationFrame(() => {
+      const el = this.doc.querySelector<HTMLElement>(
+        `[data-id="${block.id}"] input, [data-id="${block.id}"] textarea`,
+      )
+      el?.focus()
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    })
+  }
+
+  render(): void {
+    const { meta, blocks } = state.notebook
+    this.meta.title.value = meta.title
+    this.meta.author.value = meta.author
+    this.meta.date.value = meta.date
+    this.meta.page.value = meta.pageSize
+    if (!blocks.length) {
+      this.doc.replaceChildren(
+        h(
+          'div',
+          { class: 'nb-empty' },
+          h('p', {}, 'El cuaderno está vacío.'),
+          h(
+            'p',
+            { class: 'muted' },
+            'Usa «+ Cuaderno» en Cálculo o Gráficas para traer resultados aquí, y añade títulos y notas para armar tu reporte.',
+          ),
+        ),
+      )
+      return
+    }
+    this.doc.replaceChildren(...blocks.map((b, i) => this.blockEl(b, i)))
+  }
+
+  private move(i: number, delta: number): void {
+    const blocks = state.notebook.blocks
+    const j = i + delta
+    if (j < 0 || j >= blocks.length) return
+    ;[blocks[i], blocks[j]] = [blocks[j]!, blocks[i]!]
+    state.markDirty()
+  }
+
+  private remove(i: number): void {
+    state.notebook.blocks.splice(i, 1)
+    state.markDirty()
+  }
+
+  private blockEl(b: Block, i: number): HTMLElement {
+    const controls = h(
+      'div',
+      { class: 'blk-controls' },
+      h('button', { class: 'icon-btn', title: 'Subir', onclick: () => this.move(i, -1) }, '↑'),
+      h('button', { class: 'icon-btn', title: 'Bajar', onclick: () => this.move(i, 1) }, '↓'),
+      h(
+        'button',
+        { class: 'icon-btn danger', title: 'Eliminar', onclick: () => this.remove(i) },
+        '✕',
+      ),
+    )
+    let body: HTMLElement
+    switch (b.type) {
+      case 'heading':
+        body = h('input', {
+          class: 'blk-heading',
+          type: 'text',
+          value: b.text,
+          'aria-label': 'Título del apartado',
+          oninput: (e: Event) => {
+            b.text = (e.target as HTMLInputElement).value
+            state.dirty = true
+          },
+        })
+        break
+      case 'note': {
+        const ta = h('textarea', {
+          class: 'blk-note',
+          rows: 2,
+          placeholder: 'Escribe una nota o explicación…',
+          'aria-label': 'Nota',
+          oninput: (e: Event) => {
+            const t = e.target as HTMLTextAreaElement
+            b.text = t.value
+            state.dirty = true
+            t.style.height = 'auto'
+            t.style.height = `${t.scrollHeight}px`
+          },
+        })
+        ta.value = b.text
+        requestAnimationFrame(() => {
+          ta.style.height = 'auto'
+          ta.style.height = `${ta.scrollHeight}px`
+        })
+        body = ta
+        break
+      }
+      case 'calc':
+        body = h('div', { class: 'blk-calc', html: tex(`${b.latex} = ${b.resultLatex}`, true) })
+        break
+      case 'graph':
+        body = h(
+          'figure',
+          { class: 'blk-graph' },
+          h('img', { src: b.png, alt: b.title, width: b.width, height: b.height }),
+          h(
+            'figcaption',
+            {},
+            h('strong', {}, b.title),
+            b.results.length
+              ? h(
+                  'ul',
+                  {},
+                  ...b.results.map((r) => h('li', {}, `${r.label}: `, h('strong', {}, r.text))),
+                )
+              : null,
+          ),
+        )
+        break
+      case 'table':
+        body = h(
+          'div',
+          { class: 'blk-table' },
+          h('div', { class: 'blk-table-title' }, b.title),
+          h(
+            'table',
+            { class: 'values' },
+            h('thead', {}, h('tr', {}, ...b.columns.map((c) => h('th', {}, c.header)))),
+            h(
+              'tbody',
+              {},
+              ...b.rows.map((r) =>
+                h('tr', {}, ...r.map((v) => h('td', {}, Number.isFinite(v) ? fmt(v) : 'ERROR'))),
+              ),
+            ),
+          ),
+        )
+        break
+    }
+    return h('div', { class: `blk blk-${b.type}`, 'data-id': b.id }, body, controls)
+  }
+
+  // ---------------------------------------------------------------- archivos
+
+  async save(saveAs: boolean): Promise<void> {
+    state.notebook.variables = state.numericVariables()
+    const res = await window.calc.saveNotebook(
+      serializeNotebook(state.notebook),
+      saveAs ? null : state.notebookPath,
+      state.notebook.meta.title,
+    )
+    if (!res) return
+    state.notebookPath = res
+    state.dirty = false
+    state.emit('view')
+    toast('Cuaderno guardado')
+  }
+
+  async open(): Promise<void> {
+    if (
+      state.dirty &&
+      state.notebook.blocks.length &&
+      !window.confirm('Hay cambios sin guardar. ¿Abrir otro cuaderno de todas formas?')
+    )
+      return
+    const res = await window.calc.openNotebook()
+    if (!res) return
+    try {
+      state.notebook = parseNotebook(res.json)
+      state.notebookPath = res.path
+      for (const [k, v] of Object.entries(state.notebook.variables)) state.calc.vars.set(k, v)
+      state.dirty = false
+      state.emit('notebook')
+      state.emit('view')
+      toast('Cuaderno abierto')
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'No se pudo abrir', 'error')
+    }
+  }
+
+  async exportAs(kind: 'docx' | 'xlsx' | 'pdf'): Promise<void> {
+    if (!state.notebook.blocks.length) {
+      toast('El cuaderno está vacío', 'error')
+      return
+    }
+    try {
+      let path: string | null
+      if (kind === 'pdf') {
+        document.body.classList.add('printing')
+        try {
+          path = await window.calc.exportPdf(
+            state.notebook.meta.pageSize,
+            state.notebook.meta.title,
+          )
+        } finally {
+          document.body.classList.remove('printing')
+        }
+      } else {
+        path = await window.calc.exportNotebook(kind, serializeNotebook(state.notebook))
+      }
+      if (path) toast(`Exportado: ${path}`)
+    } catch (err) {
+      toast(
+        err instanceof Error
+          ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+          : 'No se pudo exportar',
+        'error',
+      )
+    }
+  }
+
+  async print(): Promise<void> {
+    if (!state.notebook.blocks.length) {
+      toast('El cuaderno está vacío', 'error')
+      return
+    }
+    document.body.classList.add('printing')
+    try {
+      await window.calc.print(state.notebook.meta.pageSize)
+    } finally {
+      document.body.classList.remove('printing')
+    }
+  }
+}

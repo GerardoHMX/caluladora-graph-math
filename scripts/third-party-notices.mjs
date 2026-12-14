@@ -5,7 +5,14 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ALLOWED =
-  /^(MIT|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|ISC|0BSD|BlueOak-1\.0\.0|\(MIT OR LGPL-3\.0-or-later\))$/
+  /^(MIT|MIT\/X11|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|ISC|0BSD|BlueOak-1\.0\.0|Unlicense|CC0-1\.0|\(MIT OR LGPL-3\.0-or-later\)|\(MIT OR GPL-3\.0-or-later\)|\(MIT AND Zlib\))$/
+
+// Paquetes revisados a mano (ver «Notas de licencias» en PLAN.md).
+const REVIEWED = {
+  // Sin licencia declarada y repositorio original eliminado. Dependencia indirecta de
+  // exceljs → unzipper → binary, usada solo para LEER .xlsx (la app solo escribe).
+  'buffers@0.1.1': 'SIN DECLARAR (revisado: dependencia indirecta de exceljs, no usada por la app)',
+}
 
 const tree = JSON.parse(
   execFileSync('npm', ['ls', '--omit=dev', '--all', '--json', '--long'], {
@@ -30,11 +37,13 @@ for (const [id, info] of [...seen].sort(([a], [b]) => a.localeCompare(b))) {
   const pkg = JSON.parse(readFileSync(join(info.path, 'package.json'), 'utf8'))
   const license =
     typeof pkg.license === 'string' ? pkg.license : (pkg.license?.type ?? 'DESCONOCIDA')
-  if (!ALLOWED.test(license)) problems.push(`${id}: ${license}`)
+  if (!ALLOWED.test(license) && !(id in REVIEWED)) problems.push(`${id}: ${license}`)
   const file = existsSync(info.path)
     ? readdirSync(info.path).find((f) => /^(licen[cs]e|copying)/i.test(f))
     : undefined
-  const text = file ? readFileSync(join(info.path, file), 'utf8').trim() : `Licencia: ${license}`
+  const text = file
+    ? readFileSync(join(info.path, file), 'utf8').trim()
+    : `Licencia: ${REVIEWED[id] ?? license}`
   sections.push(`${'='.repeat(72)}\n${id} — ${license}\n${'='.repeat(72)}\n${text}\n`)
 }
 

@@ -38,3 +38,4 @@ export {
   type TableRow,
 } from './analysis/functions'
 export { derivative, integrate, NumericError, clean, type RealFn } from './analysis/numeric'
+export { prettyExpr } from './core/pretty'

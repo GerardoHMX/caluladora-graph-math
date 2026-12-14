@@ -137,3 +137,14 @@ describe('Calculator — compileFunction', () => {
     expect(() => calc.compileFunction('kx')).toThrow('Variable sin valor: k')
   })
 })
+
+describe('Calculator — evaluateNumber', () => {
+  it('no altera Ans', () => {
+    calc.evaluate('7')
+    expect(calc.evaluateNumber('\\frac{\\pi}{2}')).toBeCloseTo(Math.PI / 2, 14)
+    expect(calc.ans).toBe(7)
+  })
+  it('rechaza asignaciones', () => {
+    expect(() => calc.evaluateNumber('3\\to A')).toThrow(/solo se admite/)
+  })
+})

@@ -48,6 +48,9 @@ describe('latexToMath — multiplicación implícita y variables', () => {
   it('subíndices', () => expect(tr('x_{1}+x_2')).toBe('x_1 + x_2'))
   it('Ans', () => expect(tr('\\mathrm{Ans}+1')).toBe('ans + 1'))
   it('Ans escrito con letras', () => expect(tr('2Ans')).toBe('2 * ans'))
+  it('pi escrito con letras', () => expect(tr('2pi')).toBe('2 * pi'))
+  it('operatorname anidado de MathLive', () =>
+    expect(tr('\\operatorname{\\mathrm{sen}}\\left(30\\right)')).toBe('sin(30)'))
 })
 
 describe('latexToMath — funciones en español', () => {

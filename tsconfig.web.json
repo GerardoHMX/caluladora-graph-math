@@ -2,8 +2,10 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": [],
-    "paths": { "@engine/*": ["./src/engine/*"] }
+    "types": ["vite/client"],
+    "paths": {
+      "@engine/*": ["./src/engine/*"]
+    }
   },
-  "include": ["src/renderer/src/**/*", "src/preload/*.d.ts", "src/engine/**/*"]
+  "include": ["src/renderer/src/**/*", "src/preload/*.d.ts", "src/engine/**/*", "src/notebook/**/*"]
 }

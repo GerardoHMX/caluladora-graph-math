@@ -10,12 +10,12 @@
 
 ## Estado actual
 
-| Campo                   | Valor                                                  |
-| ----------------------- | ------------------------------------------------------ |
-| Fase en curso           | Fase 1 — Calculadora, gráficas, cuaderno y exportación |
-| Última tarea completada | Fase 0 completa (0.1–0.5)                              |
-| Siguiente tarea         | 1.1 Evaluador con math.js                              |
-| Bloqueos                | Ninguno                                                |
+| Campo                   | Valor                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| Fase en curso           | Fase 1 terminada → validar en Word/Excel; siguiente: Fase 2 — Álgebra          |
+| Última tarea completada | Fase 1 (1.1–1.23), salvo 1.6e (tamaño del teclado)                             |
+| Siguiente tarea         | Validación del usuario; luego 2.1 Ecuaciones lineales y polinómicas            |
+| Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
 
@@ -62,6 +62,14 @@ Notas de versiones (2026-12-14):
 - El `.app` sin firma pesa ~259 MB (Electron + Chromium).
 - **No usar acentos en `productName`**: con «Gráfica» la app empaquetada se cierra al abrir (SIGTRAP). Se usa `Calculadora Grafica` y el nombre con acento va en `CFBundleDisplayName`.
 - `npm audit`: 0 vulnerabilidades en producción; las reportadas son de herramientas de empaquetado (dev).
+- MathLive: configurar el editor solo cuando está montado (evento `mount`); `smartSuperscript = false`; el atajo «log» se redefine a `\log` (por defecto abría el subíndice de la base). MathLive reescribe `\operatorname{sen}` como `\operatorname{\mathrm{sen}}`.
+- Electron 45: portapapeles con `clipboard.write([new ClipboardItem({...})])` (API estilo W3C); márgenes de `printToPDF` sin `marginType`.
+- El `.app` con las librerías de exportación pesa ~333 MB (pendiente: empaquetar el proceso principal para no copiar `node_modules`).
+
+Notas de licencias (D8):
+
+- Aceptadas tras revisión: `Unlicense`/`CC0` (dominio público), `MIT/X11`, `(MIT OR GPL-3.0)` → se usa MIT, `(MIT AND Zlib)`.
+- **`buffers@0.1.1`**: sin licencia declarada y su repositorio original ya no existe. Llega como dependencia indirecta de exceljs (unzipper → binary) y solo sirve para _leer_ .xlsx, cosa que la app no hace. Registrada como excepción revisada en `scripts/third-party-notices.mjs`. **Decisión pendiente del usuario** si se distribuye la app a terceros.
 
 ## 3. Arquitectura
 
@@ -120,48 +128,57 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · `[~]` en curso · `[-]` descartado
 
 Cálculo científico (spec §2)
 
-- [ ] 1.1 Evaluador con math.js: aritmética, potencias, raíces, log, exp, %, abs, notación científica
-- [ ] 1.2 Fracciones exactas ↔ decimal
-- [ ] 1.3 Factorización prima, MCD, MCM, factorial, permutaciones, combinaciones
-- [ ] 1.4 Variables almacenadas y respuesta anterior (`ans`)
-- [ ] 1.5 Modo grados/radianes; trigonométricas e hiperbólicas (spec §10)
-- [ ] 1.6 Entrada natural con MathLive y resultado renderizado con KaTeX
-- [ ] 1.6a Teclado en pantalla (base: teclado virtual de MathLive, personalizado): números, operaciones, fracción, √, xⁿ, log, ln, trig, π, e, Ans, DEL/AC, flechas; capas SHIFT y ALPHA (variables A–Z)
-- [ ] 1.6b Pestañas del teclado por aplicación: Cálculo · Funciones (x, θ, t) · Matrices/Vectores · Estadística · Base-N
-- [ ] 1.6c Atajos de teclado físico: `/` fracción, `^` potencia, `sqrt` → √, `pi` → π, flechas para moverse en la plantilla, Enter = EXE, Esc = AC, ⌘Z deshacer
-- [ ] 1.6d Español: funciones `sen`/`tg` además de `sin`/`tan`, separador decimal configurable, menús y mensajes en español
-- [ ] 1.6e Opción mostrar/ocultar teclado en pantalla y ajustar su tamaño
+- [x] 1.1 Evaluador con math.js: aritmética, potencias, raíces, log, exp, %, abs, notación científica
+- [x] 1.2 Fracciones exactas ↔ decimal (S⇔D; fracción solo si es «legible»: denominador ≤ 10⁶)
+- [x] 1.3 Factorización prima (`factorizar`/FACT), MCD, MCM, factorial, nPr, nCr
+- [x] 1.4 Variables almacenadas (`5 → A`) y respuesta anterior (`Ans`)
+- [x] 1.5 Modo grados/radianes con valores exactos en ángulos notables (sen 180° = 0); hiperbólicas
+- [x] 1.6 Entrada natural con MathLive y resultado renderizado con KaTeX
+- [x] 1.6a Teclado en pantalla **propio** (no el de MathLive): capas SHIFT y ALPHA de un solo uso, EXE, DEL, AC, ◀ ▶
+- [x] 1.6b Pestañas del teclado: Cálculo · Funciones (∫, d/dx, Σ, Π, x, θ, t, hiperbólicas). Las pestañas Matrices/Estadística/Base-N se añaden en las fases 2–3 junto con esas funciones
+- [x] 1.6c Teclado físico: `/` fracción, `^` potencia (sin salto automático: 2^10 = 1024), `sqrt`, `pi`, `sen`, `tg`, `log`, flechas, Enter = EXE, Esc = AC. ⌘Z es nativo de MathLive (no probado automáticamente)
+- [x] 1.6d Español: `sen`/`tg`/`mcd`/`mcm`, menús y mensajes en español. Separador decimal: **punto** (decisión del usuario); la coma configurable queda descartada por ahora
+- [~] 1.6e Mostrar/ocultar teclado ✔. Ajustar su tamaño: pendiente
 
 Gráficas (spec §3, §7)
 
-- [ ] 1.7 Graficar varias funciones y = f(x) con zoom y desplazamiento
-- [ ] 1.8 Manejo de discontinuidades (tan x, 1/x)
-- [ ] 1.9 Tabla de valores
-- [ ] 1.10 Raíces, máximos, mínimos, cortes con ejes, intersecciones
-- [ ] 1.11 Derivada numérica (1ª y 2ª) en un punto, tangente y normal
-- [ ] 1.12 Integral definida y área sombreada; sumatorios
+- [x] 1.7 Hasta 6 funciones con colores, zoom (rueda/pellizco), desplazamiento (arrastrar), coordenadas al pasar el ratón, ventana Estándar/Trig/Ajustar Y
+- [x] 1.8 Discontinuidades (tan x, 1/x): el trazo se corta en asíntotas; raíces/extremos falsos descartados
+- [x] 1.9 Tabla de valores (inicio, fin, paso)
+- [x] 1.10 Raíces, máximos, mínimos, corte con eje Y, intersecciones (marcadas en la gráfica)
+- [x] 1.11 Derivada en un punto, tangente y normal (gráfica); 1ª y 2ª derivada en la calculadora
+- [x] 1.12 Integral definida con área sombreada; Σ y Π en la calculadora
 
 Cuaderno
 
-- [ ] 1.13 Bloques: cálculo, gráfica, tabla, nota de texto, título
-- [ ] 1.14 Reordenar y eliminar bloques
-- [ ] 1.15 Guardar / abrir `.calcnb`
+- [x] 1.13 Bloques: título, nota, cálculo, gráfica (con resultados), tabla
+- [x] 1.14 Reordenar (↑ ↓) y eliminar bloques
+- [x] 1.15 Guardar / abrir `.calcnb` (⌘S, ⇧⌘S, ⌘O); aviso al cerrar con cambios sin guardar. Abrir por diálogo no está probado automáticamente
 
 Exportación
 
-- [ ] 1.16 Exportar cuaderno a **Word**: títulos, notas, ecuaciones OMML, gráficas en alta resolución, tablas nativas, tamaño Carta/A4
-- [ ] 1.17 Exportar tablas a **Excel** con fórmulas reales, formato y gráfica como imagen
-- [ ] 1.18 Exportar gráfica a SVG / PNG
-- [ ] 1.19 Botón **Copiar** (tabla con formato / gráfica como imagen) para pegar en Office
-- [ ] 1.20 Imprimir y exportar a PDF (extra)
+- [x] 1.16 **Word**: título, autor y fecha, títulos, notas, ecuaciones nativas de Word (vía `latexToMath` de docx), gráfica PNG en alta resolución, tablas, Carta/A4, pie «Página X de Y»
+- [x] 1.17 **Excel**: hoja «Cálculos», una hoja por tabla y por gráfica, fórmulas reales con resultado ya calculado (=(A4^2)-4, SIN(RADIANS()) en modo DEG); lo que Excel no tiene (∫, d/dx, Σ) va como valor
+- [x] 1.18 Gráfica a PNG (2880×1800) y SVG
+- [x] 1.19 Copiar: gráfica como imagen y tabla como HTML + texto con tabuladores (verificado en el portapapeles de macOS)
+- [x] 1.20 PDF (verificado) e Imprimir (diálogo del sistema; no probado automáticamente)
 
 Pruebas con ejemplos de la especificación
 
-- [ ] 1.21 Intersección de y = x² − 4 y y = x + 2 → (−2, 0) y (3, 5)
-- [ ] 1.22 ∫₀³ x² dx = 9
-- [ ] 1.23 Tabla de energía cinética (m = 2; v = 5…25 → 25, 100, 225, 400, 625)
+- [x] 1.21 Intersección de y = x² − 4 y y = x + 2 → (−2, 0) y (3, 5) (motor, interfaz, Word y Excel)
+- [x] 1.22 ∫₀³ x² dx = 9
+- [x] 1.23 Tabla de energía cinética (m = 2; v = 5…25 → 25, 100, 225, 400, 625) con fórmulas en Excel
 
-**Criterio de cierre:** puedo hacer un cálculo, graficar dos funciones, hallar sus intersecciones, agregarlo todo a un cuaderno y entregarlo como .docx y .xlsx presentables.
+**Criterio de cierre:** puedo hacer un cálculo, graficar dos funciones, hallar sus intersecciones, agregarlo todo a un cuaderno y entregarlo como .docx y .xlsx presentables. ✅ Cumplido de forma automática (2026-12-14). **Pendiente: que el usuario abra los .docx/.xlsx en Word y Excel reales** (la vista previa de macOS no dibuja ecuaciones de Word, así que eso solo se verificó en la estructura del archivo).
+
+**Pruebas de humo (verificación en la app real):**
+
+| Variable                          | Uso                                                            |
+| --------------------------------- | -------------------------------------------------------------- |
+| `CALC_SMOKE_SCREENSHOT=/ruta.png` | Captura de la ventana y cierre                                 |
+| `CALC_SMOKE_SCRIPT=/ruta.js`      | JS que se ejecuta en la ventana (acceso a `window.__app`)      |
+| `CALC_SMOKE_TYPE='["1/3›+1/6"]'`  | Teclea con eventos reales y pulsa Enter (`›` = flecha derecha) |
+| `CALC_SMOKE_OUT=/carpeta`         | Los diálogos de guardar escriben ahí sin preguntar             |
 
 ### Fase 2 — Álgebra (spec §4, §5, §6, §8, §9, §11, §20)
 
@@ -232,8 +249,9 @@ Pruebas con ejemplos de la especificación
 
 ## 7. Bitácora
 
-| Fecha      | Qué se hizo                                                                                                                                                        | Siguiente paso |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| 2026-12-14 | Análisis de viabilidad, decisiones (D1–D10), verificación de licencias y redacción de este plan                                                                    | Fase 0.1       |
-| 2026-12-14 | Añadidas D11–D12 (teclado en pantalla, español) y tareas 1.6a–1.6e                                                                                                 | Fase 0.1       |
-| 2026-12-14 | Fase 0 completa: git, Electron 45 + Vite 8 + TS 6, vitest/eslint/prettier, empaquetado .app verificado, script de licencias. Separador decimal: punto (confirmado) | 1.1            |
+| Fecha      | Qué se hizo                                                                                                                                                                                                                          | Siguiente paso                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| 2026-12-14 | Análisis de viabilidad, decisiones (D1–D10), verificación de licencias y redacción de este plan                                                                                                                                      | Fase 0.1                              |
+| 2026-12-14 | Añadidas D11–D12 (teclado en pantalla, español) y tareas 1.6a–1.6e                                                                                                                                                                   | Fase 0.1                              |
+| 2026-12-14 | Fase 0 completa: git, Electron 45 + Vite 8 + TS 6, vitest/eslint/prettier, empaquetado .app verificado, script de licencias. Separador decimal: punto (confirmado)                                                                   | 1.1                                   |
+| 2026-12-14 | Fase 1: motor (traductor LaTeX, calculadora, análisis numérico), interfaz (Cálculo, Gráficas, Cuaderno, teclado propio), exportación Word/Excel/PDF/PNG/SVG/portapapeles. 165 pruebas + pruebas de humo en la app real y empaquetada | Validar .docx/.xlsx en Office; Fase 2 |

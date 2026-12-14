@@ -10,6 +10,8 @@
     "src/main/**/*",
     "src/preload/**/*",
     "src/engine/**/*",
-    "tests/**/*"
+    "tests/**/*",
+    "src/export/**/*",
+    "src/notebook/**/*"
   ]
 }

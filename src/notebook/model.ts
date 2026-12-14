@@ -1,0 +1,162 @@
+/**
+ * Modelo del cuaderno de trabajo (D2). Se guarda como JSON en archivos .calcnb
+ * y se comparte entre la interfaz (renderer) y la exportación (proceso principal).
+ */
+
+export const NOTEBOOK_FORMAT = 'calcnb'
+export const NOTEBOOK_VERSION = 1
+
+export type AngleMode = 'deg' | 'rad'
+export type PageSize = 'Letter' | 'A4'
+
+export interface HeadingBlock {
+  id: string
+  type: 'heading'
+  text: string
+}
+
+export interface NoteBlock {
+  id: string
+  type: 'note'
+  text: string
+}
+
+export interface CalcBlock {
+  id: string
+  type: 'calc'
+  /** LaTeX de la entrada, tal como se escribió. */
+  latex: string
+  /** Expresión math.js equivalente (para Word/Excel). */
+  expr: string
+  /** Resultado mostrado (LaTeX y texto). */
+  resultLatex: string
+  resultText: string
+  /** Valor numérico del resultado, si es un número real. */
+  resultValue: number | null
+  angle: AngleMode
+}
+
+export interface PlotFunction {
+  latex: string
+  expr: string
+  color: string
+  label: string
+}
+
+export interface PlotWindow {
+  xmin: number
+  xmax: number
+  ymin: number
+  ymax: number
+}
+
+export interface ResultLine {
+  /** Descripción («Intersección», «Raíz», «Máximo»…). */
+  label: string
+  /** Texto del resultado («(3, 5)»). */
+  text: string
+}
+
+export interface GraphBlock {
+  id: string
+  type: 'graph'
+  title: string
+  functions: PlotFunction[]
+  window: PlotWindow
+  /** SVG autocontenido de la gráfica. */
+  svg: string
+  /** PNG en alta resolución (data URL) para Word/Excel/portapapeles. */
+  png: string
+  width: number
+  height: number
+  results: ResultLine[]
+  angle: AngleMode
+}
+
+export interface TableColumn {
+  header: string
+  /** Expresión math.js en función de x (null para la columna x). */
+  expr: string | null
+}
+
+export interface TableBlock {
+  id: string
+  type: 'table'
+  title: string
+  columns: TableColumn[]
+  /** Filas de valores (NaN = no definido). */
+  rows: number[][]
+  angle: AngleMode
+}
+
+export type Block = HeadingBlock | NoteBlock | CalcBlock | GraphBlock | TableBlock
+
+export interface NotebookMeta {
+  title: string
+  author: string
+  /** Fecha ISO (AAAA-MM-DD). */
+  date: string
+  pageSize: PageSize
+}
+
+export interface Notebook {
+  format: typeof NOTEBOOK_FORMAT
+  version: number
+  meta: NotebookMeta
+  blocks: Block[]
+  /** Variables de la calculadora (solo números) para recalcular al abrir. */
+  variables: Record<string, number>
+}
+
+export function newId(): string {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+}
+
+export function emptyNotebook(): Notebook {
+  return {
+    format: NOTEBOOK_FORMAT,
+    version: NOTEBOOK_VERSION,
+    meta: {
+      title: 'Cuaderno sin título',
+      author: '',
+      date: new Date().toISOString().slice(0, 10),
+      pageSize: 'Letter',
+    },
+    blocks: [],
+    variables: {},
+  }
+}
+
+/** Valida y normaliza un cuaderno leído de disco. Lanza Error con mensaje en español. */
+export function parseNotebook(json: string): Notebook {
+  let data: unknown
+  try {
+    data = JSON.parse(json)
+  } catch {
+    throw new Error('El archivo no es un cuaderno válido (JSON dañado)')
+  }
+  const nb = data as Partial<Notebook>
+  if (nb.format !== NOTEBOOK_FORMAT)
+    throw new Error('El archivo no es un cuaderno de la calculadora')
+  if (typeof nb.version !== 'number' || nb.version > NOTEBOOK_VERSION) {
+    throw new Error('El cuaderno se creó con una versión más nueva de la aplicación')
+  }
+  if (!Array.isArray(nb.blocks) || typeof nb.meta !== 'object' || nb.meta === null) {
+    throw new Error('El cuaderno está incompleto')
+  }
+  const valid = new Set(['heading', 'note', 'calc', 'graph', 'table'])
+  const blocks = nb.blocks.filter(
+    (b): b is Block => typeof b === 'object' && b !== null && valid.has((b as Block).type),
+  )
+  const base = emptyNotebook()
+  return {
+    ...base,
+    meta: { ...base.meta, ...nb.meta },
+    blocks,
+    variables: typeof nb.variables === 'object' && nb.variables !== null ? nb.variables : {},
+  }
+}
+
+export function serializeNotebook(nb: Notebook): string {
+  return JSON.stringify(nb, null, 1)
+}

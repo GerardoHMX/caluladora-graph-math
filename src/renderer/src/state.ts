@@ -1,0 +1,50 @@
+import { Calculator, type AngleMode } from '@engine/index'
+import { emptyNotebook, type Block, type Notebook } from '../../notebook/model'
+
+type Listener = () => void
+
+/** Estado global de la aplicación (una sola ventana). */
+class AppState {
+  readonly calc = new Calculator({ angle: 'deg' })
+  notebook: Notebook = emptyNotebook()
+  notebookPath: string | null = null
+  dirty = false
+  private listeners = new Map<string, Set<Listener>>()
+
+  on(event: 'notebook' | 'angle' | 'view', fn: Listener): void {
+    if (!this.listeners.has(event)) this.listeners.set(event, new Set())
+    this.listeners.get(event)!.add(fn)
+  }
+
+  emit(event: 'notebook' | 'angle' | 'view'): void {
+    this.listeners.get(event)?.forEach((fn) => fn())
+  }
+
+  get angle(): AngleMode {
+    return this.calc.angle
+  }
+
+  set angle(mode: AngleMode) {
+    this.calc.angle = mode
+    this.emit('angle')
+  }
+
+  addBlock(block: Block): void {
+    this.notebook.blocks.push(block)
+    this.markDirty()
+  }
+
+  markDirty(): void {
+    this.dirty = true
+    this.emit('notebook')
+  }
+
+  /** Variables numéricas de la calculadora (se guardan con el cuaderno). */
+  numericVariables(): Record<string, number> {
+    const out: Record<string, number> = {}
+    for (const [k, v] of this.calc.vars) if (typeof v === 'number') out[k] = v
+    return out
+  }
+}
+
+export const state = new AppState()

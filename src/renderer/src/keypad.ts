@@ -1,0 +1,395 @@
+/**
+ * Teclado en pantalla (D11): capas SHIFT y ALPHA de un solo uso, pestañas por aplicación.
+ * Escribe en el editor de fórmulas (math-field) que tenga el foco.
+ */
+import type { MathfieldElement } from 'mathlive'
+import { h, tex } from './dom'
+
+type Action =
+  | { insert: string }
+  | { command: string }
+  | { special: 'exe' | 'ac' | 'del' | 'left' | 'right' | 'sd' | 'shift' | 'alpha' }
+
+interface KeyDef {
+  /** Etiqueta principal (LaTeX si empieza con «$», si no texto). */
+  label: string
+  action: Action
+  shift?: { label: string; action: Action }
+  alpha?: { label: string; action: Action }
+  cls?: string
+  span?: number
+}
+
+const ins = (latex: string): Action => ({ insert: latex })
+const sp = (s: 'exe' | 'ac' | 'del' | 'left' | 'right' | 'sd' | 'shift' | 'alpha'): Action => ({
+  special: s,
+})
+const letter = (l: string) => ({ label: l, action: ins(l) })
+const fn = (name: string) => `\\operatorname{${name}}\\left(#0\\right)`
+
+const CALC_KEYS: KeyDef[] = [
+  { label: 'SHIFT', action: sp('shift'), cls: 'k-shift' },
+  { label: 'ALPHA', action: sp('alpha'), cls: 'k-alpha' },
+  { label: '◀', action: sp('left'), cls: 'k-nav' },
+  { label: '▶', action: sp('right'), cls: 'k-nav' },
+  { label: 'DEL', action: sp('del'), cls: 'k-del' },
+  { label: 'AC', action: sp('ac'), cls: 'k-del' },
+
+  {
+    label: '$\\frac{\\blacksquare }{\\square }',
+    action: ins('\\frac{#@}{#?}'),
+    shift: { label: 'S⇔D', action: sp('sd') },
+    alpha: letter('A'),
+  },
+  {
+    label: '$\\sqrt{\\square }',
+    action: ins('\\sqrt{#0}'),
+    shift: { label: '$\\sqrt[n]{\\square }', action: ins('\\sqrt[#?]{#0}') },
+    alpha: letter('B'),
+  },
+  {
+    label: '$x^2',
+    action: ins('#@^{2}'),
+    shift: { label: '$x^3', action: ins('#@^{3}') },
+    alpha: letter('C'),
+  },
+  {
+    label: '$x^{\\square }',
+    action: ins('#@^{#?}'),
+    shift: { label: '$10^{\\square }', action: ins('10^{#?}') },
+    alpha: letter('D'),
+  },
+  {
+    label: 'log',
+    action: ins('\\log\\left(#0\\right)'),
+    shift: { label: '$\\log_{\\square }', action: ins('\\log_{#?}\\left(#0\\right)') },
+    alpha: letter('E'),
+  },
+  {
+    label: 'ln',
+    action: ins('\\ln\\left(#0\\right)'),
+    shift: { label: '$e^{\\square }', action: ins('e^{#?}') },
+    alpha: letter('F'),
+  },
+
+  {
+    label: '(−)',
+    action: ins('-'),
+    shift: { label: '|□|', action: ins('\\left|#0\\right|') },
+    alpha: letter('M'),
+  },
+  {
+    label: 'sen',
+    action: ins(fn('sen')),
+    shift: { label: '$\\text{sen}^{-1}', action: ins('\\operatorname{sen}^{-1}\\left(#0\\right)') },
+    alpha: letter('a'),
+  },
+  {
+    label: 'cos',
+    action: ins('\\cos\\left(#0\\right)'),
+    shift: { label: '$\\cos^{-1}', action: ins('\\cos^{-1}\\left(#0\\right)') },
+    alpha: letter('b'),
+  },
+  {
+    label: 'tan',
+    action: ins('\\tan\\left(#0\\right)'),
+    shift: { label: '$\\tan^{-1}', action: ins('\\tan^{-1}\\left(#0\\right)') },
+    alpha: letter('c'),
+  },
+  {
+    label: '$\\pi',
+    action: ins('\\pi'),
+    shift: { label: '$e', action: ins('e') },
+    alpha: letter('X'),
+  },
+  {
+    label: '°',
+    action: ins('^{\\circ}'),
+    shift: { label: 'FACT', action: ins(fn('factorizar')) },
+    alpha: letter('Y'),
+  },
+
+  { label: '$x', action: ins('x'), shift: { label: '$\\theta', action: ins('\\theta') } },
+  {
+    label: '(',
+    action: ins('\\left(#0\\right)'),
+    shift: { label: 'mcd', action: ins('\\operatorname{mcd}\\left(#0,#?\\right)') },
+  },
+  {
+    label: ')',
+    action: { command: 'moveAfterParent' },
+    shift: { label: 'mcm', action: ins('\\operatorname{mcm}\\left(#0,#?\\right)') },
+  },
+  { label: ',', action: ins(',') },
+  { label: '→', action: ins('\\to '), shift: { label: 'STO', action: ins('\\to ') } },
+  { label: '$x!', action: ins('#@!'), shift: { label: '%', action: ins('\\%') } },
+
+  { label: '7', action: ins('7'), cls: 'k-num' },
+  { label: '8', action: ins('8'), cls: 'k-num' },
+  { label: '9', action: ins('9'), cls: 'k-num' },
+  { label: '×', action: ins('\\times '), cls: 'k-op' },
+  { label: '÷', action: ins('\\div '), cls: 'k-op' },
+  {
+    label: 'nCr',
+    action: ins(fn('nCr').replace('#0', '#0,#?')),
+    shift: { label: 'nPr', action: ins(fn('nPr').replace('#0', '#0,#?')) },
+  },
+
+  { label: '4', action: ins('4'), cls: 'k-num' },
+  { label: '5', action: ins('5'), cls: 'k-num' },
+  { label: '6', action: ins('6'), cls: 'k-num' },
+  { label: '+', action: ins('+'), cls: 'k-op' },
+  { label: '−', action: ins('-'), cls: 'k-op' },
+  { label: 'Ans', action: ins('\\mathrm{Ans}') },
+
+  { label: '1', action: ins('1'), cls: 'k-num' },
+  { label: '2', action: ins('2'), cls: 'k-num' },
+  { label: '3', action: ins('3'), cls: 'k-num' },
+  { label: '0', action: ins('0'), cls: 'k-num' },
+  { label: '.', action: ins('.'), cls: 'k-num' },
+  { label: '×10ˣ', action: ins('\\times10^{#?}') },
+
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 6 },
+]
+
+const FUNC_KEYS: KeyDef[] = [
+  { label: 'SHIFT', action: sp('shift'), cls: 'k-shift' },
+  { label: 'ALPHA', action: sp('alpha'), cls: 'k-alpha' },
+  { label: '◀', action: sp('left'), cls: 'k-nav' },
+  { label: '▶', action: sp('right'), cls: 'k-nav' },
+  { label: 'DEL', action: sp('del'), cls: 'k-del' },
+  { label: 'AC', action: sp('ac'), cls: 'k-del' },
+
+  { label: '$\\int_a^b', action: ins('\\int_{#?}^{#?}#?\\,\\mathrm{d}x') },
+  {
+    label: '$\\frac{d}{dx}',
+    action: ins('\\frac{\\mathrm{d}}{\\mathrm{d}x}\\left(#?\\right)\\Bigr|_{x=#?}'),
+    shift: {
+      label: '$\\frac{d^2}{dx^2}',
+      action: ins('\\frac{\\mathrm{d}^2}{\\mathrm{d}x^2}\\left(#?\\right)\\Bigr|_{x=#?}'),
+    },
+  },
+  {
+    label: '$\\Sigma',
+    action: ins('\\sum_{i=#?}^{#?}#?'),
+    shift: { label: '$\\Pi', action: ins('\\prod_{i=#?}^{#?}#?') },
+  },
+  { label: '$x', action: ins('x') },
+  { label: '$\\theta', action: ins('\\theta') },
+  { label: '$t', action: ins('t') },
+
+  {
+    label: 'senh',
+    action: ins(fn('senh')),
+    shift: {
+      label: '$\\text{senh}^{-1}',
+      action: ins('\\operatorname{senh}^{-1}\\left(#0\\right)'),
+    },
+  },
+  {
+    label: 'cosh',
+    action: ins('\\cosh\\left(#0\\right)'),
+    shift: { label: '$\\cosh^{-1}', action: ins('\\cosh^{-1}\\left(#0\\right)') },
+  },
+  {
+    label: 'tanh',
+    action: ins('\\tanh\\left(#0\\right)'),
+    shift: { label: '$\\tanh^{-1}', action: ins('\\tanh^{-1}\\left(#0\\right)') },
+  },
+  { label: '|□|', action: ins('\\left|#0\\right|') },
+  { label: '⌊□⌋', action: ins('\\left\\lfloor#0\\right\\rfloor') },
+  { label: '$i', action: ins('i') },
+
+  { label: '$a', action: ins('a') },
+  { label: '$b', action: ins('b') },
+  { label: '$c', action: ins('c') },
+  { label: '$n', action: ins('n') },
+  { label: '$k', action: ins('k') },
+  { label: '=', action: ins('=') },
+]
+
+export class Keypad {
+  readonly el: HTMLElement
+  private shift = false
+  private alpha = false
+  private tab: 'calc' | 'func' = 'calc'
+  private active: MathfieldElement | null = null
+  private grid!: HTMLElement
+  private tabs!: HTMLElement
+
+  constructor(private readonly handlers: { exe: (mf: MathfieldElement) => void; sd: () => void }) {
+    this.el = h('aside', { class: 'keypad', 'aria-label': 'Teclado de la calculadora' })
+    // Recordar el último editor con foco.
+    document.addEventListener('focusin', (e) => {
+      const t = e.target as HTMLElement
+      if (t.tagName === 'MATH-FIELD') this.active = t as MathfieldElement
+    })
+    this.render()
+  }
+
+  setActive(mf: MathfieldElement): void {
+    this.active = mf
+  }
+
+  private render(): void {
+    this.tabs = h(
+      'div',
+      { class: 'keypad-tabs', role: 'tablist' },
+      this.tabButton('calc', 'Cálculo'),
+      this.tabButton('func', 'Funciones'),
+    )
+    this.grid = h('div', { class: 'keypad-grid' })
+    this.el.replaceChildren(
+      h(
+        'div',
+        { class: 'keypad-status' },
+        h('span', { class: 'ind ind-shift' }, 'S'),
+        h('span', { class: 'ind ind-alpha' }, 'A'),
+      ),
+      this.tabs,
+      this.grid,
+    )
+    this.renderKeys()
+  }
+
+  private tabButton(id: 'calc' | 'func', label: string): HTMLButtonElement {
+    return h(
+      'button',
+      {
+        class: `keypad-tab ${this.tab === id ? 'active' : ''}`,
+        role: 'tab',
+        'aria-selected': this.tab === id ? 'true' : 'false',
+        onmousedown: (e: Event) => e.preventDefault(),
+        onclick: () => {
+          this.tab = id
+          this.render()
+        },
+      },
+      label,
+    )
+  }
+
+  private label(s: string): HTMLElement {
+    return s.startsWith('$')
+      ? h('span', { class: 'kl tex', html: tex(s.slice(1)) })
+      : h('span', { class: 'kl' }, s)
+  }
+
+  private renderKeys(): void {
+    const keys = this.tab === 'calc' ? CALC_KEYS : FUNC_KEYS
+    this.grid.replaceChildren(
+      ...keys.map((k) => {
+        const btn = h(
+          'button',
+          {
+            class: `key ${k.cls ?? ''}`,
+            style: k.span ? `grid-column: span ${k.span}` : undefined,
+            title: k.shift ? `SHIFT: ${k.shift.label.replace(/^\$/, '')}` : undefined,
+            onmousedown: (e: Event) => e.preventDefault(), // no robar el foco del editor
+            onclick: () => this.press(k),
+          },
+          h(
+            'span',
+            { class: 'key-aux' },
+            k.shift ? h('span', { class: 'aux-shift' }, this.label(k.shift.label)) : h('span'),
+            k.alpha ? h('span', { class: 'aux-alpha' }, k.alpha.label) : null,
+          ),
+          this.label(k.label),
+        )
+        return btn
+      }),
+    )
+    this.el.classList.toggle('shift-on', this.shift)
+    this.el.classList.toggle('alpha-on', this.alpha)
+  }
+
+  private press(k: KeyDef): void {
+    let action = k.action
+    if (this.shift && k.shift) action = k.shift.action
+    else if (this.alpha && k.alpha) action = k.alpha.action
+    const isModifier =
+      'special' in action && (action.special === 'shift' || action.special === 'alpha')
+    if (!isModifier) {
+      this.shift = false
+      this.alpha = false
+    }
+    this.run(action)
+    this.el.classList.toggle('shift-on', this.shift)
+    this.el.classList.toggle('alpha-on', this.alpha)
+  }
+
+  private run(action: Action): void {
+    if ('special' in action) {
+      switch (action.special) {
+        case 'shift':
+          this.shift = !this.shift
+          this.alpha = false
+          return
+        case 'alpha':
+          this.alpha = !this.alpha
+          this.shift = false
+          return
+        case 'sd':
+          this.handlers.sd()
+          return
+      }
+    }
+    const mf = this.active
+    if (!mf || !mf.isConnected) return
+    mf.focus()
+    if ('insert' in action) {
+      mf.executeCommand([
+        'insert',
+        action.insert,
+        { selectionMode: 'placeholder', format: 'latex' },
+      ])
+    } else if ('command' in action) {
+      mf.executeCommand(action.command as never)
+    } else {
+      switch (action.special) {
+        case 'exe':
+          this.handlers.exe(mf)
+          break
+        case 'ac':
+          mf.value = ''
+          break
+        case 'del':
+          mf.executeCommand('deleteBackward')
+          break
+        case 'left':
+          mf.executeCommand('moveToPreviousChar')
+          break
+        case 'right':
+          mf.executeCommand('moveToNextChar')
+          break
+      }
+    }
+  }
+}
+
+/** Configura un editor de fórmulas: sin teclado propio de MathLive y con atajos en español. */
+export function setupMathfield(mf: MathfieldElement): void {
+  mf.setAttribute('math-virtual-keyboard-policy', 'manual')
+  const apply = () => {
+    mf.mathVirtualKeyboardPolicy = 'manual'
+    mf.smartFence = true
+    // Como en la calculadora: el exponente no se cierra solo tras un dígito (2^10 = 1024).
+    mf.smartSuperscript = false
+    mf.inlineShortcuts = {
+      ...mf.inlineShortcuts,
+      // «log» tecleado es logaritmo decimal sin base (la base va con SHIFT+log).
+      log: '\\log',
+      sen: '\\operatorname{sen}',
+      senh: '\\operatorname{senh}',
+      tg: '\\operatorname{tg}',
+      mcd: '\\operatorname{mcd}',
+      mcm: '\\operatorname{mcm}',
+      Ans: '\\mathrm{Ans}',
+      ans: '\\mathrm{Ans}',
+    }
+    mf.menuItems = []
+  }
+  // MathLive solo admite estas opciones con el editor ya montado en la página.
+  if (mf.isConnected) apply()
+  else mf.addEventListener('mount', apply, { once: true })
+}

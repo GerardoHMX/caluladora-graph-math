@@ -208,10 +208,21 @@ function isCmd(tok: Token | undefined, v?: string): boolean {
 
 /** Texto plano de una lista de tokens de letras (para \mathrm{…}, \operatorname{…}). */
 function plainText(tokens: Token[]): string {
+  const FONT = new Set([
+    'mathrm',
+    'operatorname',
+    'text',
+    'mathit',
+    'mathbf',
+    'textrm',
+    'mathsf',
+    'textit',
+  ])
   return tokens
     .map((tk) => {
       if (tk.t === 'char') return tk.v
-      if (tk.t === 'cmd' && SPACING.has(tk.v)) return ''
+      // MathLive anida fuentes: \operatorname{\mathrm{sen}} → «sen».
+      if (tk.t === 'cmd' && (SPACING.has(tk.v) || FONT.has(tk.v))) return ''
       if (tk.t === 'cmd') return `\\${tk.v}`
       return ''
     })
@@ -723,6 +734,11 @@ class Parser {
   ): void {
     if (fromRoman) {
       if (word in FUNCTIONS) return this.func(word, pushValue, postfix)
+      if (word === 'pi') {
+        pushValue('pi')
+        postfix()
+        return
+      }
       if (word.toLowerCase() === 'ans') {
         pushValue('ans')
         postfix()
@@ -741,6 +757,12 @@ class Parser {
         // Solo reconocemos funciones al final de la palabra (p. ej. «2xsen(x)»).
         this.func(fn, pushValue, postfix)
         return
+      }
+      if (rest.startsWith('pi')) {
+        pushValue('pi')
+        i += 2
+        if (i === word.length) postfix()
+        continue
       }
       if (rest.toLowerCase().startsWith('ans') && (rest.length === 3 || i + 3 === word.length)) {
         pushValue('ans')
