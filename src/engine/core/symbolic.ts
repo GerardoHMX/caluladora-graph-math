@@ -226,14 +226,49 @@ function integrateNode(node: MathNode, x: string): MathNode {
 const MAX_PARTS_DEPTH = 8
 let partsDepth = 0
 
-/** Grado del polinomio en x (null si no es un polinomio de grado ≤ 8). */
+/**
+ * ¿Es un polinomio en x? Revisión estructural (instantánea): sumas, restas, productos,
+ * potencias de exponente entero no negativo y divisiones entre constantes.
+ * Devuelve 0 para constantes y 1 para cualquier otro polinomio (solo se usa para decidir).
+ */
 function polyDegree(node: MathNode, x: string): number | null {
-  let n = node
-  for (let k = 0; k <= 8; k++) {
-    if (freeOf(n, x)) return k
-    n = math.simplify(math.derivative(n, x))
+  if (freeOf(node, x)) return 0
+  const isPoly = (n: MathNode): boolean => {
+    if (freeOf(n, x)) return true
+    const N = n as MathNode & { fn?: string; args?: MathNode[]; content?: MathNode; name?: string }
+    switch (n.type) {
+      case 'SymbolNode':
+        return N.name === x
+      case 'ParenthesisNode':
+        return isPoly(N.content!)
+      case 'OperatorNode': {
+        const [A, B] = N.args!
+        switch (N.fn) {
+          case 'add':
+          case 'subtract':
+          case 'multiply':
+            return isPoly(A!) && isPoly(B!)
+          case 'unaryMinus':
+          case 'unaryPlus':
+            return isPoly(A!)
+          case 'divide':
+            return isPoly(A!) && freeOf(B!, x)
+          case 'pow': {
+            if (!freeOf(B!, x) || !isPoly(A!)) return false
+            try {
+              const e = B!.evaluate() as number
+              return Number.isInteger(e) && e >= 0
+            } catch {
+              return false
+            }
+          }
+        }
+        return false
+      }
+    }
+    return false
   }
-  return null
+  return isPoly(node) ? 1 : null
 }
 
 /** ¿Es ln(a·x + b) o log10(a·x + b)? */
@@ -320,44 +355,153 @@ function byParts(f: MathNode, g: MathNode, x: string): MathNode {
 }
 
 /** Integral indefinida (sin la constante C) de casos habituales. */
-export function symIntegral(expr: string, x: string): SymResult {
-  let expanded: MathNode
+// ---------------------------------------------------------------- sustitución
+
+const U = 'u_sust'
+
+/** Subexpresiones candidatas a u = g(x): argumentos de funciones, bases, exponentes, denominadores… */
+function substitutionCandidates(node: MathNode, x: string): MathNode[] {
+  const seen = new Map<string, MathNode>()
+  const add = (n: MathNode | undefined) => {
+    if (!n || freeOf(n, x)) return
+    if (n.type === 'SymbolNode') return // u = x no aporta nada
+    let m = n
+    while (m.type === 'ParenthesisNode') m = (m as unknown as { content: MathNode }).content
+    const key = m.toString()
+    if (!seen.has(key)) seen.set(key, m)
+  }
+  node.traverse((n) => {
+    const N = n as MathNode & { fn?: string | { name: string }; args?: MathNode[] }
+    if (n.type === 'FunctionNode') {
+      N.args?.forEach(add)
+      add(n)
+    } else if (n.type === 'OperatorNode' && N.fn === 'pow') {
+      add(N.args![0])
+      add(N.args![1])
+      add(n)
+    } else if (n.type === 'OperatorNode' && N.fn === 'divide') {
+      add(N.args![1])
+    }
+  })
+  // Primero las más grandes (suelen ser la sustitución buena: x² + 1 antes que x²).
+  return [...seen.values()].sort((p, q) => q.toString().length - p.toString().length)
+}
+
+/** Sustituye en `node` cada aparición de g por el símbolo U. */
+function replaceWithU(node: MathNode, g: MathNode): MathNode {
+  const target = g.toString()
+  const targetS = math.simplify(g).toString()
+  return node.transform((n) => {
+    let m = n
+    while (m.type === 'ParenthesisNode') m = (m as unknown as { content: MathNode }).content
+    const str = m.toString()
+    return str === target || str === targetS ? new math.SymbolNode(U) : n
+  })
+}
+
+/** ∫ f(x) dx con u = g(x): f/g′ debe quedar solo en función de u. */
+function bySubstitution(f: MathNode, x: string): MathNode {
+  for (const g of substitutionCandidates(f, x)) {
+    let gp: MathNode
+    try {
+      gp = math.simplify(math.derivative(g, x))
+    } catch {
+      continue
+    }
+    if (gp.toString() === '0') continue
+    let h: MathNode
+    try {
+      h = math.simplify(replaceWithU(math.simplify(S(`(${f.toString()}) / (${gp.toString()})`)), g))
+    } catch {
+      continue
+    }
+    if (!freeOf(h, x)) {
+      // A veces la simplificación reescribe g; se intenta sustituir antes de simplificar.
+      try {
+        h = math.simplify(
+          S(`(${replaceWithU(f, g).toString()}) / (${replaceWithU(gp, g).toString()})`),
+        )
+      } catch {
+        continue
+      }
+      if (!freeOf(h, x)) continue
+    }
+    try {
+      const H = integrateNode(h, U)
+      return H.transform((n) =>
+        n.type === 'SymbolNode' && (n as unknown as { name: string }).name === U
+          ? new math.ParenthesisNode(g)
+          : n,
+      )
+    } catch (err) {
+      if (!(err instanceof NoRule)) throw err
+    }
+  }
+  throw new NoRule()
+}
+
+/** ¿La derivada de F coincide con f en varios puntos? (comprobación de cualquier resultado) */
+function verifies(F: string, f: string, x: string): boolean {
+  let dF: MathNode
+  let fn: MathNode
   try {
-    expanded = math.simplify(parse(expr))
+    dF = math.derivative(parse(F), x)
+    fn = parse(f)
+  } catch {
+    return false
+  }
+  let valid = 0
+  for (const t of [0.37, 0.83, 1.21, 2.9]) {
+    try {
+      const a = dF.evaluate({ [x]: t }) as number
+      const b = fn.evaluate({ [x]: t }) as number
+      if (
+        typeof a !== 'number' ||
+        typeof b !== 'number' ||
+        !Number.isFinite(a) ||
+        !Number.isFinite(b)
+      )
+        continue
+      if (Math.abs(a - b) > 1e-8 * Math.max(1, Math.abs(b))) return false
+      valid++
+    } catch {
+      /* punto fuera del dominio */
+    }
+  }
+  return valid > 0
+}
+
+export function symIntegral(expr: string, x: string): SymResult {
+  let simplified: MathNode
+  try {
+    simplified = math.simplify(parse(expr))
   } catch {
     throw new CalcError('Expresión no válida')
   }
-  // Primero se intenta tal cual; si no, con el polinomio expandido.
-  for (const candidate of [
-    expanded,
-    (() => {
-      try {
-        return math.rationalize(expanded)
-      } catch {
-        return expanded
-      }
-    })(),
-  ]) {
+  const rationalized = (() => {
     try {
-      const r = out(integrateNode(candidate, x))
-      // Comprobación: la derivada del resultado debe coincidir con el integrando.
-      const check = math.simplify(
-        parse(`(${math.derivative(parse(r.expr), x).toString()}) - (${expr})`),
-      )
-      const ok = [0.37, 1.21, 2.9].every((t) => {
-        try {
-          const v = check.evaluate({ [x]: t }) as number
-          return typeof v === 'number' && Math.abs(v) < 1e-8
-        } catch {
-          return true
-        }
-      })
-      if (ok) return r
+      return math.rationalize(simplified)
+    } catch {
+      return simplified
+    }
+  })()
+  // Estrategias en orden: reglas directas (y por partes), sustitución u = g(x) y, al final,
+  // desarrollar el polinomio (así 3x²(x³+1)⁴ da (x³+1)⁵/5 y no un polinomio de grado 15).
+  const strategies: Array<() => MathNode> = [
+    () => integrateNode(simplified, x),
+    () => bySubstitution(simplified, x),
+    () => bySubstitution(parse(expr), x),
+    () => integrateNode(rationalized, x),
+  ]
+  for (const run of strategies) {
+    try {
+      const r = out(run())
+      if (verifies(r.expr, expr, x)) return r
     } catch (err) {
       if (!(err instanceof NoRule)) throw err
     }
   }
   throw new CalcError(
-    'No se encontró la integral: se integran polinomios, sen, cos, exp, 1/x y ln con argumento lineal, y productos por partes (polinomio × sen/cos/exp, polinomio × ln, exp × sen/cos)',
+    'No se encontró la integral: se integran polinomios, sen, cos, exp, 1/x y ln con argumento lineal, productos por partes (polinomio × sen/cos/exp, polinomio × ln, exp × sen/cos) y cambios de variable u = g(x) cuando aparece g′(x)',
   )
 }

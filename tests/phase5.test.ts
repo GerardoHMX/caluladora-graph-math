@@ -159,13 +159,17 @@ describe('Álgebra simbólica (spec §25, opcional)', () => {
       const f = calc.compileWith(T(latex))
       const r = symIntegral(T(latex), 'x')
       const F = calc.compileWith(r.expr)
-      for (const t of [0.4, 1.3, 2.7]) {
+      let checked = 0
+      for (const t of [0.4, 0.7, 1.3, 2.7]) {
+        if (!Number.isFinite(f({ x: t }))) continue // fuera del dominio (p. ej. √(1 − x²) con x > 1)
+        checked++
         const h = 1e-5
         const dF = (F({ x: t + h }) - F({ x: t - h })) / (2 * h)
         const expected = f({ x: t })
         // Tolerancia relativa: la derivada numérica pierde cifras con valores grandes.
         expect(Math.abs(dF - expected)).toBeLessThan(1e-6 * Math.max(1, Math.abs(expected)))
       }
+      expect(checked).toBeGreaterThan(0)
       return r
     }
     it.each([
@@ -183,6 +187,34 @@ describe('Álgebra simbólica (spec §25, opcional)', () => {
       ['5x\\cos\\left(x\\right)'],
     ])('∫ %s dx', (latex) => {
       checkDerivative(latex)
+    })
+    describe('por sustitución u = g(x)', () => {
+      it.each([
+        ['x\\cdot e^{x^{2}}'], // u = x²
+        ['\\sin\\left(x\\right)\\cos\\left(x\\right)'], // u = sen x
+        ['\\frac{2x}{x^{2}+1}'], // u = x² + 1
+        ['x\\sqrt{x^{2}+1}'],
+        ['\\frac{\\ln\\left(x\\right)}{x}'], // u = ln x
+        ['\\sin^{2}\\left(x\\right)\\cos\\left(x\\right)'],
+        ['\\frac{\\cos\\left(x\\right)}{\\sin\\left(x\\right)}'],
+        ['x\\cos\\left(x^{2}\\right)'],
+        ['\\frac{e^{x}}{1+e^{x}}'],
+        ['3x^{2}\\left(x^{3}+1\\right)^{4}'],
+        ['\\frac{x}{\\sqrt{1-x^{2}}}'],
+      ])('∫ %s dx', (latex) => {
+        checkDerivative(latex)
+      })
+      it('tus ejemplos con su forma conocida', () => {
+        const F1 = calc.compileWith(symIntegral(T('x\\cdot e^{x^{2}}'), 'x').expr)
+        expect(F1({ x: 1 }) - F1({ x: 0 })).toBeCloseTo((Math.E - 1) / 2, 12) // e^(x²)/2
+        const F2 = calc.compileWith(
+          symIntegral(T('\\sin\\left(x\\right)\\cos\\left(x\\right)'), 'x').expr,
+        )
+        expect(F2({ x: Math.PI / 2 }) - F2({ x: 0 })).toBeCloseTo(0.5, 12) // sen²x/2
+      })
+      it('no inventa cuando falta g′(x): ∫e^(x²) dx', () => {
+        expect(() => symIntegral(T('e^{x^{2}}'), 'x')).toThrow(/No se encontró la integral/)
+      })
     })
     it('resultado conocido: ∫x·sen x dx = sen x − x·cos x', () => {
       const F = calc.compileWith(symIntegral(T('x\\sin\\left(x\\right)'), 'x').expr)

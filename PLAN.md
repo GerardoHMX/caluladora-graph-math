@@ -236,7 +236,7 @@ Nueva pestaña **Geometría** (Espacio 3D · Geometría en el plano) y sección 
 - [x] 5.2 Geometría interactiva: herramientas Mover, Punto, Segmento, Recta, Paralela, Perpendicular, Punto medio, Circunferencia, Polígono, Ángulo, Intersección, Relación y Borrar; construcciones con dependencias (se actualizan al mover); longitudes, áreas, perímetros, ecuaciones, ángulos y relación paralelas/perpendiculares/secantes
 - [x] 5.3 Simbólico (opcional): derivar, simplificar, desarrollar, despejar (lineal y a·x² + b = 0) e integrar por tabla de reglas (polinomios, sen, cos, exp, 1/x con argumento lineal), con comprobación por derivación; fuera de la tabla avisa en lugar de dar un resultado erróneo
 
-Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos donde se cruzan superficies); no hay sustitución general (la integración por partes se añadió después de la Fase 6). (La construcción geométrica se guarda en el .calcnb desde la mejora posterior a la Fase 6.)
+Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos donde se cruzan superficies); la integración por partes y por sustitución se añadieron después de la Fase 6; las integrales sin primitiva elemental no se resuelven. (La construcción geométrica se guarda en el .calcnb desde la mejora posterior a la Fase 6.)
 
 **Criterio de cierre:** ✅ Verificado automáticamente; aprobada por el usuario (2026-12-14).
 
@@ -257,6 +257,7 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 - Firma y notarización de Apple (99 USD/año) solo si se reparte la app.
 - Reducir el tamaño del `.app` (~330 MB) empaquetando el proceso principal.
 - [x] Integración por partes: polinomio × sen/cos/exp (repetida), ln y polinomio × ln, exp × sen/cos (hecho 2026-12-14).
+- [x] Integración por sustitución u = g(x) cuando el integrando contiene g′(x) (hecho 2026-12-14).
 - [x] Cónicas rotadas (término xy) por giro de ejes (hecho 2026-12-14).
 - [x] Guardar las construcciones geométricas en el .calcnb (hecho 2026-12-14).
 
@@ -298,3 +299,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Mejora: las construcciones de geometría en el plano se guardan en el .calcnb (validación al abrir, etiquetas sin repetir). 366 pruebas                                                                                               | Siguiente mejora opcional                              |
 | 2026-12-14 | Mejora: cónicas rotadas (término xy) por giro de ejes, con elementos en coordenadas originales. 371 pruebas                                                                                                                          | Siguiente mejora opcional                              |
 | 2026-12-14 | Mejora: integración por partes en Álgebra > Simbólico, con comprobación por derivación. 387 pruebas                                                                                                                                  | Siguiente mejora opcional: reducir el tamaño de la app |
+| 2026-12-14 | Mejora: integración por sustitución u = g(x) (x·e^(x²), sen x·cos x, 2x/(x²+1)…); prueba de polinomio estructural (más rápida); verificación más estricta. 400 pruebas                                                               | Siguiente mejora opcional: reducir el tamaño de la app |

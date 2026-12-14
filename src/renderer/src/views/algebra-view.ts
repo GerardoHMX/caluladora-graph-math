@@ -1293,7 +1293,7 @@ export class AlgebraView {
       h(
         'p',
         { class: 'muted' },
-        'Cálculo simbólico básico: derivadas; integrales de polinomios, sen, cos, exp, 1/x y ln, también por partes (x·sen x, x²·eˣ, x·ln x, eˣ·sen x); simplificar, desarrollar y despejar ecuaciones lineales o de la forma a·x² + b = 0.',
+        'Cálculo simbólico básico: derivadas; integrales de polinomios, sen, cos, exp, 1/x y ln, por partes (x·sen x, x²·eˣ, x·ln x, eˣ·sen x) y por sustitución (x·e^(x²), sen x·cos x, 2x/(x²+1)); simplificar, desarrollar y despejar ecuaciones lineales o de la forma a·x² + b = 0.',
       ),
       mf,
       h(
