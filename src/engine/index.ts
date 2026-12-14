@@ -99,3 +99,23 @@ export {
   toExcelSyntax,
   type Computed,
 } from './tools/sheet'
+export * as space3d from './geometry/space3d'
+export {
+  Construction,
+  lineRelation,
+  polygonArea,
+  lineEquation,
+  dist,
+  type GeoDef,
+  type GeoValue,
+  type GeoObject,
+  type P2,
+} from './geometry/plane'
+export {
+  symDerivative,
+  symSimplify,
+  symExpand,
+  symSolveFor,
+  symIntegral,
+  type SymResult,
+} from './core/symbolic'

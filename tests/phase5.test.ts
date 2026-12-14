@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest'
+import {
+  Calculator,
+  Construction,
+  lineRelation,
+  space3d,
+  symDerivative,
+  symExpand,
+  symIntegral,
+  symSimplify,
+  symSolveFor,
+} from '../src/engine'
+
+const info = (r: space3d.Object3DResult, label: string) =>
+  r.info.find((i) => i.label === label)?.text
+
+describe('Geometría 3D (spec §12)', () => {
+  it('superficie z = x² + y²', () => {
+    const r = space3d.surface((x, y) => x * x + y * y, -2, 2, -2, 2, '#000', 'z', 10)
+    expect(r.meshes[0]!.faces).toHaveLength(100)
+    expect(info(r, 'z mínima / máxima en la rejilla')).toBe('0 / 8')
+  })
+  it('esfera: área y volumen', () => {
+    const r = space3d.sphere([0, 0, 0], 3, '#000', 'S')
+    expect(info(r, 'Volumen')).toBe('4/3·πr³ = 113.09734')
+    expect(info(r, 'Ecuación')).toBe('(x − 0)² + (y − 0)² + (z − 0)² = 9')
+  })
+  it('cilindro y cono', () => {
+    expect(info(space3d.cylinder([0, 0, 0], 2, 5, '#000', 'C'), 'Volumen')).toBe('πr²h = 62.831853')
+    expect(info(space3d.cone([0, 0, 0], 3, 4, '#000', 'K'), 'Generatriz')).toBe(
+      'g = √(r² + h²) = 5',
+    )
+  })
+  it('plano x + y + z = 3: distancia al origen', () => {
+    const r = space3d.plane(1, 1, 1, 3, { min: [-5, -5, -5], max: [5, 5, 5] }, '#000', 'P')
+    expect(info(r, 'Distancia al origen')).toBe('1.7320508')
+    expect(r.meshes[0]!.faces.length).toBeGreaterThan(0)
+  })
+  it('recta y caja contenedora', () => {
+    const l = space3d.line3([0, 0, 0], [1, 2, 3], -1, 1, '#000', 'r')
+    expect(space3d.boundingBox([l])).toEqual({ min: [-1, -2, -3], max: [1, 2, 3] })
+  })
+  it('errores', () => {
+    expect(() => space3d.sphere([0, 0, 0], 0, '#', 's')).toThrow(/positivo/)
+    expect(() => space3d.plane(0, 0, 0, 1, { min: [0, 0, 0], max: [1, 1, 1] }, '#', 'p')).toThrow(
+      /normal/,
+    )
+  })
+})
+
+describe('Geometría interactiva (spec §13)', () => {
+  const build = () => {
+    const g = new Construction()
+    g.add({ id: 'A', kind: 'point', x: 0, y: 0 })
+    g.add({ id: 'B', kind: 'point', x: 4, y: 0 })
+    g.add({ id: 'C', kind: 'point', x: 0, y: 3 })
+    return g
+  }
+  it('triángulo 3-4-5: lados, área, perímetro y ángulo recto', () => {
+    const g = build()
+    g.add({ id: 's1', kind: 'segment', a: 'B', b: 'C' })
+    g.add({ id: 'T', kind: 'polygon', pts: ['A', 'B', 'C'] })
+    g.add({ id: 'ang', kind: 'angle', a: 'B', vertex: 'A', b: 'C' })
+    const m = Object.fromEntries(g.measurements().map((x) => [x.id, x.text]))
+    expect(m['s1']).toBe('longitud = 5')
+    expect(m['T']).toBe('área = 6, perímetro = 12')
+    expect(m['ang']).toBe('90°')
+  })
+  it('punto medio, paralela y perpendicular', () => {
+    const g = build()
+    g.add({ id: 'M', kind: 'midpoint', a: 'B', b: 'C' })
+    g.add({ id: 'r', kind: 'line', a: 'A', b: 'B' })
+    g.add({ id: 'p', kind: 'parallel', line: 'r', through: 'C' })
+    g.add({ id: 'q', kind: 'perpendicular', line: 'r', through: 'M' })
+    expect(g.value('M')).toEqual({ type: 'point', p: { x: 2, y: 1.5 } })
+    expect(lineRelation(g.value('r'), g.value('p'))).toBe('Paralelas')
+    expect(lineRelation(g.value('r'), g.value('q'))).toBe('Perpendiculares (90°)')
+    expect(g.measurements().find((x) => x.id === 'p')!.text).toBe('y = 3; pendiente 0')
+  })
+  it('circunferencia e intersección con una recta', () => {
+    const g = build()
+    g.add({ id: 'c', kind: 'circle', center: 'A', through: 'B' })
+    g.add({ id: 'r', kind: 'line', a: 'A', b: 'C' })
+    g.add({ id: 'I', kind: 'intersection', a: 'r', b: 'c', which: 1 })
+    expect(g.value('I')).toEqual({ type: 'point', p: { x: 0, y: 4 } })
+    expect(g.measurements().find((x) => x.id === 'c')!.text).toMatch(/^x² \+ y² = 16; r = 4/)
+  })
+  it('las construcciones se actualizan al mover un punto', () => {
+    const g = build()
+    g.add({ id: 'M', kind: 'midpoint', a: 'A', b: 'B' })
+    g.move('B', 10, 0)
+    expect(g.value('M')).toEqual({ type: 'point', p: { x: 5, y: 0 } })
+  })
+  it('borrar un punto elimina sus dependientes', () => {
+    const g = build()
+    g.add({ id: 's', kind: 'segment', a: 'A', b: 'B' })
+    g.add({ id: 'M', kind: 'midpoint', a: 'A', b: 'B' })
+    g.remove('B')
+    expect(g.objects.map((o) => o.def.id)).toEqual(['A', 'C'])
+  })
+  it('rectas secantes: ángulo', () => {
+    const g = build()
+    g.add({ id: 'D', kind: 'point', x: 1, y: 1 })
+    g.add({ id: 'r', kind: 'line', a: 'A', b: 'B' })
+    g.add({ id: 's', kind: 'line', a: 'A', b: 'D' })
+    expect(lineRelation(g.value('r'), g.value('s'))).toBe('Secantes: forman un ángulo de 45°')
+  })
+})
+
+describe('Álgebra simbólica (spec §25, opcional)', () => {
+  const calc = new Calculator({ angle: 'rad' })
+  const T = (latex: string) => calc.translate(latex)
+  it('derivadas', () => {
+    expect(symDerivative(T('x^{3}+2x'), 'x').text).toBe('3x² + 2')
+    // d/dx (x·sen x) = x·cos x + sen x  (se compara numéricamente: el orden de factores puede variar)
+    const d = calc.compileWith(symDerivative(T('\\sin\\left(x\\right)\\cdot x'), 'x').expr)
+    expect(d({ x: 1.3 })).toBeCloseTo(1.3 * Math.cos(1.3) + Math.sin(1.3), 12)
+    expect(symDerivative(T('\\ln\\left(x\\right)'), 'x').expr).toBe('1 / x')
+  })
+  it('simplificar y expandir', () => {
+    expect(symSimplify(T('2x+3x-x')).expr).toBe('4 * x')
+    expect(symExpand(T('\\left(x+1\\right)^{2}')).expr).toBe('x ^ 2 + 2 * x + 1')
+  })
+  it('despejar lineal: v = (E − b)/a', () => {
+    const r = symSolveFor(T('y'), T('mx+b'), 'x')
+    expect(r).toHaveLength(1)
+    // comprobación numérica: y=7, m=2, b=1 → x=3
+    expect(calc.compileWith(r[0]!.expr)({ y: 7, m: 2, b: 1 })).toBeCloseTo(3, 12)
+  })
+  it('despejar cuadrático: Ec = m·v²/2 → v = ±√(2Ec/m)', () => {
+    const r = symSolveFor(T('E_{c}'), T('\\frac{mv^{2}}{2}'), 'v')
+    expect(r).toHaveLength(2)
+    const f = calc.compileWith(r[0]!.expr)
+    expect(Math.abs(f({ E_c: 100, m: 2 }))).toBeCloseTo(10, 12)
+  })
+  it('integrales indefinidas', () => {
+    const check = (latex: string, at: number, expected: number) => {
+      const r = symIntegral(T(latex), 'x')
+      expect(calc.compileWith(r.expr)({ x: at })).toBeCloseTo(expected, 10)
+    }
+    check('x^{2}', 3, 9) // x³/3
+    check('3x^{2}+2x+1', 1, 3) // x³ + x² + x
+    check('\\cos\\left(2x\\right)', Math.PI / 4, 0.5) // sen(2x)/2
+    check('e^{3x}', 0, 1 / 3)
+    check('\\frac{1}{x}', Math.E, 1) // ln|x|
+    check('\\left(2x+1\\right)^{3}', 0, 1 / 8)
+  })
+  it('integral fuera de la tabla', () => {
+    expect(() => symIntegral(T('\\sin\\left(x^{2}\\right)'), 'x')).toThrow(/tabla de reglas/)
+  })
+})
