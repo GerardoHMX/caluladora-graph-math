@@ -1,0 +1,23 @@
+appId: mx.personal.calculadora-grafica
+# Sin acentos: un nombre con «á» hace que la app empaquetada se cierre al abrir (Electron 45).
+# El nombre visible con acento va en CFBundleDisplayName.
+productName: Calculadora Grafica
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
+asar: true
+mac:
+  category: public.app-category.education
+  target:
+    - target: dir
+      arch: arm64
+  # D8: sin firma de Apple (uso personal). Abrir la primera vez con clic derecho → Abrir.
+  identity: null
+  extendInfo:
+    CFBundleDisplayName: Calculadora Gráfica
