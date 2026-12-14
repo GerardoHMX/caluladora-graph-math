@@ -1,6 +1,7 @@
 /**
  * Álgebra simbólica básica (spec §25, opcional en la Fase 5): derivar, simplificar, expandir,
  * despejar e integrar casos habituales. Usa math.js; la integración es una tabla de reglas
+ * más integración por partes para los productos habituales
  * (polinomios, sen/cos, exponenciales, 1/x y combinaciones lineales).
  */
 import { all, create, type MathNode } from 'mathjs'
@@ -33,13 +34,18 @@ function out(node: MathNode): SymResult {
 
 /** LaTeX con notación habitual: log10 → log, log → ln, sin → sen. */
 export function toLatex(node: MathNode): string {
-  return node
-    .toTex({ parenthesis: 'auto', implicit: 'hide' })
-    .replace(/\\log_\{10\}/g, '\\log')
-    .replace(/\\ln\\left\(/g, '\\ln\\left(')
-    .replace(/\\log\\left\(/g, '\\ln\\left(')
-    .replace(/\\sin/g, '\\operatorname{sen}')
-    .replace(/~/g, '\\,')
+  return (
+    node
+      .toTex({ parenthesis: 'auto', implicit: 'hide' })
+      .replace(/\\log_\{10\}/g, '\\log')
+      .replace(/\\ln\\left\(/g, '\\ln\\left(')
+      .replace(/\\log\\left\(/g, '\\ln\\left(')
+      .replace(/\\sin/g, '\\operatorname{sen}')
+      .replace(/~/g, '\\,')
+      // «+ \frac{-1}{4}» → «- \frac{1}{4}» y «+-» → «-»
+      .replace(/\+\s*\\frac\{-/g, '-\\frac{')
+      .replace(/\+\s*-/g, '-')
+  )
 }
 
 function parse(expr: string): MathNode {
@@ -160,7 +166,7 @@ function integrateNode(node: MathNode, x: string): MathNode {
       case 'multiply':
         if (freeOf(A!, x)) return S(`(${A!.toString()}) * (${integrateNode(B!, x).toString()})`)
         if (freeOf(B!, x)) return S(`(${B!.toString()}) * (${integrateNode(A!, x).toString()})`)
-        throw new NoRule()
+        return byParts(A!, B!, x)
       case 'divide':
         if (freeOf(B!, x)) return S(`(${integrateNode(A!, x).toString()}) / (${B!.toString()})`)
         if (freeOf(A!, x)) {
@@ -206,10 +212,111 @@ function integrateNode(node: MathNode, x: string): MathNode {
       sinh: `cosh(${u}) / (${l.a})`,
       cosh: `sinh(${u}) / (${l.a})`,
       sqrt: `2 * (${u})^(3/2) / (3 * (${l.a}))`,
+      // ∫ln(u) = u·ln(u) − u (por partes con dv = dx); log10 = ln / ln 10
+      log: `((${u}) * log(${u}) - (${u})) / (${l.a})`,
+      log10: `((${u}) * log(${u}) - (${u})) / ((${l.a}) * log(10))`,
     }
     if (rules[name]) return S(rules[name])
   }
   throw new NoRule()
+}
+
+// ---------------------------------------------------------------- integración por partes
+
+const MAX_PARTS_DEPTH = 8
+let partsDepth = 0
+
+/** Grado del polinomio en x (null si no es un polinomio de grado ≤ 8). */
+function polyDegree(node: MathNode, x: string): number | null {
+  let n = node
+  for (let k = 0; k <= 8; k++) {
+    if (freeOf(n, x)) return k
+    n = math.simplify(math.derivative(n, x))
+  }
+  return null
+}
+
+/** ¿Es ln(a·x + b) o log10(a·x + b)? */
+function isLog(node: MathNode, x: string): boolean {
+  const N = node as MathNode & { fn?: { name: string }; args?: MathNode[] }
+  if (node.type !== 'FunctionNode' || N.args?.length !== 1) return false
+  return ['log', 'log10'].includes(N.fn!.name) && linear(N.args[0]!, x) !== null
+}
+
+/** ¿Es e^(lineal) o exp(lineal)? Devuelve el exponente. */
+function expArg(node: MathNode, x: string): MathNode | null {
+  const N = node as MathNode & { fn?: string | { name: string }; args?: MathNode[] }
+  if (
+    node.type === 'OperatorNode' &&
+    N.fn === 'pow' &&
+    N.args![0]!.toString() === 'e' &&
+    linear(N.args![1]!, x)
+  )
+    return N.args![1]!
+  if (
+    node.type === 'FunctionNode' &&
+    (N.fn as { name: string }).name === 'exp' &&
+    linear(N.args![0]!, x)
+  )
+    return N.args![0]!
+  return null
+}
+
+/** ¿Es sen(lineal) o cos(lineal)? */
+function trigArg(node: MathNode, x: string): { fn: 'sin' | 'cos'; arg: MathNode } | null {
+  const N = node as MathNode & { fn?: { name: string }; args?: MathNode[] }
+  if (node.type !== 'FunctionNode' || N.args?.length !== 1) return null
+  const name = N.fn!.name
+  if ((name === 'sin' || name === 'cos') && linear(N.args[0]!, x))
+    return { fn: name, arg: N.args[0]! }
+  return null
+}
+
+/**
+ * ∫ f·g dx por partes (∫u dv = u·v − ∫v du), eligiendo u según la regla LIATE:
+ * - polinomio × (sen, cos, exp): u = polinomio (se repite hasta agotarlo);
+ * - ln × polinomio: u = ln;
+ * - exp × sen/cos: fórmula cerrada (la integración por partes «da la vuelta»).
+ */
+function byParts(f: MathNode, g: MathNode, x: string): MathNode {
+  // exp(αx+β)·sen/cos(γx+δ)
+  for (const [E, T] of [
+    [f, g],
+    [g, f],
+  ] as const) {
+    const ea = expArg(E, x)
+    const tr = trigArg(T, x)
+    if (ea && tr) {
+      const al = linear(ea, x)!.a
+      const ga = linear(tr.arg, x)!.a
+      const ex = `e^(${ea.toString()})`
+      const s = `sin(${tr.arg.toString()})`
+      const c = `cos(${tr.arg.toString()})`
+      const num =
+        tr.fn === 'sin' ? `(${al}) * ${s} - (${ga}) * ${c}` : `(${al}) * ${c} + (${ga}) * ${s}`
+      return S(`${ex} * (${num}) / ((${al})^2 + (${ga})^2)`)
+    }
+  }
+  if (partsDepth >= MAX_PARTS_DEPTH) throw new NoRule()
+  // Elegir u (se deriva) y dv (se integra).
+  let u: MathNode | null = null
+  let dv: MathNode | null = null
+  const df = polyDegree(f, x)
+  const dg = polyDegree(g, x)
+  if (isLog(f, x) && dg !== null) [u, dv] = [f, g]
+  else if (isLog(g, x) && df !== null) [u, dv] = [g, f]
+  else if (df !== null && dg === null) [u, dv] = [f, g]
+  else if (dg !== null && df === null) [u, dv] = [g, f]
+  if (!u || !dv) throw new NoRule()
+  partsDepth++
+  try {
+    const v = math.simplify(integrateNode(dv, x))
+    const du = math.simplify(math.derivative(u, x))
+    const rest = integrateNode(math.simplify(S(`(${v.toString()}) * (${du.toString()})`)), x)
+    return S(`(${u.toString()}) * (${v.toString()}) - (${rest.toString()})`)
+  } finally {
+    partsDepth--
+  }
 }
 
 /** Integral indefinida (sin la constante C) de casos habituales. */
@@ -251,6 +358,6 @@ export function symIntegral(expr: string, x: string): SymResult {
     }
   }
   throw new CalcError(
-    'Esta integral no está en la tabla de reglas (polinomios, sen, cos, exp, 1/x con argumento lineal)',
+    'No se encontró la integral: se integran polinomios, sen, cos, exp, 1/x y ln con argumento lineal, y productos por partes (polinomio × sen/cos/exp, polinomio × ln, exp × sen/cos)',
   )
 }

@@ -16,6 +16,7 @@ describe('prettyExpr', () => {
     ['2\\pi x', '2π·x'],
     ['\\frac{1}{2}mv^{2}', '1/2·m·v²'],
     ['10x+0.5y', '10x + 0.5y'],
+    ['x+-1', 'x − 1'],
     ['\\ln\\left(x\\right)+\\log\\left(x\\right)', 'ln(x) + log(x)'],
   ])('%s → %s', (latex, expected) => expect(p(latex)).toBe(expected))
 })

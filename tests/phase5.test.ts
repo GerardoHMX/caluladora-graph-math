@@ -147,8 +147,56 @@ describe('Álgebra simbólica (spec §25, opcional)', () => {
     check('\\frac{1}{x}', Math.E, 1) // ln|x|
     check('\\left(2x+1\\right)^{3}', 0, 1 / 8)
   })
-  it('integral fuera de la tabla', () => {
-    expect(() => symIntegral(T('\\sin\\left(x^{2}\\right)'), 'x')).toThrow(/tabla de reglas/)
+  it('integral sin regla conocida: avisa en lugar de inventar', () => {
+    expect(() => symIntegral(T('\\sin\\left(x^{2}\\right)'), 'x')).toThrow(
+      /No se encontró la integral/,
+    )
+  })
+
+  describe('por partes', () => {
+    /** Comprueba F' = f numéricamente en varios puntos (independiente de cómo se escriba F). */
+    const checkDerivative = (latex: string) => {
+      const f = calc.compileWith(T(latex))
+      const r = symIntegral(T(latex), 'x')
+      const F = calc.compileWith(r.expr)
+      for (const t of [0.4, 1.3, 2.7]) {
+        const h = 1e-5
+        const dF = (F({ x: t + h }) - F({ x: t - h })) / (2 * h)
+        const expected = f({ x: t })
+        // Tolerancia relativa: la derivada numérica pierde cifras con valores grandes.
+        expect(Math.abs(dF - expected)).toBeLessThan(1e-6 * Math.max(1, Math.abs(expected)))
+      }
+      return r
+    }
+    it.each([
+      ['x\\sin\\left(x\\right)'],
+      ['x\\cdot e^{x}'],
+      ['x^{2}\\cos\\left(x\\right)'],
+      ['x^{3}e^{2x}'],
+      ['\\left(2x+1\\right)\\sin\\left(3x\\right)'],
+      ['\\ln\\left(x\\right)'],
+      ['x\\ln\\left(x\\right)'],
+      ['x^{2}\\ln\\left(x\\right)'],
+      ['\\ln\\left(2x+1\\right)'],
+      ['e^{x}\\sin\\left(x\\right)'],
+      ['e^{2x}\\cos\\left(3x\\right)'],
+      ['5x\\cos\\left(x\\right)'],
+    ])('∫ %s dx', (latex) => {
+      checkDerivative(latex)
+    })
+    it('resultado conocido: ∫x·sen x dx = sen x − x·cos x', () => {
+      const F = calc.compileWith(symIntegral(T('x\\sin\\left(x\\right)'), 'x').expr)
+      expect(F({ x: 1 }) - F({ x: 0 })).toBeCloseTo(Math.sin(1) - Math.cos(1), 12)
+    })
+    it('notación limpia: sin «+ −»', () => {
+      const r = symIntegral(T('x\\ln\\left(x\\right)'), 'x')
+      expect(r.latex).not.toMatch(/\+\s*(\\frac\{)?-/)
+      expect(r.text).not.toMatch(/\+ -|\+ −/)
+    })
+    it('resultado conocido: ∫ln x dx = x·ln x − x', () => {
+      const F = calc.compileWith(symIntegral(T('\\ln\\left(x\\right)'), 'x').expr)
+      expect(F({ x: Math.E }) - F({ x: 1 })).toBeCloseTo(1, 12)
+    })
   })
 })
 

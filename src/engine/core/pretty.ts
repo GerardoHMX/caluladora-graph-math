@@ -94,6 +94,7 @@ export function prettyExpr(expr: string): string {
       // …pero no tras una fracción: «1/2·m», no «1/2m».
       .replace(/(^|[^/\d.])(\d+(?:\.\d+)?) \* ([a-zA-Zπθ√(])/g, '$1$2$3')
       .replace(/ \* /g, '·')
+      .replace(/ \+ -\s?/g, ' − ')
       .replace(/ - /g, ' − ')
       .replace(/^-/, '−')
   )

@@ -50,7 +50,7 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 - **Solver**: escribe una fórmula (por ejemplo `Ec = ½mv²`), elige la incógnita y llena los datos.
 - **Matrices**: MatA…MatF con determinante, inversa, transpuesta y forma escalonada con pasos.
 - **Sucesiones** (aritméticas, geométricas, recurrentes) y **Cónicas** (elementos y gráfica, también giradas con término xy).
-- **Simbólico**: derivar, integrar casos habituales, simplificar, desarrollar y despejar.
+- **Simbólico**: derivar, integrar (incluso por partes: x·sen x, x²·eˣ, x·ln x, eˣ·sen x), simplificar, desarrollar y despejar.
 - **Base N**: decimal, hexadecimal, binario y octal con operaciones lógicas.
 
 ## Estadística
@@ -95,5 +95,5 @@ Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, 
 ## Límites conocidos
 
 - La búsqueda numérica de raíces puede no encontrar todas las soluciones fuera del intervalo elegido.
-- La integración simbólica cubre casos habituales; no hace integración por partes.
+- La integración simbólica cubre casos habituales y productos por partes (polinomio × sen/cos/exp, polinomio × ln, exp × sen/cos); no hace sustituciones generales.
 - En 3D, donde dos superficies se cruzan puede verse algún defecto de dibujo.
