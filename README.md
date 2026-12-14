@@ -25,8 +25,8 @@ Requiere Node 24 (`nvm use`).
 npm install
 npm run dev        # abrir la app en modo desarrollo
 npm test           # pruebas automáticas
-npm run dist       # generar release/mac-arm64/Calculadora Grafica.app
-npm run dist:share # generar .dmg y .zip para compartir (incluye LEEME de instalación)
+npm run dist       # generar release/mac-arm64/Calculadora Grafica.app (para probar en esta Mac)
+npm run dist:share # generar .dmg y .zip universales (chip Apple e Intel) para compartir
 npm run icon       # regenerar el ícono desde build/icon.svg
 ```
 

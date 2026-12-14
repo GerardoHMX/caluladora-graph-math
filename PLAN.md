@@ -255,7 +255,7 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 ## Pendientes y mejoras opcionales
 
 - [x] Licencia de `buffers`: ya no se incluye en la app (`unzipper` se sustituye por un stub en el empaquetado; 2026-12-14).
-- Distribución directa (no App Store): `npm run dist:share` genera `.dmg` (con LEEME de instalación) y `.zip`, con firma ad-hoc de todo el paquete. Pendiente de decisión: certificado Developer ID + notarización (99 USD/año) para que macOS no pida autorizar la app la primera vez; y si hace falta versión para Mac con Intel.
+- Distribución directa (no App Store): `npm run dist:share` genera `.dmg` (con LEEME de instalación) y `.zip`, con firma ad-hoc de todo el paquete. Versión universal (chip Apple e Intel; .dmg ≈ 216 MB). Decisión del usuario (2026-12-14): sin Developer ID por ahora; quien la reciba la autoriza una vez siguiendo el LEEME.
 - [x] Reducir el tamaño del `.app`: de 334 MB a 261 MB (hecho 2026-12-14). El resto es el propio Electron/Chromium (~250 MB), que no se puede quitar.
 - [x] Integración por partes: polinomio × sen/cos/exp (repetida), ln y polinomio × ln, exp × sen/cos (hecho 2026-12-14).
 - [x] Integración por sustitución u = g(x) cuando el integrando contiene g′(x) (hecho 2026-12-14).
@@ -303,3 +303,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Mejora: integración por sustitución u = g(x) (x·e^(x²), sen x·cos x, 2x/(x²+1)…); prueba de polinomio estructural (más rápida); verificación más estricta. 400 pruebas                                                               | Siguiente mejora opcional: reducir el tamaño de la app |
 | 2026-12-14 | Mejora: tamaño de la app de 334 MB a 261 MB (proceso principal empaquetado, sin node_modules, solo idiomas es/en). Exportaciones idénticas a las de antes                                                                            | Sin mejoras pendientes de programación                 |
 | 2026-12-14 | Distribución directa: DMG + ZIP con firma ad-hoc completa y LEEME de instalación; `buffers` fuera de la app                                                                                                                          | Decidir Developer ID/notarización y soporte Intel      |
+| 2026-12-14 | Paquete universal (chip Apple e Intel), probado en arm64 y en x86_64 con Rosetta; sin notarización por decisión del usuario                                                                                                          | —                                                      |

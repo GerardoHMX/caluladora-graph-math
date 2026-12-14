@@ -21,7 +21,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "licenses": "node scripts/third-party-notices.mjs",
-    "dist": "npm run build && npm run licenses && electron-builder --mac --dir",
+    "dist": "npm run build && npm run licenses && electron-builder --mac --dir --arm64",
     "icon": "electron scripts/make-icon.cjs",
     "dist:share": "npm run build && npm run licenses && electron-builder --mac"
   },

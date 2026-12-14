@@ -21,11 +21,12 @@ electronLanguages:
   - en
 mac:
   category: public.app-category.education
+  # Universal: un solo .app para Mac con chip Apple y con Intel.
   target:
     - target: dmg
-      arch: arm64
+      arch: universal
     - target: zip
-      arch: arm64
+      arch: universal
   # D8: sin certificado de Apple. Firma ad-hoc («-») de todo el paquete: no evita el aviso
   # de Gatekeeper, pero sí que macOS diga que la app «está dañada» al descargarla.
   # El hardened runtime se desactiva porque con firma ad-hoc impide cargar Electron.

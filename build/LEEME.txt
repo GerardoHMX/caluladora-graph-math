@@ -1,7 +1,8 @@
 CALCULADORA GRÁFICA — CÓMO INSTALARLA Y ABRIRLA
 ================================================
 
-Requisitos: Mac con chip Apple (M1, M2, M3, M4…) y macOS 13 Ventura o posterior.
+Requisitos: Mac con chip Apple (M1, M2, M3, M4…) o con procesador Intel, y macOS 13 Ventura
+o posterior. Es la misma app para ambos tipos de Mac.
 
 1. Arrastra «Calculadora Grafica» a la carpeta Aplicaciones (en esta misma ventana).
 
