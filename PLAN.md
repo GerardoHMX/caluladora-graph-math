@@ -64,7 +64,7 @@ Notas de versiones (2026-12-14):
 - `npm audit`: 0 vulnerabilidades en producción; las reportadas son de herramientas de empaquetado (dev).
 - MathLive: configurar el editor solo cuando está montado (evento `mount`); `smartSuperscript = false`; el atajo «log» se redefine a `\log` (por defecto abría el subíndice de la base). MathLive reescribe `\operatorname{sen}` como `\operatorname{\mathrm{sen}}`.
 - Electron 45: portapapeles con `clipboard.write([new ClipboardItem({...})])` (API estilo W3C); márgenes de `printToPDF` sin `marginType`.
-- El `.app` con las librerías de exportación pesa ~333 MB (pendiente: empaquetar el proceso principal para no copiar `node_modules`).
+- Tamaño del `.app`: 261 MB. El proceso principal se empaqueta con sus librerías (`build.externalizeDeps: false` en `electron.vite.config.ts`), `node_modules` se excluye del paquete y solo se incluyen los idiomas es/en de Chromium. `app.asar` pasó de 75 MB a 9.7 MB.
 
 Notas de licencias (D8):
 
@@ -255,7 +255,7 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 
 - Licencia de `buffers` (dependencia indirecta de exceljs, no usada): decidir si se distribuye la app a terceros.
 - Firma y notarización de Apple (99 USD/año) solo si se reparte la app.
-- Reducir el tamaño del `.app` (~330 MB) empaquetando el proceso principal.
+- [x] Reducir el tamaño del `.app`: de 334 MB a 261 MB (hecho 2026-12-14). El resto es el propio Electron/Chromium (~250 MB), que no se puede quitar.
 - [x] Integración por partes: polinomio × sen/cos/exp (repetida), ln y polinomio × ln, exp × sen/cos (hecho 2026-12-14).
 - [x] Integración por sustitución u = g(x) cuando el integrando contiene g′(x) (hecho 2026-12-14).
 - [x] Cónicas rotadas (término xy) por giro de ejes (hecho 2026-12-14).
@@ -300,3 +300,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Mejora: cónicas rotadas (término xy) por giro de ejes, con elementos en coordenadas originales. 371 pruebas                                                                                                                          | Siguiente mejora opcional                              |
 | 2026-12-14 | Mejora: integración por partes en Álgebra > Simbólico, con comprobación por derivación. 387 pruebas                                                                                                                                  | Siguiente mejora opcional: reducir el tamaño de la app |
 | 2026-12-14 | Mejora: integración por sustitución u = g(x) (x·e^(x²), sen x·cos x, 2x/(x²+1)…); prueba de polinomio estructural (más rápida); verificación más estricta. 400 pruebas                                                               | Siguiente mejora opcional: reducir el tamaño de la app |
+| 2026-12-14 | Mejora: tamaño de la app de 334 MB a 261 MB (proceso principal empaquetado, sin node_modules, solo idiomas es/en). Exportaciones idénticas a las de antes                                                                            | Sin mejoras pendientes de programación                 |

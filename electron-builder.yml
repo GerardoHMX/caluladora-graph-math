@@ -8,10 +8,17 @@ directories:
 files:
   - out/**
   - package.json
+  # Todo el código va empaquetado en out/: node_modules no se necesita en el .app.
+  - '!node_modules/**'
 extraResources:
   - from: THIRD_PARTY_NOTICES.txt
     to: THIRD_PARTY_NOTICES.txt
 asar: true
+# Solo los idiomas de la interfaz (las demás traducciones de Chromium ocupan ~8 MB).
+electronLanguages:
+  - es
+  - es_419
+  - en
 mac:
   category: public.app-category.education
   target:
