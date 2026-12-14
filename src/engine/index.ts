@@ -102,6 +102,7 @@ export {
 export * as space3d from './geometry/space3d'
 export {
   Construction,
+  sanitizeConstruction,
   lineRelation,
   polygonArea,
   lineEquation,

@@ -98,11 +98,16 @@ export class Construction {
   private values = new Map<string, GeoValue>()
   private counters = { point: 0, other: 0 }
 
+  /** Siguiente etiqueta libre: A, B, C… para puntos; s1, r2, c3… para el resto. Nunca repite. */
   private nextLabel(kind: GeoKind): string {
+    const used = new Set(this.objects.map((o) => o.label))
     if (kind === 'point' || kind === 'midpoint' || kind === 'intersection') {
-      const k = this.counters.point++
-      const letter = String.fromCharCode(65 + (k % 26))
-      return k >= 26 ? `${letter}${Math.floor(k / 26)}` : letter
+      for (;;) {
+        const k = this.counters.point++
+        const letter = String.fromCharCode(65 + (k % 26))
+        const label = k >= 26 ? `${letter}${Math.floor(k / 26)}` : letter
+        if (!used.has(label)) return label
+      }
     }
     const prefix: Record<string, string> = {
       segment: 's',
@@ -113,7 +118,10 @@ export class Construction {
       polygon: 'pol',
       angle: 'α',
     }
-    return `${prefix[kind] ?? 'o'}${++this.counters.other}`
+    for (;;) {
+      const label = `${prefix[kind] ?? 'o'}${++this.counters.other}`
+      if (!used.has(label)) return label
+    }
   }
 
   add(def: GeoDef, label?: string): GeoObject {
@@ -298,12 +306,53 @@ export class Construction {
 
   load(objs: GeoObject[]): void {
     this.objects = objs.map((o) => ({ def: { ...o.def } as GeoDef, label: o.label }))
-    this.counters = {
-      point: objs.filter((o) => ['point', 'midpoint', 'intersection'].includes(o.def.kind)).length,
-      other: objs.length,
-    }
+    // Los contadores se reinician; nextLabel salta las etiquetas que ya existen.
+    this.counters = { point: 0, other: 0 }
     this.compute()
   }
+}
+
+const KIND_FIELDS: Record<GeoKind, string[]> = {
+  point: ['x', 'y'],
+  midpoint: ['a', 'b'],
+  intersection: ['a', 'b', 'which'],
+  segment: ['a', 'b'],
+  line: ['a', 'b'],
+  parallel: ['line', 'through'],
+  perpendicular: ['line', 'through'],
+  circle: ['center', 'through'],
+  polygon: ['pts'],
+  angle: ['a', 'vertex', 'b'],
+}
+
+/**
+ * Valida construcciones leídas de un archivo: descarta objetos mal formados y los que
+ * dependen de objetos ausentes (en orden, como se construyeron).
+ */
+export function sanitizeConstruction(data: unknown): GeoObject[] {
+  if (!Array.isArray(data)) return []
+  const out: GeoObject[] = []
+  const ids = new Set<string>()
+  for (const item of data) {
+    const o = item as { def?: Record<string, unknown>; label?: unknown }
+    const d = o?.def
+    if (!d || typeof d['id'] !== 'string' || typeof o.label !== 'string' || ids.has(d['id']))
+      continue
+    const kind = d['kind'] as GeoKind
+    const fields = KIND_FIELDS[kind]
+    if (!fields || !fields.every((f) => f in d)) continue
+    if (kind === 'point' && !(Number.isFinite(d['x']) && Number.isFinite(d['y']))) continue
+    if (
+      kind === 'polygon' &&
+      !(Array.isArray(d['pts']) && d['pts'].every((p) => typeof p === 'string'))
+    )
+      continue
+    const def = d as unknown as GeoDef
+    if (!refs(def).every((r) => ids.has(r))) continue
+    ids.add(d['id'])
+    out.push({ def, label: o.label })
+  }
+  return out
 }
 
 function refs(d: GeoDef): string[] {

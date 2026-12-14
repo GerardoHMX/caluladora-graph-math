@@ -236,7 +236,7 @@ Nueva pestaña **Geometría** (Espacio 3D · Geometría en el plano) y sección 
 - [x] 5.2 Geometría interactiva: herramientas Mover, Punto, Segmento, Recta, Paralela, Perpendicular, Punto medio, Circunferencia, Polígono, Ángulo, Intersección, Relación y Borrar; construcciones con dependencias (se actualizan al mover); longitudes, áreas, perímetros, ecuaciones, ángulos y relación paralelas/perpendiculares/secantes
 - [x] 5.3 Simbólico (opcional): derivar, simplificar, desarrollar, despejar (lineal y a·x² + b = 0) e integrar por tabla de reglas (polinomios, sen, cos, exp, 1/x con argumento lineal), con comprobación por derivación; fuera de la tabla avisa en lugar de dar un resultado erróneo
 
-Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos donde se cruzan superficies); no hay integración por partes ni sustitución general; la construcción geométrica no se guarda en el .calcnb (sí su imagen y medidas en el cuaderno).
+Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos donde se cruzan superficies); no hay integración por partes ni sustitución general. (La construcción geométrica se guarda en el .calcnb desde la mejora posterior a la Fase 6.)
 
 **Criterio de cierre:** ✅ Verificado automáticamente; aprobada por el usuario (2026-12-14).
 
@@ -256,7 +256,8 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 - Licencia de `buffers` (dependencia indirecta de exceljs, no usada): decidir si se distribuye la app a terceros.
 - Firma y notarización de Apple (99 USD/año) solo si se reparte la app.
 - Reducir el tamaño del `.app` (~330 MB) empaquetando el proceso principal.
-- Cónicas rotadas (término xy), integración por partes, guardar construcciones geométricas en el .calcnb.
+- Cónicas rotadas (término xy) e integración por partes.
+- [x] Guardar las construcciones geométricas en el .calcnb (hecho 2026-12-14).
 
 ## 5. Riesgos y mitigación
 
@@ -293,3 +294,4 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 | 2026-12-14 | Fase 5: pestaña Geometría (3D y plano interactivo) y Álgebra simbólica. 346 pruebas                                                                                                                                                  | Revisión del usuario; Fase 6          |
 | 2026-12-14 | Fase 5 aprobada y subida a GitHub                                                                                                                                                                                                    | Fase 6                                |
 | 2026-12-14 | Fase 6: menús nativos, preferencias, apariencia, plantilla de reporte con logo, ícono, manual y README. 362 pruebas                                                                                                                  | Revisión del usuario                  |
+| 2026-12-14 | Mejora: las construcciones de geometría en el plano se guardan en el .calcnb (validación al abrir, etiquetas sin repetir). 366 pruebas                                                                                               | Siguiente mejora opcional             |

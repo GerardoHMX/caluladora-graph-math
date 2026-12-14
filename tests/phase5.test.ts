@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   Calculator,
   Construction,
+  sanitizeConstruction,
   lineRelation,
   space3d,
   symDerivative,
@@ -148,5 +149,53 @@ describe('Álgebra simbólica (spec §25, opcional)', () => {
   })
   it('integral fuera de la tabla', () => {
     expect(() => symIntegral(T('\\sin\\left(x^{2}\\right)'), 'x')).toThrow(/tabla de reglas/)
+  })
+})
+
+describe('Guardar construcciones en el cuaderno', () => {
+  it('ida y vuelta: se recupera la construcción con sus dependencias', () => {
+    const g = new Construction()
+    g.add({ id: 'A', kind: 'point', x: 0, y: 0 })
+    g.add({ id: 'B', kind: 'point', x: 4, y: 0 })
+    g.add({ id: 'M', kind: 'midpoint', a: 'A', b: 'B' })
+    const json = JSON.parse(JSON.stringify(g.toJSON()))
+    const h = new Construction()
+    h.load(sanitizeConstruction(json))
+    expect(h.measurements().map((m) => `${m.label}: ${m.text}`)).toEqual([
+      'A: (0, 0)',
+      'B: (4, 0)',
+      'C: (2, 0)',
+    ])
+    h.move('B', 10, 0)
+    expect(h.value('M')).toEqual({ type: 'point', p: { x: 5, y: 0 } })
+  })
+
+  it('las etiquetas nuevas no repiten las existentes', () => {
+    const g = new Construction()
+    g.add({ id: 'a', kind: 'point', x: 0, y: 0 }) // A
+    g.add({ id: 'b', kind: 'point', x: 1, y: 0 }) // B
+    g.add({ id: 'c', kind: 'point', x: 2, y: 0 }) // C
+    g.add({ id: 's', kind: 'segment', a: 'a', b: 'c' }) // s1
+    g.remove('b')
+    const h = new Construction()
+    h.load(g.toJSON())
+    h.add({ id: 'd', kind: 'point', x: 3, y: 0 })
+    h.add({ id: 't', kind: 'segment', a: 'a', b: 'd' })
+    const labels = h.objects.map((o) => o.label)
+    expect(new Set(labels).size).toBe(labels.length)
+    expect(labels).toEqual(['A', 'C', 's1', 'B', 's2'])
+  })
+
+  it('descarta objetos dañados o con dependencias que faltan', () => {
+    const data = [
+      { def: { id: 'A', kind: 'point', x: 0, y: 0 }, label: 'A' },
+      { def: { id: 'X', kind: 'point', x: 'no', y: 0 }, label: 'X' },
+      { def: { id: 's', kind: 'segment', a: 'A', b: 'Z' }, label: 's1' },
+      { def: { id: 'q', kind: 'raro' }, label: 'q' },
+      { def: { id: 'A', kind: 'point', x: 1, y: 1 }, label: 'A2' },
+      'basura',
+    ]
+    expect(sanitizeConstruction(data).map((o) => o.def.id)).toEqual(['A'])
+    expect(sanitizeConstruction('no es una lista')).toEqual([])
   })
 })

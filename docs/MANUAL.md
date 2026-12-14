@@ -61,7 +61,7 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 ## Geometría
 
 - **Espacio 3D**: superficies z = f(x, y), planos, esferas, cilindros, conos y rectas. Arrastra para girar.
-- **Geometría en el plano**: elige una herramienta y haz clic en la cuadrícula. Si mueves un punto (herramienta **Mover**), la construcción se actualiza. **Relación** dice si dos rectas son paralelas o perpendiculares.
+- **Geometría en el plano**: elige una herramienta y haz clic en la cuadrícula. Si mueves un punto (herramienta **Mover**), la construcción se actualiza. **Relación** dice si dos rectas son paralelas o perpendiculares. La construcción se guarda con el cuaderno (⌘S) y reaparece al abrirlo.
 
 ## Hoja
 

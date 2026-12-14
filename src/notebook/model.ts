@@ -150,6 +150,8 @@ export interface Notebook {
   variables: Record<string, number>
   /** Hoja de cálculo de trabajo (celda → contenido). */
   sheet?: Record<string, string>
+  /** Construcción de geometría en el plano (objetos con sus dependencias). */
+  geometry?: Array<{ def: Record<string, unknown> & { id: string; kind: string }; label: string }>
 }
 
 export function newId(): string {
@@ -199,6 +201,7 @@ export function parseNotebook(json: string): Notebook {
     blocks,
     variables: typeof nb.variables === 'object' && nb.variables !== null ? nb.variables : {},
     sheet: typeof nb.sheet === 'object' && nb.sheet !== null ? nb.sheet : undefined,
+    geometry: Array.isArray(nb.geometry) ? nb.geometry : undefined,
   }
 }
 

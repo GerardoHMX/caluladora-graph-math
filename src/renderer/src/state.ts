@@ -13,12 +13,12 @@ class AppState {
   insertIntoCalc: ((latex: string) => void) | null = null
   private listeners = new Map<string, Set<Listener>>()
 
-  on(event: 'notebook' | 'angle' | 'view' | 'sheet', fn: Listener): void {
+  on(event: 'notebook' | 'angle' | 'view' | 'sheet' | 'loaded', fn: Listener): void {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set())
     this.listeners.get(event)!.add(fn)
   }
 
-  emit(event: 'notebook' | 'angle' | 'view' | 'sheet'): void {
+  emit(event: 'notebook' | 'angle' | 'view' | 'sheet' | 'loaded'): void {
     this.listeners.get(event)?.forEach((fn) => fn())
   }
 

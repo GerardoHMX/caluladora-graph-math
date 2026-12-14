@@ -434,6 +434,7 @@ export class NotebookView {
       state.dirty = false
       state.emit('notebook')
       state.emit('sheet')
+      state.emit('loaded')
       state.emit('view')
       toast('Cuaderno abierto')
     } catch (err) {
@@ -457,6 +458,7 @@ export class NotebookView {
     state.dirty = false
     state.emit('notebook')
     state.emit('sheet')
+    state.emit('loaded')
     state.emit('view')
   }
 

@@ -4,6 +4,7 @@
 import { MathfieldElement } from 'mathlive'
 import {
   Construction,
+  sanitizeConstruction,
   prettyExpr,
   lineRelation,
   space3d,
@@ -149,6 +150,8 @@ export class GeometryView {
   private relationText = ''
   private dragging: { id: string | null; x: number; y: number; win: BoardWindow } | null = null
   private raf = 0
+  /** Última construcción guardada en el cuaderno (para no marcar cambios falsos). */
+  private lastSaved = '[]'
 
   constructor() {
     this.nav = h('nav', { class: 'alg-nav', role: 'tablist' })
@@ -243,7 +246,18 @@ export class GeometryView {
     new ResizeObserver(() => this.draw()).observe(this.board)
     this.board.addEventListener('pointerdown', (e) => this.onDown(e))
     this.board.addEventListener('pointermove', (e) => this.onMove(e))
-    this.board.addEventListener('pointerup', () => (this.dragging = null))
+    this.board.addEventListener('pointerup', () => {
+      if (this.dragging?.id) this.persist()
+      this.dragging = null
+    })
+    // Al abrir un cuaderno (o empezar uno nuevo) se carga su construcción.
+    state.on('loaded', () => {
+      this.geo.load(sanitizeConstruction(state.notebook.geometry))
+      this.pending = []
+      this.relationText = ''
+      this.lastSaved = JSON.stringify(this.geo.toJSON())
+      this.draw()
+    })
     this.board.addEventListener(
       'wheel',
       (e) => {
@@ -728,7 +742,18 @@ export class GeometryView {
         break
       }
     }
+    if (this.tool !== 'move') this.persist()
     this.draw()
+  }
+
+  /** Guarda la construcción en el cuaderno si cambió. */
+  private persist(): void {
+    const json = JSON.stringify(this.geo.toJSON())
+    if (json === this.lastSaved) return
+    this.lastSaved = json
+    state.notebook.geometry = this.geo.toJSON() as NonNullable<typeof state.notebook.geometry>
+    state.dirty = true
+    state.emit('view')
   }
 
   private onMove(e: PointerEvent): void {
@@ -864,7 +889,11 @@ export class GeometryView {
   }
 
   private example2d(): void {
-    this.clear2d()
+    if (this.geo.objects.length && !window.confirm('¿Reemplazar la construcción con el ejemplo?'))
+      return
+    this.geo.load([])
+    this.pending = []
+    this.relationText = ''
     const g = this.geo
     g.add({ id: 'A', kind: 'point', x: -3, y: -2 })
     g.add({ id: 'B', kind: 'point', x: 3, y: -2 })
@@ -874,13 +903,16 @@ export class GeometryView {
     g.add({ id: 'M', kind: 'midpoint', a: 'B', b: 'C' })
     g.add({ id: 'cc', kind: 'circle', center: 'M', through: 'A' })
     g.add({ id: 'ang', kind: 'angle', a: 'B', vertex: 'A', b: 'C' })
+    this.persist()
     this.draw()
   }
 
   private clear2d(): void {
+    if (this.geo.objects.length && !window.confirm('¿Borrar toda la construcción?')) return
     this.geo.load([])
     this.pending = []
     this.relationText = ''
+    this.persist()
     this.draw()
   }
 

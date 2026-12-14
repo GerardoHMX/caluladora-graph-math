@@ -34,3 +34,11 @@ describe('Cuaderno con hoja de cálculo', () => {
     expect(parseNotebook(serializeNotebook(nb)).sheet).toEqual({ A1: '2', B1: '=A1*3' })
   })
 })
+
+describe('Cuaderno con geometría', () => {
+  it('conserva la construcción al guardar y abrir', () => {
+    const nb = emptyNotebook()
+    nb.geometry = [{ def: { id: 'A', kind: 'point', x: 1, y: 2 }, label: 'A' }]
+    expect(parseNotebook(serializeNotebook(nb)).geometry).toEqual(nb.geometry)
+  })
+})
