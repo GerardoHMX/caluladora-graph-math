@@ -1,8 +1,7 @@
 /**
  * Motor matemático. Sin dependencias de interfaz ni de Electron (ver D10 en PLAN.md).
- * Los módulos (parser, analysis, solver, linalg, stats, finance, units) se añaden en la Fase 1+.
  */
-export const ENGINE_VERSION = '0.1.0'
+export const ENGINE_VERSION = '0.2.0'
 
 export interface EngineInfo {
   version: string
@@ -10,6 +9,32 @@ export interface EngineInfo {
 }
 
 export function engineInfo(): EngineInfo {
-  // D12: punto decimal por defecto (preferencia del usuario).
+  // D12: punto decimal (preferencia confirmada por el usuario).
   return { version: ENGINE_VERSION, decimalSeparator: '.' }
 }
+
+export { latexToMath, LatexError } from './parser/latex'
+export { Calculator, CalcError, spanishError, primeFactors } from './core/calculator'
+export type { AngleMode, CalcResult } from './core/calculator'
+export {
+  formatNumber,
+  formatValue,
+  numberToPlain,
+  toFractionApprox,
+  FactorResult,
+  type Formatted,
+} from './core/format'
+export {
+  findRoots,
+  findExtrema,
+  findIntersections,
+  yIntercept,
+  tangentAt,
+  valueTable,
+  sampleForPlot,
+  type Point,
+  type Extremum,
+  type TangentInfo,
+  type TableRow,
+} from './analysis/functions'
+export { derivative, integrate, NumericError, clean, type RealFn } from './analysis/numeric'

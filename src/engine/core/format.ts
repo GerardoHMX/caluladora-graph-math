@@ -1,0 +1,166 @@
+/**
+ * Formato de resultados para pantalla (LaTeX) y para texto plano (copiar, Excel, Word).
+ * Regla general: 10 cifras significativas, notación científica fuera de [1e-9, 1e10).
+ */
+import type { Complex, Fraction, Matrix } from 'mathjs'
+
+export const SIG_DIGITS = 10
+
+export class FactorResult {
+  constructor(
+    readonly n: number,
+    readonly factors: ReadonlyArray<readonly [prime: number, exponent: number]>,
+  ) {}
+}
+
+export interface Formatted {
+  latex: string
+  text: string
+}
+
+/** Mantisa y exponente con `digits` cifras significativas, sin ceros sobrantes. */
+function splitNumber(x: number, digits: number): { mantissa: string; exp: number | null } {
+  if (x === 0) return { mantissa: '0', exp: null }
+  const abs = Math.abs(x)
+  if (abs >= 1e10 || abs < 1e-9) {
+    const [m, e] = x.toExponential(digits - 1).split('e') as [string, string]
+    return { mantissa: stripZeros(m), exp: Number(e) }
+  }
+  let s = x.toPrecision(digits)
+  if (s.includes('e')) {
+    // toPrecision puede devolver notación exponencial para valores cercanos a los límites.
+    s = Number(s).toString()
+  }
+  return { mantissa: stripZeros(s), exp: null }
+}
+
+function stripZeros(s: string): string {
+  if (!s.includes('.')) return s
+  return s.replace(/\.?0+$/, '')
+}
+
+export function formatNumber(x: number, digits = SIG_DIGITS): Formatted {
+  if (Number.isNaN(x)) return { latex: '\\text{indefinido}', text: 'indefinido' }
+  if (!Number.isFinite(x))
+    return { latex: x > 0 ? '\\infty' : '-\\infty', text: x > 0 ? '∞' : '-∞' }
+  const { mantissa, exp } = splitNumber(x, digits)
+  if (exp === null) return { latex: mantissa, text: mantissa }
+  return {
+    latex: `${mantissa}\\times10^{${exp}}`,
+    text: `${mantissa}×10^${exp}`,
+  }
+}
+
+/** Número en texto plano apto para Excel/CSV (punto decimal, «E» para exponentes). */
+export function numberToPlain(x: number, digits = 15): string {
+  if (!Number.isFinite(x)) return ''
+  return Number(x.toPrecision(digits)).toString()
+}
+
+export function formatFraction(f: Fraction): Formatted {
+  const s = Number(f.s)
+  const n = f.n.toString()
+  const d = f.d.toString()
+  const sign = s < 0 ? '-' : ''
+  if (d === '1') return { latex: `${sign}${n}`, text: `${sign}${n}` }
+  return { latex: `${sign}\\frac{${n}}{${d}}`, text: `${sign}${n}/${d}` }
+}
+
+export function formatComplex(c: Complex): Formatted {
+  const re = Math.abs(c.re) < 1e-14 * Math.max(1, Math.abs(c.im)) ? 0 : c.re
+  const im = Math.abs(c.im) < 1e-14 * Math.max(1, Math.abs(c.re)) ? 0 : c.im
+  if (im === 0) return formatNumber(re)
+  const fi = formatNumber(Math.abs(im))
+  const imPart = (s: string) => (s === '1' ? 'i' : `${s}i`)
+  const sign = im < 0 ? '-' : '+'
+  if (re === 0) {
+    const lead = im < 0 ? '-' : ''
+    return { latex: `${lead}${imPart(fi.latex)}`, text: `${lead}${imPart(fi.text)}` }
+  }
+  const fr = formatNumber(re)
+  return {
+    latex: `${fr.latex}${sign}${imPart(fi.latex)}`,
+    text: `${fr.text} ${sign} ${imPart(fi.text)}`,
+  }
+}
+
+export function formatFactors(r: FactorResult): Formatted {
+  if (r.factors.length === 0) return { latex: String(r.n), text: String(r.n) }
+  const sign = r.n < 0 ? '-' : ''
+  const latex = r.factors.map(([p, e]) => (e === 1 ? `${p}` : `${p}^{${e}}`)).join('\\times')
+  const text = r.factors.map(([p, e]) => (e === 1 ? `${p}` : `${p}^${e}`)).join(' × ')
+  return { latex: sign + latex, text: sign + text }
+}
+
+/** Formato genérico de cualquier valor de math.js. */
+export function formatValue(value: unknown): Formatted {
+  if (typeof value === 'number') return formatNumber(value)
+  if (typeof value === 'boolean') {
+    return value
+      ? { latex: '\\text{Verdadero}', text: 'Verdadero' }
+      : { latex: '\\text{Falso}', text: 'Falso' }
+  }
+  if (value instanceof FactorResult) return formatFactors(value)
+  if (isFraction(value)) return formatFraction(value)
+  if (isComplex(value)) return formatComplex(value)
+  if (isMatrixLike(value)) {
+    const arr = (
+      typeof (value as Matrix).toArray === 'function' ? (value as Matrix).toArray() : value
+    ) as unknown[]
+    const rows = (Array.isArray(arr[0]) ? arr : [arr]) as unknown[][]
+    const cells = rows.map((r) => r.map((c) => formatValue(c)))
+    return {
+      latex: `\\begin{bmatrix}${cells.map((r) => r.map((c) => c.latex).join('&')).join('\\\\')}\\end{bmatrix}`,
+      text: `[${cells.map((r) => `[${r.map((c) => c.text).join(', ')}]`).join(', ')}]`,
+    }
+  }
+  if (typeof value === 'function')
+    return { latex: '\\text{Función definida}', text: 'Función definida' }
+  if (typeof value === 'string') return { latex: `\\text{${value}}`, text: value }
+  return { latex: `\\text{${String(value)}}`, text: String(value) }
+}
+
+export function isFraction(v: unknown): v is Fraction {
+  return typeof v === 'object' && v !== null && (v as { isFraction?: boolean }).isFraction === true
+}
+
+export function isComplex(v: unknown): v is Complex {
+  return typeof v === 'object' && v !== null && (v as { isComplex?: boolean }).isComplex === true
+}
+
+function isMatrixLike(v: unknown): boolean {
+  return (
+    Array.isArray(v) ||
+    (typeof v === 'object' && v !== null && (v as { isMatrix?: boolean }).isMatrix === true)
+  )
+}
+
+/**
+ * Aproxima x por una fracción p/q (fracciones continuas) si es exacta dentro de la precisión
+ * de doble. Devuelve null si no hay una fracción «razonable» (q ≤ maxDen).
+ */
+export function toFractionApprox(x: number, maxDen = 1_000_000): [number, number] | null {
+  if (!Number.isFinite(x)) return null
+  if (Number.isInteger(x)) return [x, 1]
+  const sign = x < 0 ? -1 : 1
+  let v = Math.abs(x)
+  let h0 = 0
+  let h1 = 1
+  let k0 = 1
+  let k1 = 0
+  for (let iter = 0; iter < 64; iter++) {
+    const a = Math.floor(v)
+    const h2 = a * h1 + h0
+    const k2 = a * k1 + k0
+    if (k2 > maxDen) return null
+    h0 = h1
+    h1 = h2
+    k0 = k1
+    k1 = k2
+    if (Math.abs(h1 / k1 - Math.abs(x)) <= 4 * Number.EPSILON * Math.abs(x)) return [sign * h1, k1]
+    const frac = v - a
+    if (frac < 1e-15) break
+    v = 1 / frac
+  }
+  return null
+}
