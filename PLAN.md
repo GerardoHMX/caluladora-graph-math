@@ -262,6 +262,12 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 - [x] Cónicas rotadas (término xy) por giro de ejes (hecho 2026-12-14).
 - [x] Guardar las construcciones geométricas en el .calcnb (hecho 2026-12-14).
 
+## Página de presentación
+
+`site/` (HTML, CSS y JS sin dependencias) se publica en GitHub Pages con `.github/workflows/pages.yml`
+al subir cambios de `site/`. El botón de descarga toma el .dmg de la última release automáticamente.
+Las capturas (`site/img/`) se generan con la app en modo smoke.
+
 ## Publicar una versión nueva (actualizaciones)
 
 La app busca actualizaciones en GitHub Releases (`src/main/updates.ts`). Para publicar una versión:
@@ -324,3 +330,4 @@ Las apps instaladas la detectan al abrirse (una vez al día) o con «Buscar actu
 | 2026-12-15 | Versión 0.2.0 publicada en GitHub Releases (rediseño macOS, ajustes, abrir al iniciar sesión, hoja gris, barra contraíble)                                                                                                                             | —                                                                      |
 | 2026-12-15 | Teclado: etiquetas que no se cortan en ningún tamaño (columnas fijas y ajuste automático de la letra), teclado más ancho (330/380/450 px); barra lateral: sin color-scheme en la raíz para permitir la translucidez                                    | Confirmar la translucidez en pantalla                                  |
 | 2026-12-15 | Versión 0.2.1 publicada (teclado sin botones cortados, teclado más ancho, barra lateral translúcida)                                                                                                                                                   | —                                                                      |
+| 2026-12-15 | Página de presentación en `site/` (parallax, gráfica interactiva, recorrido con scroll, instrucciones de instalación) y flujo de GitHub Pages; arreglo del ajuste de letra de teclas con fórmulas                                                      | Activar GitHub Pages; publicar 0.2.2                                   |

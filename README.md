@@ -4,6 +4,8 @@ Calculadora científica y graficadora para macOS, en español, pensada para entr
 
 ![Ícono](build/icon.png)
 
+**Página y descarga:** https://gerardohmx.github.io/caluladora-graph-math/
+
 ## Qué incluye
 
 - **Cálculo** con escritura natural, fracciones exactas, variables, matrices, vectores, complejos y probabilidad.

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calculadora Gráfica para Mac</title>
+    <meta
+      name="description"
+      content="Calculadora científica y graficadora gratuita para macOS, en español. Gráficas, álgebra con pasos, estadística, geometría 3D y reportes listos para Word, Excel y PDF."
+    />
+    <meta property="og:title" content="Calculadora Gráfica para Mac" />
+    <meta
+      property="og:description"
+      content="Científica y graficadora, en español y gratis. Entrega tus cálculos en Word, Excel o PDF."
+    />
+    <meta property="og:image" content="img/graph-light.jpg" />
+    <link rel="icon" href="img/favicon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="#inicio"
+        ><img src="img/icon.png" alt="" width="28" height="28" />Calculadora Gráfica</a
+      >
+      <nav class="links">
+        <a href="#prueba">Pruébala</a>
+        <a href="#funciones">Funciones</a>
+        <a href="#reportes">Reportes</a>
+        <a href="#instalar">Instalar</a>
+      </nav>
+      <a
+        class="btn small dl-link"
+        href="https://github.com/GerardoHMX/caluladora-graph-math/releases/latest"
+        >Descargar</a
+      >
+    </header>
+
+    <main>
+      <!-- Portada con parallax -->
+      <section class="hero" id="inicio">
+        <div class="hero-grid" data-depth="0.15" aria-hidden="true"></div>
+        <svg
+          class="hero-curve"
+          data-depth="0.3"
+          viewBox="0 0 1200 400"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0 300 C 150 60, 260 40, 380 200 S 620 420, 760 230 S 1020 0, 1200 80" />
+        </svg>
+        <div class="hero-copy">
+          <img class="hero-icon" src="img/icon.png" alt="" width="96" height="96" />
+          <h1>La calculadora gráfica que tu Mac no traía</h1>
+          <p class="lead">
+            Científica y graficadora, en español y con un teclado como el de tu CASIO. Resuelve,
+            grafica y entrega tus cálculos en Word, Excel o PDF.
+          </p>
+          <div class="cta">
+            <a
+              class="btn big dl-link"
+              href="https://github.com/GerardoHMX/caluladora-graph-math/releases/latest"
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" />
+              </svg>
+              Descargar para Mac
+            </a>
+            <a class="btn ghost big" href="#prueba">Pruébala aquí</a>
+          </div>
+          <p class="fine">
+            <span id="dl-version">Gratis</span> · macOS 13 o posterior · Chip Apple e Intel
+          </p>
+        </div>
+        <div class="hero-stage">
+          <div class="window tilt" data-depth="-0.08">
+            <div class="window-bar"><i></i><i></i><i></i></div>
+            <picture>
+              <source srcset="img/graph-dark.jpg" media="(prefers-color-scheme: dark)" />
+              <img
+                src="img/graph-light.jpg"
+                alt="La app mostrando dos funciones y sus intersecciones"
+                width="1520"
+                height="920"
+              />
+            </picture>
+          </div>
+          <div class="chip c1" data-depth="0.35">∫ x² dx de 0 a 3 = <b>9</b></div>
+          <div class="chip c2" data-depth="0.55">x² − 5x + 6 = 0 → <b>x = 2, x = 3</b></div>
+          <div class="chip c3" data-depth="0.25">r = <b>−0.99</b></div>
+          <div class="chip c4" data-depth="0.45">1/3 + 1/6 = <b>1/2</b></div>
+        </div>
+      </section>
+
+      <!-- Demostración interactiva -->
+      <section class="band demo" id="prueba">
+        <div class="wrap demo-grid">
+          <div class="demo-copy">
+            <h2>Mueve los deslizadores y mira la gráfica cambiar</h2>
+            <p>
+              Así funcionan los deslizadores de la app: escribes una función con parámetros y la
+              ajustas en vivo. La calculadora marca raíces, máximos, mínimos e intersecciones con un
+              clic.
+            </p>
+            <div class="fn-pick" role="radiogroup" aria-label="Función">
+              <button class="seg active" data-fn="sin" role="radio" aria-checked="true">
+                Senoidal
+              </button>
+              <button class="seg" data-fn="quad" role="radio" aria-checked="false">Parábola</button>
+              <button class="seg" data-fn="exp" role="radio" aria-checked="false">
+                Exponencial
+              </button>
+            </div>
+            <p class="formula" id="formula" aria-live="polite"></p>
+            <label class="slider"
+              ><span>a</span
+              ><input id="pa" type="range" min="-4" max="4" step="0.1" value="2" /><output id="oa"
+                >2</output
+              ></label
+            >
+            <label class="slider"
+              ><span>b</span
+              ><input id="pb" type="range" min="-3" max="3" step="0.1" value="1" /><output id="ob"
+                >1</output
+              ></label
+            >
+            <label class="slider"
+              ><span>c</span
+              ><input id="pc" type="range" min="-4" max="4" step="0.1" value="0" /><output id="oc"
+                >0</output
+              ></label
+            >
+            <p class="roots" id="roots"></p>
+          </div>
+          <div class="demo-plot">
+            <svg id="plot" role="img" aria-label="Gráfica de la función elegida"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recorrido por las funciones (pantalla fija que cambia con el scroll) -->
+      <section class="band tour" id="funciones">
+        <div class="wrap">
+          <h2 class="tour-title">Todo lo de una calculadora gráfica, en una ventana grande</h2>
+        </div>
+        <div class="wrap tour-grid">
+          <ol class="steps">
+            <li class="step active" data-shot="calc">
+              <h3>Cálculo con escritura natural</h3>
+              <p>
+                Fracciones exactas, raíces, integrales, derivadas, matrices y complejos se escriben
+                como en el cuaderno. S⇔D alterna entre fracción y decimal.
+              </p>
+            </li>
+            <li class="step" data-shot="graph">
+              <h3>Gráficas que se analizan solas</h3>
+              <p>
+                Funciones, paramétricas y polares. Raíces, extremos, intersecciones, tangentes,
+                áreas y límites; zoom y arrastre con el ratón.
+              </p>
+            </li>
+            <li class="step" data-shot="algebra">
+              <h3>Álgebra con los pasos</h3>
+              <p>
+                Ecuaciones de cualquier grado, sistemas por Gauss paso a paso, inecuaciones,
+                cónicas, sucesiones y cálculo simbólico: derivar e integrar por partes o por
+                sustitución.
+              </p>
+            </li>
+            <li class="step" data-shot="stats">
+              <h3>Estadística de verdad</h3>
+              <p>
+                Descriptiva, regresiones con su gráfica, distribuciones, intervalos de confianza,
+                contrastes y simulación. Pega tus datos desde Excel o importa un CSV.
+              </p>
+            </li>
+            <li class="step" data-shot="geo3d">
+              <h3>Geometría en 3D y en el plano</h3>
+              <p>
+                Superficies, planos, esferas y rectas en 3D que giras con el ratón; construcciones
+                interactivas en el plano con puntos, rectas y círculos.
+              </p>
+            </li>
+            <li class="step" data-shot="notebook">
+              <h3>Un cuaderno para entregar</h3>
+              <p>
+                Cada resultado tiene «+ Cuaderno». Arma tu reporte con títulos y notas, y expórtalo
+                a Word, Excel o PDF con un clic.
+              </p>
+            </li>
+          </ol>
+          <div class="tour-stage">
+            <div class="window">
+              <div class="window-bar"><i></i><i></i><i></i><span id="tour-name">Cálculo</span></div>
+              <div class="shots" id="shots"></div>
+            </div>
+            <div class="dots" id="dots" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Teclado -->
+      <section class="band keys">
+        <div class="wrap keys-grid">
+          <div class="keypad-art" aria-hidden="true" id="keypad-art"></div>
+          <div>
+            <h2>Un teclado que ya conoces</h2>
+            <p>
+              SHIFT y ALPHA, sen, cos, log, ln, Ans y EXE en su lugar, como en una CASIO. También
+              puedes escribir con el teclado de la Mac: <kbd>/</kbd> hace una fracción,
+              <kbd>^</kbd> un exponente y <kbd>Enter</kbd> calcula.
+            </p>
+            <ul class="facts">
+              <li><b>3 tamaños</b> de teclado y se puede ocultar</li>
+              <li><b>Tema claro, oscuro</b> o automático</li>
+              <li><b>Grados o radianes</b> con un clic</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reportes -->
+      <section class="band reports" id="reportes">
+        <div class="wrap">
+          <h2>Tus cálculos, listos para entregar</h2>
+          <p class="sub">
+            El cuaderno se convierte en un documento con portada, gráficas y ecuaciones. Sin copiar
+            y pegar.
+          </p>
+          <div class="formats">
+            <article class="fmt reveal">
+              <div class="fmt-icon w">W</div>
+              <h3>Word</h3>
+              <p>
+                Ecuaciones nativas que puedes editar en Word, gráficas en alta resolución y tu logo
+                en el encabezado.
+              </p>
+            </article>
+            <article class="fmt reveal">
+              <div class="fmt-icon x">X</div>
+              <h3>Excel</h3>
+              <p>
+                Tablas con fórmulas reales, no solo números: cambia un dato y la hoja recalcula.
+              </p>
+            </article>
+            <article class="fmt reveal">
+              <div class="fmt-icon p">PDF</div>
+              <h3>PDF e impresión</h3>
+              <p>Tamaño carta u oficio, siempre en fondo blanco aunque trabajes en modo oscuro.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instalación -->
+      <section class="band install" id="instalar">
+        <div class="wrap">
+          <h2>Instálala en dos minutos</h2>
+          <p class="sub">
+            La app es gratuita y se distribuye fuera de la App Store, por eso la primera vez macOS
+            te pide confirmar que quieres abrirla.
+          </p>
+          <ol class="install-steps">
+            <li class="reveal">
+              <div class="step-art">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                  <path d="M24 6v24m0 0l-9-9m9 9l9-9M8 40h32" />
+                </svg>
+              </div>
+              <h3>Descarga</h3>
+              <p>
+                Descarga el archivo <b>.dmg</b> con el botón de abajo. Sirve para Mac con chip Apple
+                y con Intel.
+              </p>
+            </li>
+            <li class="reveal">
+              <div class="step-art">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                  <rect x="5" y="12" width="14" height="14" rx="3" />
+                  <path d="M23 19h12m0 0l-5-5m5 5l-5 5" />
+                  <rect x="38" y="10" width="6" height="18" rx="1.5" />
+                </svg>
+              </div>
+              <h3>Arrastra a Aplicaciones</h3>
+              <p>
+                Abre el .dmg y arrastra <b>Calculadora Grafica</b> a la carpeta <b>Aplicaciones</b>.
+              </p>
+            </li>
+            <li class="reveal">
+              <div class="step-art">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                  <path d="M24 5l16 6v11c0 10-7 17-16 21C15 39 8 32 8 22V11z" />
+                  <path d="M24 17v9m0 6h.01" />
+                </svg>
+              </div>
+              <h3>Ábrela y confirma</h3>
+              <p>
+                La primera vez macOS dirá que no pudo verificarla. Pulsa <b>OK</b> y ve a
+                <b>Ajustes del Sistema → Privacidad y seguridad</b>.
+              </p>
+            </li>
+            <li class="reveal">
+              <div class="step-art">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                  <circle cx="24" cy="24" r="18" />
+                  <path d="M16 24l6 6 11-12" />
+                </svg>
+              </div>
+              <h3>Abrir igualmente</h3>
+              <p>
+                Pulsa <b>Abrir igualmente</b> y confirma. Desde entonces se abre como cualquier app.
+              </p>
+            </li>
+          </ol>
+          <div class="download-card">
+            <img src="img/icon.png" alt="" width="72" height="72" />
+            <div>
+              <h3>Calculadora Gráfica <span id="dl-v2"></span></h3>
+              <p class="muted" id="dl-meta">
+                macOS 13 Ventura o posterior · Chip Apple e Intel · Gratis y de código abierto
+              </p>
+            </div>
+            <a
+              class="btn big dl-link"
+              href="https://github.com/GerardoHMX/caluladora-graph-math/releases/latest"
+              >Descargar .dmg</a
+            >
+          </div>
+          <div class="after">
+            <div>
+              <h3>Actualizaciones</h3>
+              <p>
+                La app avisa cuando hay una versión nueva. Descárgala y arrástrala a Aplicaciones
+                para reemplazar la anterior; tus cuadernos no cambian.
+              </p>
+            </div>
+            <div>
+              <h3>Desinstalar</h3>
+              <p>
+                Menú <b>Calculadora Gráfica → Desinstalar…</b> La mueve a la Papelera sin tocar tus
+                cuadernos ni lo que exportaste.
+              </p>
+            </div>
+            <div>
+              <h3>¿Problemas al abrir?</h3>
+              <p>
+                Si no aparece «Abrir igualmente», abre la app una vez más desde Aplicaciones y
+                vuelve a Privacidad y seguridad.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <span
+          ><img src="img/icon.png" alt="" width="20" height="20" /> Calculadora Gráfica · Licencia
+          MIT</span
+        >
+        <span>
+          <a href="https://github.com/GerardoHMX/caluladora-graph-math">Código en GitHub</a> ·
+          <a href="https://github.com/GerardoHMX/caluladora-graph-math/releases"
+            >Todas las versiones</a
+          >
+        </span>
+      </div>
+    </footer>
+    <script src="main.js"></script>
+  </body>
+</html>
