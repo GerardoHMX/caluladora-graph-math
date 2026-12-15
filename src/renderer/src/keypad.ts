@@ -464,10 +464,16 @@ export class Keypad {
    */
   private fitLabels(): void {
     requestAnimationFrame(() => {
-      for (const l of this.grid.querySelectorAll<HTMLElement>('.kl')) {
+      // En las etiquetas KaTeX se mide el ancho visible: la raíz usa un SVG muy ancho
+      // recortado, que inflaría scrollWidth.
+      const width = (l: HTMLElement) =>
+        l.classList.contains('tex')
+          ? (l.querySelector('.katex-html') ?? l).getBoundingClientRect().width
+          : l.scrollWidth
+      for (const l of this.grid.querySelectorAll<HTMLElement>('.key > .kl')) {
         l.style.fontSize = ''
         let size = parseFloat(getComputedStyle(l).fontSize)
-        while (l.scrollWidth > l.clientWidth + 0.5 && size > 8) {
+        while (width(l) > l.clientWidth + 0.5 && size > 8) {
           size -= 0.5
           l.style.fontSize = `${size}px`
         }
