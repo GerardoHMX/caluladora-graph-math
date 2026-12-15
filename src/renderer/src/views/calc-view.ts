@@ -16,9 +16,16 @@ interface Entry {
 export class CalcView {
   readonly el: HTMLElement
   readonly field: MathfieldElement
+  /** Panel «Historial» del modo calculadora (las mismas operaciones, con sus acciones). */
+  readonly historyPanel: HTMLElement
   private readonly list: HTMLElement
+  private readonly panelList: HTMLElement
+  private readonly panelCount: HTMLElement
+  private readonly emptyMsg: HTMLElement
   private readonly error: HTMLElement
   private entries: Entry[] = []
+  /** Operación anterior que se está recorriendo con ▲▼ (null = ninguna). */
+  private recall: number | null = null
 
   constructor() {
     this.field = new MathfieldElement()
@@ -27,8 +34,24 @@ export class CalcView {
     setupMathfield(this.field)
     this.field.addEventListener('input', (e) => {
       if ((e as InputEvent).inputType === 'insertLineBreak') this.execute()
-      else this.error.textContent = ''
+      else {
+        this.error.textContent = ''
+        this.recall = null
+      }
     })
+    // ▲▼ recorren las operaciones anteriores cuando la entrada está vacía o es una recuperada.
+    // En captura, para adelantarse a MathLive (que usa las flechas para moverse en fracciones).
+    this.field.addEventListener(
+      'keydown',
+      (e) => {
+        if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.shiftKey || e.metaKey) return
+        if (this.recallStep(e.key === 'ArrowUp' ? -1 : 1)) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      },
+      { capture: true },
+    )
     this.field.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         this.field.value = ''
@@ -48,7 +71,25 @@ export class CalcView {
         'Ejemplos: 1/3 + 1/6 · √2 · sen(30) · 5 → A · ∫ de 0 a 3 de x² dx',
       ),
     )
+    this.emptyMsg = empty
     this.list.append(empty)
+
+    this.panelList = h('div', { class: 'hist-list' })
+    this.panelCount = h('span', { class: 'badge' })
+    this.historyPanel = h(
+      'aside',
+      { class: 'hist-panel', 'aria-label': 'Historial' },
+      h(
+        'header',
+        { class: 'hist-head' },
+        h('h2', {}, 'Historial'),
+        this.panelCount,
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'btn small', onclick: () => this.clear() }, 'Borrar'),
+      ),
+      this.panelList,
+      h('p', { class: 'hist-empty muted' }, 'No hay operaciones en el historial.'),
+    )
 
     this.el = h(
       'section',
@@ -62,6 +103,7 @@ export class CalcView {
       ),
     )
     state.on('angle', () => this.field.focus())
+    this.updateCount()
   }
 
   focus(): void {
@@ -77,6 +119,7 @@ export class CalcView {
       this.renderEntry(this.entries[this.entries.length - 1]!)
       this.field.value = ''
       this.error.textContent = ''
+      this.recall = null
     } catch (err) {
       this.error.textContent = err instanceof CalcError ? err.message : 'Error inesperado'
     }
@@ -87,13 +130,68 @@ export class CalcView {
     const last = this.entries[this.entries.length - 1]
     if (!last?.result.alternate) return
     last.showAlternate = !last.showAlternate
-    this.list.lastElementChild?.replaceWith(this.entryEl(last))
+    this.rerender(this.entries.length - 1)
+  }
+
+  /** Número de operaciones del historial. */
+  get count(): number {
+    return this.entries.length
+  }
+
+  /** Vacía el historial (botón «Borrar» del panel). */
+  clear(): void {
+    this.entries = []
+    this.recall = null
+    this.list.replaceChildren(this.emptyMsg)
+    this.panelList.replaceChildren()
+    this.updateCount()
+    this.focus()
+  }
+
+  /** Pone en la entrada la operación anterior (-1) o siguiente (+1); false si no aplica. */
+  private recallStep(dir: -1 | 1): boolean {
+    const n = this.entries.length
+    if (!n) return false
+    const value = this.field.value.trim()
+    const recalled = this.recall !== null && value === this.entries[this.recall]!.result.input
+    if (value && !recalled) return false
+    if (this.recall === null || !recalled) {
+      if (dir === 1) return false
+      this.recall = n - 1
+    } else {
+      const next = this.recall + dir
+      if (next >= n) {
+        this.recall = null
+        this.field.value = ''
+        return true
+      }
+      this.recall = Math.max(0, next)
+    }
+    this.field.value = this.entries[this.recall]!.result.input
+    this.field.executeCommand('moveToMathfieldEnd')
+    return true
   }
 
   private renderEntry(entry: Entry): void {
-    this.list.querySelector('.history-empty')?.remove()
+    this.emptyMsg.remove()
     this.list.append(this.entryEl(entry))
     this.list.scrollTop = this.list.scrollHeight
+    this.panelList.append(this.entryEl(entry))
+    this.panelList.scrollTop = this.panelList.scrollHeight
+    this.updateCount()
+  }
+
+  /** Vuelve a dibujar la operación i en la pantalla y en el panel (tras S⇔D). */
+  private rerender(i: number): void {
+    const entry = this.entries[i]!
+    this.list.children[i]?.replaceWith(this.entryEl(entry))
+    this.panelList.children[i]?.replaceWith(this.entryEl(entry))
+  }
+
+  private updateCount(): void {
+    const n = this.entries.length
+    this.panelCount.textContent = String(n)
+    this.historyPanel.classList.toggle('is-empty', n === 0)
   }
 
   private shown(entry: Entry) {
@@ -134,7 +232,7 @@ export class CalcView {
                 title: 'Cambiar entre fracción y decimal',
                 onclick: () => {
                   entry.showAlternate = !entry.showAlternate
-                  el.replaceWith(this.entryEl(entry))
+                  this.rerender(this.entries.indexOf(entry))
                 },
               },
               'S⇔D',

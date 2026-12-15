@@ -34,6 +34,8 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 - Integrales definidas, derivadas en un punto y sumatorios desde la pestaña **f(x)** del teclado.
 - Matrices (`MatA`…`MatF`), vectores `[1,2,3]`, números complejos (`3+4i`, forma polar `5∠30`).
 - Probabilidad: `normcd(a, b, μ, σ)`, `invnorm(p)`, `binompdf(k, n, p)`…
+- **▲ / ▼** con la entrada vacía recuperan las operaciones anteriores para corregirlas o repetirlas.
+- **Modo calculadora** (⇧⌘K, botón con forma de calculadora arriba a la derecha o **Ver → Modo calculadora**): la ventana se vuelve compacta, como una calculadora de mano, con una pantalla alta que muestra varias operaciones y el teclado debajo. El botón de historial abre a la derecha la lista de operaciones con **Copiar**, **S⇔D** y **+ Cuaderno**; **Borrar** la vacía. El botón de chincheta (⌥⌘T) la **mantiene encima** de las demás ventanas, útil junto a Word o Excel. La flecha diagonal (o ⇧⌘K) vuelve a la vista completa; elegir otra sección también. La app recuerda el modo, la posición y el tamaño de cada vista.
 
 ## Gráficas
 
@@ -100,6 +102,8 @@ Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, 
 | ⌘?       | Este manual                          |
 | ⌘,       | Ajustes                              |
 | ⌃⌘S      | Contraer o expandir la barra lateral |
+| ⇧⌘K      | Modo calculadora / vista completa    |
+| ⌥⌘T      | Mantener encima (modo calculadora)   |
 
 ## Límites conocidos
 

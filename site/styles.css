@@ -572,6 +572,36 @@ kbd {
   }
 }
 
+/* Modo calculadora */
+.compact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: clamp(28px, 6vw, 96px);
+  align-items: center;
+}
+.compact-shot {
+  margin: 0;
+  justify-self: center;
+  max-width: 440px;
+}
+.compact-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  transform: rotate(2.5deg);
+}
+@media (max-width: 860px) {
+  .compact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compact-shot img {
+    transform: none;
+  }
+}
 /* Teclado */
 .keys-grid {
   display: grid;

@@ -2,7 +2,7 @@ import 'mathlive/fonts.css'
 import 'katex/dist/katex.min.css'
 import './styles.css'
 import { MathfieldElement } from 'mathlive'
-import { h } from './dom'
+import { h, toast } from './dom'
 import { Keypad } from './keypad'
 import { state } from './state'
 import { AlgebraView } from './views/algebra-view'
@@ -43,6 +43,11 @@ const views: Record<ViewId, HTMLElement> = {
   notebook: notebookView.el,
 }
 let current: ViewId = 'calc'
+/** Modo calculadora activo; la ventana ya se abre así si se cerró en ese modo. */
+let compact = new URLSearchParams(location.search).get('mode') === 'compact'
+let onTop = false
+let historyOpen = false
+document.body.classList.toggle('compact', compact)
 
 const keypad = new Keypad({
   exe: (mf) => {
@@ -112,27 +117,42 @@ const THEME_ICONS: Record<ThemePref, string> = {
 /** Tema elegido (se inicializa con las preferencias más abajo). */
 let currentTheme: ThemePref = 'system'
 const themeBtn = h('button', {
-  class: 'tool-icon',
+  class: 'tool-icon theme-btn',
   onclick: () => {
     const order: ThemePref[] = ['system', 'light', 'dark']
     setTheme(order[(order.indexOf(currentTheme) + 1) % order.length]!)
   },
 })
 const helpBtn = h('button', {
-  class: 'tool-icon',
+  class: 'tool-icon help-btn',
   title: 'Manual de usuario (⌘?)',
   'aria-label': 'Manual de usuario',
   html: ICONS.help,
   onclick: () => openManual(),
 })
 const keypadBtn = h('button', {
-  class: 'tool-icon',
+  class: 'tool-icon keypad-btn',
   html: ICONS.keypad,
   onclick: () => {
     document.body.classList.toggle('no-keypad')
     saveSettings()
     renderHeader()
   },
+})
+/** Modo calculadora: ventana compacta con pantalla alta y teclado. */
+const compactBtn = h('button', {
+  class: 'tool-icon compact-btn',
+  onclick: () => void setCompact(!compact),
+})
+const historyBtn = h('button', {
+  class: 'tool-icon compact-only',
+  html: ICONS.history,
+  onclick: () => toggleHistory(),
+})
+const pinBtn = h('button', {
+  class: 'tool-icon compact-only',
+  html: ICONS.pin,
+  onclick: () => void toggleOnTop(),
 })
 const settingsBtn = h(
   'button',
@@ -182,6 +202,17 @@ function renderHeader(): void {
     : 'Contraer la barra lateral (⌃⌘S)'
   sidebarBtn.setAttribute('aria-label', sidebarBtn.title)
   sidebarBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+  compactBtn.innerHTML = compact ? ICONS.expand : ICONS.compact
+  compactBtn.title = compact ? 'Volver a la vista completa (⇧⌘K)' : 'Modo calculadora (⇧⌘K)'
+  compactBtn.setAttribute('aria-label', compactBtn.title)
+  historyBtn.title = historyOpen ? 'Ocultar el historial' : 'Mostrar el historial'
+  historyBtn.setAttribute('aria-label', historyBtn.title)
+  historyBtn.classList.toggle('on', historyOpen)
+  pinBtn.title = onTop
+    ? 'Dejar de mantener encima (⌥⌘T)'
+    : 'Mantener encima de otras ventanas (⌥⌘T)'
+  pinBtn.setAttribute('aria-label', pinBtn.title)
+  pinBtn.classList.toggle('on', onTop)
   const n = state.notebook.blocks.length
   nbCount.textContent = n ? String(n) : ''
   viewTitle.textContent = VIEW_NAMES[current]
@@ -190,6 +221,8 @@ function renderHeader(): void {
 }
 
 function show(id: ViewId): void {
+  // El modo calculadora solo tiene Cálculo: otra vista vuelve a la ventana completa.
+  if (compact && id !== 'calc') void setCompact(false)
   current = id
   for (const [k, el] of Object.entries(views)) el.classList.toggle('hidden', k !== id)
   document.body.dataset['view'] = id
@@ -219,6 +252,9 @@ app.append(
       h('span', { class: 'spacer' }),
       angleBtn,
       h('span', { class: 'tool-sep' }),
+      historyBtn,
+      pinBtn,
+      compactBtn,
       keypadBtn,
       themeBtn,
       helpBtn,
@@ -228,6 +264,7 @@ app.append(
       { class: 'workspace' },
       h('main', { class: 'views' }, ...Object.values(views)),
       keypad.el,
+      calcView.historyPanel,
     ),
   ),
 )
@@ -326,12 +363,72 @@ const settingsController = {
     document.body.classList.remove('no-keypad')
     saveSettings()
     renderHeader()
+    fitCompactWindow()
   },
   setAutoUpdates: (on: boolean) => {
     settings.autoUpdates = on
     saveSettings()
   },
 }
+
+// ---------------------------------------------------------------- modo calculadora
+
+const HISTORY_WIDTH = 300
+const KEYPAD_WIDTH: Record<Settings['keypadSize'], number> = { small: 330, normal: 380, large: 450 }
+/** Ancho mínimo de la ventana compacta: el teclado y, si está abierto, el historial. */
+const compactMinWidth = () => KEYPAD_WIDTH[settings.keypadSize] + (historyOpen ? HISTORY_WIDTH : 0)
+
+async function setCompact(on: boolean): Promise<void> {
+  if (on === compact) return
+  compact = on
+  historyOpen = false
+  document.body.classList.remove('hist-open')
+  document.body.classList.toggle('compact', on)
+  if (on) show('calc')
+  renderHeader()
+  const r = await window.calc.setWindowMode(on, compactMinWidth())
+  onTop = r.onTop
+  renderHeader()
+  calcView.focus()
+}
+
+function toggleHistory(): void {
+  if (!compact) return
+  historyOpen = !historyOpen
+  document.body.classList.toggle('hist-open', historyOpen)
+  void window.calc.setWindowMode(
+    true,
+    compactMinWidth(),
+    historyOpen ? HISTORY_WIDTH : -HISTORY_WIDTH,
+  )
+  renderHeader()
+  calcView.focus()
+}
+
+async function toggleOnTop(): Promise<void> {
+  const r = await window.calc.setOnTop(!onTop)
+  onTop = r.onTop
+  renderHeader()
+  if (onTop && !compact) toast('«Mantener encima» se aplica en el modo calculadora (⇧⌘K)')
+}
+
+/** Ajusta el ancho mínimo de la ventana compacta al cambiar el tamaño del teclado. */
+function fitCompactWindow(): void {
+  if (compact) void window.calc.setWindowMode(true, compactMinWidth())
+}
+
+void window.calc.getWindowMode().then((r) => {
+  onTop = r.onTop
+  if (r.compact !== compact) {
+    compact = r.compact
+    document.body.classList.toggle('compact', compact)
+  }
+  if (compact) {
+    show('calc')
+    fitCompactWindow()
+  }
+  renderHeader()
+})
 
 // Búsqueda automática de actualizaciones: como máximo una vez al día (solo avisa si hay novedad).
 if (settings.autoUpdates && Date.now() - settings.lastUpdateCheck > 24 * 3600 * 1000) {
@@ -383,7 +480,12 @@ window.calc.onMenu((action) => {
       document.body.dataset['keypad'] = settings.keypadSize
       document.body.classList.remove('no-keypad')
       saveSettings()
-      return renderHeader()
+      renderHeader()
+      return fitCompactWindow()
+    case 'compact:toggle':
+      return void setCompact(!compact)
+    case 'ontop:toggle':
+      return void toggleOnTop()
     case 'help:manual':
       return openManual()
     case 'settings':
@@ -408,4 +510,6 @@ window.calc.onOpenFile(({ path, json }) => {
   toolsView,
   notebookView,
   show,
+  setCompact,
+  toggleHistory,
 }

@@ -40,6 +40,16 @@ export const ICONS = {
   auto: svg(
     '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/>',
   ),
+  /** Modo calculadora (ventana compacta). */
+  compact: svg(
+    '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><rect x="9" y="5" width="6" height="5" rx="1"/><path d="M9.5 13.5h.01M12 13.5h.01M14.5 13.5h.01M9.5 16.5h.01M12 16.5h.01M14.5 16.5h.01"/>',
+  ),
+  /** Volver a la vista completa. */
+  expand: svg('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>'),
+  history: svg(
+    '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6l-2.5 2.5"/><path d="M3.5 4v4.5H8M12 7.5V12l3 2"/>',
+  ),
+  pin: svg('<path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11V12.5L10 9z"/><path d="M12 14v6.5"/>'),
 } as const
 
 export type IconName = keyof typeof ICONS

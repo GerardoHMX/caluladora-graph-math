@@ -29,6 +29,8 @@ export type MenuAction =
   | 'keypad:large'
   | 'help:manual'
   | 'settings'
+  | 'compact:toggle'
+  | 'ontop:toggle'
   | `view:${string}`
 
 const VIEWS: Array<[string, string]> = [
@@ -120,6 +122,13 @@ export function buildMenu(getWin: () => BrowserWindow | null, isDev: boolean): M
         })),
         { type: 'separator' },
         {
+          id: 'compact',
+          label: 'Modo calculadora',
+          type: 'checkbox',
+          accelerator: 'Shift+CmdOrCtrl+K',
+          click: send('compact:toggle'),
+        },
+        {
           label: 'Contraer o expandir barra lateral',
           accelerator: 'Ctrl+Cmd+S',
           click: send('sidebar:toggle'),
@@ -167,6 +176,13 @@ export function buildMenu(getWin: () => BrowserWindow | null, isDev: boolean): M
       submenu: [
         { role: 'minimize', label: 'Minimizar' },
         { role: 'zoom', label: 'Zoom' },
+        {
+          id: 'ontop',
+          label: 'Mantener encima (modo calculadora)',
+          type: 'checkbox',
+          accelerator: 'Alt+CmdOrCtrl+T',
+          click: send('ontop:toggle'),
+        },
         { type: 'separator' },
         { role: 'front', label: 'Traer todo al frente' },
       ],

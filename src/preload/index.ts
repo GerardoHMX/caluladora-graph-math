@@ -38,6 +38,17 @@ const api = {
     ipcRenderer.invoke('app:getLoginItem'),
   setLoginItem: (on: boolean): Promise<boolean> => ipcRenderer.invoke('app:setLoginItem', on),
   uninstall: (): Promise<string> => ipcRenderer.invoke('app:uninstall'),
+  /** Modo de la ventana: completo o «modo calculadora» (compacta), y «Mantener encima». */
+  getWindowMode: (): Promise<{ compact: boolean; onTop: boolean }> =>
+    ipcRenderer.invoke('win:getMode'),
+  setWindowMode: (
+    compact: boolean,
+    minWidth: number,
+    widthDelta?: number,
+  ): Promise<{ compact: boolean; onTop: boolean }> =>
+    ipcRenderer.invoke('win:setMode', compact, minWidth, widthDelta),
+  setOnTop: (on: boolean): Promise<{ compact: boolean; onTop: boolean }> =>
+    ipcRenderer.invoke('win:setOnTop', on),
   setTheme: (source: 'system' | 'light' | 'dark'): Promise<void> =>
     ipcRenderer.invoke('theme:set', source),
   pickImage: (): Promise<string | null> => ipcRenderer.invoke('file:pickImage'),

@@ -8,7 +8,6 @@ import {
   Menu,
   nativeImage,
   nativeTheme,
-  screen,
   shell,
 } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -21,6 +20,7 @@ import { parseNotebook } from '../notebook/model'
 import { buildMenu } from './menu'
 import { reportUpdates } from './update-dialogs'
 import { uninstall } from './uninstall'
+import { initialBounds, modeInfo, setMode, setOnTop, trackWindow } from './window-mode'
 
 app.setName('Calculadora Gráfica')
 app.setAboutPanelOptions({
@@ -170,6 +170,11 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('app:uninstall', (e) => uninstall(winOf(e)))
+  ipcMain.handle('win:getMode', () => modeInfo())
+  ipcMain.handle('win:setMode', (e, compact: boolean, minWidth: number, widthDelta?: number) =>
+    setMode(winOf(e), compact, minWidth, widthDelta),
+  )
+  ipcMain.handle('win:setOnTop', (e, on: boolean) => setOnTop(winOf(e), on))
 
   ipcMain.handle('theme:set', (_e, source: 'system' | 'light' | 'dark') => {
     nativeTheme.themeSource = source
@@ -219,13 +224,9 @@ function registerIpc(): void {
 }
 
 function createWindow(): void {
-  // Tamaño inicial: amplio si la pantalla lo permite (barra lateral + panel + teclado).
-  const area = screen.getPrimaryDisplay().workAreaSize
+  // Tamaño y posición con que se cerró (en el modo completo o en el modo calculadora).
   const win = new BrowserWindow({
-    width: Math.min(1520, area.width),
-    height: Math.min(920, area.height),
-    minWidth: 1000,
-    minHeight: 640,
+    ...initialBounds(),
     show: false,
     title: 'Calculadora Gráfica',
     titleBarStyle: 'hiddenInset',
@@ -243,6 +244,7 @@ function createWindow(): void {
   })
 
   mainWindow = win
+  trackWindow(win)
   win.once('ready-to-show', () => win.show())
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null
@@ -364,10 +366,12 @@ function createWindow(): void {
   }
 
   const devUrl = process.env['ELECTRON_RENDERER_URL']
+  // La página sabe desde el principio si la ventana se abre en modo calculadora (sin parpadeo).
+  const mode = modeInfo().compact ? 'compact' : 'normal'
   if (!app.isPackaged && devUrl) {
-    void win.loadURL(devUrl)
+    void win.loadURL(`${devUrl}?mode=${mode}`)
   } else {
-    void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+    void win.loadFile(join(import.meta.dirname, '../renderer/index.html'), { query: { mode } })
   }
 }
 
