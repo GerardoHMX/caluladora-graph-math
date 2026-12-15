@@ -6,11 +6,13 @@ import {
   app,
   Menu,
   nativeTheme,
+  shell,
   type BrowserWindow,
   type MenuItemConstructorOptions,
 } from 'electron'
 import { reportUpdates } from './update-dialogs'
 import { uninstall } from './uninstall'
+import { RELEASES_PAGE, WEBSITE } from './updates'
 
 export type MenuAction =
   | 'new'
@@ -192,6 +194,13 @@ export function buildMenu(getWin: () => BrowserWindow | null, isDev: boolean): M
       role: 'help',
       submenu: [
         { label: 'Manual de usuario', accelerator: 'CmdOrCtrl+?', click: send('help:manual') },
+        { type: 'separator' },
+        {
+          label: `Página web de ${app.name}`,
+          click: () => void shell.openExternal(WEBSITE),
+        },
+        { label: 'Novedades de cada versión', click: () => void shell.openExternal(RELEASES_PAGE) },
+        { label: 'Buscar actualizaciones…', click: () => void reportUpdates(getWin(), true) },
       ],
     },
   ]

@@ -30,7 +30,8 @@ const api = {
   onOpenFile: (cb: (file: { path: string; json: string }) => void): void => {
     ipcRenderer.on('open-file', (_e, file: { path: string; json: string }) => cb(file))
   },
-  appInfo: (): Promise<{ version: string; packaged: boolean }> => ipcRenderer.invoke('app:info'),
+  appInfo: (): Promise<{ version: string; packaged: boolean; website: string }> =>
+    ipcRenderer.invoke('app:info'),
   /** Busca actualizaciones; interactive = true muestra siempre el resultado. */
   checkUpdates: (interactive: boolean): Promise<{ status: string }> =>
     ipcRenderer.invoke('app:checkUpdates', interactive),

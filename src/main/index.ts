@@ -19,6 +19,7 @@ import { importCsv, importXlsx } from '../export/import-table'
 import { parseNotebook } from '../notebook/model'
 import { buildMenu } from './menu'
 import { reportUpdates } from './update-dialogs'
+import { WEBSITE } from './updates'
 import { uninstall } from './uninstall'
 import { initialBounds, modeInfo, setMode, setOnTop, trackWindow } from './window-mode'
 
@@ -149,7 +150,11 @@ function registerIpc(): void {
     return importCsv(name, await readFile(path, 'utf8'))
   })
 
-  ipcMain.handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged }))
+  ipcMain.handle('app:info', () => ({
+    version: app.getVersion(),
+    packaged: app.isPackaged,
+    website: WEBSITE,
+  }))
 
   ipcMain.handle('app:checkUpdates', async (e, interactive: boolean) => {
     // Las pruebas automáticas no consultan internet en segundo plano.

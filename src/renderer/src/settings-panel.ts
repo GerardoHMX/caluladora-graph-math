@@ -200,6 +200,15 @@ export async function openSettings(ctrl: SettingsController): Promise<void> {
         'Como máximo una vez al día; solo avisa si hay una versión nueva.',
       ),
       row('Buscar ahora', checkNow),
+      row(
+        'Página web',
+        h(
+          'button',
+          { class: 'btn', onclick: () => window.open(info.website, '_blank') },
+          'Abrir la página',
+        ),
+        'Descarga, instrucciones de instalación y novedades de cada versión.',
+      ),
 
       h('h3', {}, 'Desinstalar'),
       row(

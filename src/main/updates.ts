@@ -7,6 +7,8 @@
 export const RELEASES_API =
   'https://api.github.com/repos/GerardoHMX/caluladora-graph-math/releases/latest'
 export const RELEASES_PAGE = 'https://github.com/GerardoHMX/caluladora-graph-math/releases'
+/** Página de presentación: descarga, instrucciones de instalación y novedades. */
+export const WEBSITE = 'https://gerardohmx.github.io/caluladora-graph-math/'
 
 /** Compara versiones «1.2.3» (con o sin «v»). Devuelve 1, 0 o −1. */
 export function compareVersions(a: string, b: string): number {

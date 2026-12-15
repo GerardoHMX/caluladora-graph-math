@@ -1,7 +1,7 @@
 {
   "name": "calculadora-graph-math",
   "productName": "Calculadora Grafica",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Calculadora científica y graficadora para macOS",
   "license": "MIT",
   "private": true,
