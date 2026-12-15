@@ -8,6 +8,7 @@ import {
   Menu,
   nativeImage,
   nativeTheme,
+  screen,
   shell,
 } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -207,14 +208,21 @@ function registerIpc(): void {
 }
 
 function createWindow(): void {
+  // Tamaño inicial: amplio si la pantalla lo permite (barra lateral + panel + teclado).
+  const area = screen.getPrimaryDisplay().workAreaSize
   const win = new BrowserWindow({
-    width: 1360,
-    height: 860,
+    width: Math.min(1520, area.width),
+    height: Math.min(920, area.height),
     minWidth: 1000,
     minHeight: 640,
     show: false,
     title: 'Calculadora Gráfica',
     titleBarStyle: 'hiddenInset',
+    trafficLightPosition: { x: 18, y: 19 },
+    // Barra lateral translúcida al estilo de macOS.
+    vibrancy: 'sidebar',
+    visualEffectState: 'followWindow',
+    backgroundColor: '#00000000',
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,

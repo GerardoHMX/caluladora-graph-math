@@ -36,15 +36,15 @@ export const LIGHT_PALETTE: PlotPalette = {
 }
 
 export const DARK_PALETTE: PlotPalette = {
-  bg: '#161b22',
-  gridMinor: '#1c2129',
-  grid: '#2b313a',
+  bg: '#1f1f21',
+  gridMinor: '#262628',
+  grid: '#36363a',
   axis: '#8b949e',
   label: '#9da5ae',
   text: '#e6edf3',
-  halo: '#161b22',
-  border: '#30363d',
-  legendBg: '#161b22',
+  halo: '#1f1f21',
+  border: '#3a3a3e',
+  legendBg: '#1f1f21',
   dataColors: {
     '#0969da': '#4493f8',
     '#cf222e': '#ff6b6b',

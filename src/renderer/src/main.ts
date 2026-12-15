@@ -13,6 +13,7 @@ import { NotebookView } from './views/notebook-view'
 import { SheetView } from './views/sheet-view'
 import { openManual } from './help'
 import { openSettings } from './settings-panel'
+import { ICONS } from './icons'
 import { applyTheme, type ThemePref } from './theme'
 import { StatsView } from './views/stats-view'
 import { ToolsView } from './views/tools-view'
@@ -51,74 +52,123 @@ const keypad = new Keypad({
   sd: () => calcView.toggleLast(),
 })
 
-const tabs = (Object.keys(views) as ViewId[]).map((id) =>
+const VIEW_NAMES: Record<ViewId, string> = {
+  calc: 'Cálculo',
+  graph: 'Gráficas',
+  algebra: 'Álgebra',
+  stats: 'Estadística',
+  geometry: 'Geometría',
+  sheet: 'Hoja de cálculo',
+  tools: 'Herramientas',
+  notebook: 'Cuaderno',
+}
+const tabs = (Object.keys(views) as ViewId[]).map((id, i) =>
   h(
     'button',
-    { class: 'tab', role: 'tab', 'data-view': id, onclick: () => show(id) },
     {
-      calc: 'Cálculo',
-      graph: 'Gráficas',
-      algebra: 'Álgebra',
-      stats: 'Estadística',
-      geometry: 'Geometría',
-      sheet: 'Hoja',
-      tools: 'Herramientas',
-      notebook: 'Cuaderno',
-    }[id],
+      class: 'tab',
+      role: 'tab',
+      'data-view': id,
+      title: `${VIEW_NAMES[id]} (⌘${i + 1})`,
+      onclick: () => show(id),
+    },
+    h('span', { class: 'tab-icon', html: ICONS[id] }),
+    h('span', { class: 'tab-label' }, VIEW_NAMES[id]),
   ),
 )
 const nbCount = h('span', { class: 'badge' })
 tabs[7]!.append(nbCount)
 
-const angleBtn = h('button', {
-  class: 'mode',
-  title: 'Modo angular (grados / radianes)',
-  onclick: () => {
-    state.angle = state.angle === 'deg' ? 'rad' : 'deg'
-    renderHeader()
-  },
-})
+/** Control segmentado DEG | RAD. */
+const angleBtns = (['deg', 'rad'] as const).map((a) =>
+  h(
+    'button',
+    {
+      class: 'seg',
+      title: a === 'deg' ? 'Ángulos en grados' : 'Ángulos en radianes',
+      onclick: () => {
+        state.angle = a
+        renderHeader()
+      },
+    },
+    a.toUpperCase(),
+  ),
+)
+const angleBtn = h(
+  'div',
+  { class: 'segmented angle-seg', role: 'radiogroup', 'aria-label': 'Modo angular' },
+  ...angleBtns,
+)
 const THEME_LABELS: Record<ThemePref, string> = {
-  system: '◐ Auto',
-  light: '☀︎ Claro',
-  dark: '☾ Oscuro',
+  system: 'Tema: automático (como el sistema)',
+  light: 'Tema: claro',
+  dark: 'Tema: oscuro',
+}
+const THEME_ICONS: Record<ThemePref, string> = {
+  system: ICONS.auto,
+  light: ICONS.sun,
+  dark: ICONS.moon,
 }
 /** Tema elegido (se inicializa con las preferencias más abajo). */
 let currentTheme: ThemePref = 'system'
 const themeBtn = h('button', {
-  class: 'mode',
-  title: 'Tema: automático (como el sistema), claro u oscuro',
+  class: 'tool-icon',
   onclick: () => {
     const order: ThemePref[] = ['system', 'light', 'dark']
     setTheme(order[(order.indexOf(currentTheme) + 1) % order.length]!)
   },
 })
-const helpBtn = h(
-  'button',
-  { class: 'mode', title: 'Manual de usuario (⌘?)', onclick: () => openManual() },
-  '?',
-)
+const helpBtn = h('button', {
+  class: 'tool-icon',
+  title: 'Manual de usuario (⌘?)',
+  'aria-label': 'Manual de usuario',
+  html: ICONS.help,
+  onclick: () => openManual(),
+})
 const keypadBtn = h('button', {
-  class: 'mode',
-  title: 'Mostrar u ocultar el teclado',
+  class: 'tool-icon',
+  html: ICONS.keypad,
   onclick: () => {
     document.body.classList.toggle('no-keypad')
     saveSettings()
     renderHeader()
   },
 })
+const settingsBtn = h(
+  'button',
+  {
+    class: 'tab side-settings',
+    title: 'Ajustes (⌘,)',
+    onclick: () => void openSettings(settingsController),
+  },
+  h('span', { class: 'tab-icon', html: ICONS.settings }),
+  h('span', { class: 'tab-label' }, 'Ajustes'),
+)
+const viewTitle = h('h1', { class: 'view-title' })
 const docTitle = h('span', { class: 'doc-title' })
 
 function renderHeader(): void {
-  for (const t of tabs) t.classList.toggle('active', t.dataset['view'] === current)
-  angleBtn.textContent = state.angle === 'deg' ? 'DEG' : 'RAD'
-  themeBtn.textContent = THEME_LABELS[currentTheme]
-  keypadBtn.textContent = document.body.classList.contains('no-keypad')
-    ? 'Mostrar teclado'
-    : 'Ocultar teclado'
+  for (const t of tabs) {
+    const on = t.dataset['view'] === current
+    t.classList.toggle('active', on)
+    t.setAttribute('aria-selected', on ? 'true' : 'false')
+  }
+  angleBtns.forEach((b, i) => {
+    const on = (i === 0 ? 'deg' : 'rad') === state.angle
+    b.classList.toggle('active', on)
+    b.setAttribute('aria-checked', on ? 'true' : 'false')
+  })
+  themeBtn.innerHTML = THEME_ICONS[currentTheme]
+  themeBtn.title = `${THEME_LABELS[currentTheme]} — clic para cambiar`
+  themeBtn.setAttribute('aria-label', THEME_LABELS[currentTheme])
+  const hidden = document.body.classList.contains('no-keypad')
+  keypadBtn.title = hidden ? 'Mostrar el teclado' : 'Ocultar el teclado'
+  keypadBtn.setAttribute('aria-label', keypadBtn.title)
+  keypadBtn.classList.toggle('on', !hidden)
   const n = state.notebook.blocks.length
   nbCount.textContent = n ? String(n) : ''
-  docTitle.textContent = `${state.notebook.meta.title}${state.dirty ? ' •' : ''}`
+  viewTitle.textContent = VIEW_NAMES[current]
+  docTitle.textContent = `${state.notebook.meta.title}${state.dirty ? ' — editado' : ''}`
   document.title = `Calculadora Gráfica — ${state.notebook.meta.title}${state.dirty ? ' •' : ''}`
 }
 
@@ -134,21 +184,33 @@ function show(id: ViewId): void {
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.append(
   h(
-    'header',
-    { class: 'topbar' },
-    h('nav', { class: 'tabs', role: 'tablist' }, ...tabs),
-    docTitle,
+    'aside',
+    { class: 'sidebar' },
+    h('div', { class: 'side-drag' }),
+    h('nav', { class: 'tabs', role: 'tablist', 'aria-orientation': 'vertical' }, ...tabs),
     h('span', { class: 'spacer' }),
-    angleBtn,
-    keypadBtn,
-    themeBtn,
-    helpBtn,
+    settingsBtn,
   ),
   h(
     'div',
-    { class: 'workspace' },
-    h('main', { class: 'views' }, ...Object.values(views)),
-    keypad.el,
+    { class: 'shell' },
+    h(
+      'header',
+      { class: 'topbar' },
+      h('div', { class: 'titles' }, viewTitle, docTitle),
+      h('span', { class: 'spacer' }),
+      angleBtn,
+      h('span', { class: 'tool-sep' }),
+      keypadBtn,
+      themeBtn,
+      helpBtn,
+    ),
+    h(
+      'div',
+      { class: 'workspace' },
+      h('main', { class: 'views' }, ...Object.values(views)),
+      keypad.el,
+    ),
   ),
 )
 keypad.setActive(calcView.field)
