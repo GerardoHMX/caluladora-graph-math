@@ -39,6 +39,8 @@ const api = {
     ipcRenderer.invoke('app:getLoginItem'),
   setLoginItem: (on: boolean): Promise<boolean> => ipcRenderer.invoke('app:setLoginItem', on),
   uninstall: (): Promise<string> => ipcRenderer.invoke('app:uninstall'),
+  /** Sale de la app por completo (pregunta antes si hay cambios sin guardar). */
+  quit: (): Promise<void> => ipcRenderer.invoke('app:quit'),
   /** Modo de la ventana: completo o «modo calculadora» (compacta), y «Mantener encima». */
   getWindowMode: (): Promise<{ compact: boolean; onTop: boolean }> =>
     ipcRenderer.invoke('win:getMode'),

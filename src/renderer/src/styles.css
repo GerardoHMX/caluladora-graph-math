@@ -211,7 +211,8 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.side-settings .tab-icon {
+.side-settings .tab-icon,
+.side-quit .tab-icon {
   color: var(--muted);
 }
 .badge {

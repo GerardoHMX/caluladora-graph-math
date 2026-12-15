@@ -46,6 +46,8 @@ export const ICONS = {
   ),
   /** Volver a la vista completa. */
   expand: svg('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>'),
+  /** Salir de la app. */
+  power: svg('<path d="M12 3.5v8"/><path d="M7 6.3a7.5 7.5 0 1 0 10 0"/>'),
   history: svg(
     '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6l-2.5 2.5"/><path d="M3.5 4v4.5H8M12 7.5V12l3 2"/>',
   ),

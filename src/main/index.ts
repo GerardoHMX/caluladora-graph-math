@@ -32,6 +32,11 @@ app.setAboutPanelOptions({
 })
 
 let mainWindow: BrowserWindow | null = null
+/** Se pidió salir de la app (⌘Q, menú o botón Salir), no solo cerrar la ventana. */
+let quitting = false
+app.on('before-quit', () => {
+  quitting = true
+})
 /** Archivo .calcnb abierto desde Finder antes de que la ventana esté lista. */
 let pendingOpen: string | null = null
 
@@ -175,6 +180,7 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('app:uninstall', (e) => uninstall(winOf(e)))
+  ipcMain.handle('app:quit', () => app.quit())
   ipcMain.handle('win:getMode', () => modeInfo())
   ipcMain.handle('win:setMode', (e, compact: boolean, minWidth: number, widthDelta?: number) =>
     setMode(winOf(e), compact, minWidth, widthDelta),
@@ -282,10 +288,15 @@ function createWindow(): void {
             message: 'El cuaderno tiene cambios sin guardar.',
             detail: 'Si cierras ahora, se perderán.',
           })
-          if (choice === 0) return
+          if (choice === 0) {
+            quitting = false
+            return
+          }
         }
         confirmedClose = true
         win.close()
+        // ⌘Q o el botón Salir: el cierre de la ventana se detuvo para preguntar; ahora sí sale.
+        if (quitting) app.quit()
       })
   })
 
@@ -394,6 +405,5 @@ void app.whenReady().then(() => {
   })
 })
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+// Una sola ventana, como la Calculadora de macOS: al cerrarla, la app termina por completo.
+app.on('window-all-closed', () => app.quit())

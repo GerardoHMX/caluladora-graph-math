@@ -164,6 +164,24 @@ const settingsBtn = h(
   h('span', { class: 'tab-icon', html: ICONS.settings }),
   h('span', { class: 'tab-label' }, 'Ajustes'),
 )
+const quitBtn = h(
+  'button',
+  {
+    class: 'tab side-quit',
+    title: 'Salir de la app (⌘Q)',
+    onclick: () => void window.calc.quit(),
+  },
+  h('span', { class: 'tab-icon', html: ICONS.power }),
+  h('span', { class: 'tab-label' }, 'Salir'),
+)
+/** En el modo calculadora no hay barra lateral: el botón Salir va en la barra superior. */
+const quitTopBtn = h('button', {
+  class: 'tool-icon compact-only',
+  title: 'Salir de la app (⌘Q)',
+  'aria-label': 'Salir de la app',
+  html: ICONS.power,
+  onclick: () => void window.calc.quit(),
+})
 const sidebarBtn = h('button', {
   class: 'tool-icon side-toggle',
   html: ICONS.sidebar,
@@ -240,6 +258,7 @@ app.append(
     h('nav', { class: 'tabs', role: 'tablist', 'aria-orientation': 'vertical' }, ...tabs),
     h('span', { class: 'spacer' }),
     settingsBtn,
+    quitBtn,
   ),
   h(
     'div',
@@ -255,6 +274,7 @@ app.append(
       historyBtn,
       pinBtn,
       compactBtn,
+      quitTopBtn,
       keypadBtn,
       themeBtn,
       helpBtn,
