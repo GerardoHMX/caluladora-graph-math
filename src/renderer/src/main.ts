@@ -144,6 +144,17 @@ const settingsBtn = h(
   h('span', { class: 'tab-icon', html: ICONS.settings }),
   h('span', { class: 'tab-label' }, 'Ajustes'),
 )
+const sidebarBtn = h('button', {
+  class: 'tool-icon side-toggle',
+  html: ICONS.sidebar,
+  onclick: () => toggleSidebar(),
+})
+/** Contrae la barra lateral (solo iconos) o la expande; se recuerda. */
+function toggleSidebar(): void {
+  document.body.classList.toggle('side-collapsed')
+  saveSettings()
+  renderHeader()
+}
 const viewTitle = h('h1', { class: 'view-title' })
 const docTitle = h('span', { class: 'doc-title' })
 
@@ -165,6 +176,12 @@ function renderHeader(): void {
   keypadBtn.title = hidden ? 'Mostrar el teclado' : 'Ocultar el teclado'
   keypadBtn.setAttribute('aria-label', keypadBtn.title)
   keypadBtn.classList.toggle('on', !hidden)
+  const collapsed = document.body.classList.contains('side-collapsed')
+  sidebarBtn.title = collapsed
+    ? 'Expandir la barra lateral (⌃⌘S)'
+    : 'Contraer la barra lateral (⌃⌘S)'
+  sidebarBtn.setAttribute('aria-label', sidebarBtn.title)
+  sidebarBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
   const n = state.notebook.blocks.length
   nbCount.textContent = n ? String(n) : ''
   viewTitle.textContent = VIEW_NAMES[current]
@@ -197,6 +214,7 @@ app.append(
     h(
       'header',
       { class: 'topbar' },
+      sidebarBtn,
       h('div', { class: 'titles' }, viewTitle, docTitle),
       h('span', { class: 'spacer' }),
       angleBtn,
@@ -232,6 +250,8 @@ interface Settings {
   keypadSize: 'small' | 'normal' | 'large'
   theme: 'system' | 'light' | 'dark'
   autoUpdates: boolean
+  /** Barra lateral contraída (solo iconos). */
+  sidebarCollapsed: boolean
   /** Última búsqueda automática de actualizaciones (ms). */
   lastUpdateCheck: number
 }
@@ -243,6 +263,7 @@ function loadSettings(): Settings {
     keypadSize: 'normal',
     theme: 'system',
     autoUpdates: true,
+    sidebarCollapsed: false,
     lastUpdateCheck: 0,
   }
   try {
@@ -258,11 +279,13 @@ const settings = loadSettings()
 function saveSettings(): void {
   settings.angle = state.angle
   settings.keypad = !document.body.classList.contains('no-keypad')
+  settings.sidebarCollapsed = document.body.classList.contains('side-collapsed')
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
 }
 function applySettings(): void {
   state.angle = settings.angle
   document.body.classList.toggle('no-keypad', !settings.keypad)
+  document.body.classList.toggle('side-collapsed', settings.sidebarCollapsed)
   document.body.dataset['keypad'] = settings.keypadSize
   currentTheme = settings.theme
   void applyTheme(settings.theme)
@@ -347,6 +370,8 @@ window.calc.onMenu((action) => {
     case 'angle':
       state.angle = state.angle === 'deg' ? 'rad' : 'deg'
       return renderHeader()
+    case 'sidebar:toggle':
+      return toggleSidebar()
     case 'keypad:toggle':
       document.body.classList.toggle('no-keypad')
       saveSettings()

@@ -27,6 +27,9 @@ export const ICONS = {
   help: svg(
     '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 2.2-2.4 3.6M12 16.8h.01"/>',
   ),
+  sidebar: svg(
+    '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15M5.5 8.5h1.5M5.5 11.5h1.5"/>',
+  ),
   keypad: svg(
     '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14h8"/>',
   ),

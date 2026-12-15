@@ -23,6 +23,7 @@ export type MenuAction =
   | 'print'
   | 'angle'
   | 'keypad:toggle'
+  | 'sidebar:toggle'
   | 'keypad:small'
   | 'keypad:normal'
   | 'keypad:large'
@@ -118,6 +119,11 @@ export function buildMenu(getWin: () => BrowserWindow | null, isDev: boolean): M
           click: send(`view:${id}`),
         })),
         { type: 'separator' },
+        {
+          label: 'Contraer o expandir barra lateral',
+          accelerator: 'Ctrl+Cmd+S',
+          click: send('sidebar:toggle'),
+        },
         { label: 'Grados / radianes', accelerator: 'CmdOrCtrl+D', click: send('angle') },
         {
           label: 'Mostrar u ocultar teclado',
