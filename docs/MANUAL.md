@@ -82,7 +82,7 @@ Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, 
 
 ## Ajustes, actualizaciones y desinstalar
 
-- **Ajustes** (⌘, o menú Calculadora Gráfica → Ajustes…): tema claro, oscuro o automático; grados o radianes; mostrar el teclado y su tamaño; actualizaciones; desinstalar.
+- **Ajustes** (⌘, o menú Calculadora Gráfica → Ajustes…): abrir la app al iniciar sesión; tema claro, oscuro o automático; grados o radianes; mostrar el teclado y su tamaño; actualizaciones; desinstalar.
 - **Buscar actualizaciones**: la app consulta una vez al día si hay una versión nueva y solo avisa si la hay. También puedes buscar a mano (menú Calculadora Gráfica → Buscar actualizaciones…). Para actualizar, descarga el nuevo .dmg y arrastra la app a Aplicaciones; tus cuadernos no cambian.
 - **Desinstalar** (menú Calculadora Gráfica → Desinstalar…, o en Ajustes): mueve la app a la Papelera y, si marcas la casilla, también sus preferencias. Tus cuadernos y lo que exportaste no se borran.
 

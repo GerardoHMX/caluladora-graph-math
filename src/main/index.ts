@@ -158,6 +158,17 @@ function registerIpc(): void {
     return reportUpdates(winOf(e), interactive)
   })
 
+  // Abrir al iniciar sesión (solo en la app instalada).
+  ipcMain.handle('app:getLoginItem', () => ({
+    available: app.isPackaged,
+    openAtLogin: app.isPackaged && app.getLoginItemSettings().openAtLogin,
+  }))
+  ipcMain.handle('app:setLoginItem', (_e, on: boolean) => {
+    if (!app.isPackaged) return false
+    app.setLoginItemSettings({ openAtLogin: Boolean(on) })
+    return app.getLoginItemSettings().openAtLogin
+  })
+
   ipcMain.handle('app:uninstall', (e) => uninstall(winOf(e)))
 
   ipcMain.handle('theme:set', (_e, source: 'system' | 'light' | 'dark') => {

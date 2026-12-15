@@ -56,6 +56,7 @@ export async function openSettings(ctrl: SettingsController): Promise<void> {
   document.querySelector('.settings-backdrop')?.remove()
   const v = ctrl.get()
   const info = await window.calc.appInfo()
+  const login = await window.calc.getLoginItem()
   const close = () => {
     backdrop.remove()
     document.removeEventListener('keydown', onKey)
@@ -81,6 +82,16 @@ export async function openSettings(ctrl: SettingsController): Promise<void> {
     checked: v.keypad,
     'aria-label': 'Mostrar el teclado en pantalla',
     onchange: (e: Event) => ctrl.setKeypad((e.target as HTMLInputElement).checked),
+  })
+  const loginBox = h('input', {
+    type: 'checkbox',
+    checked: login.openAtLogin,
+    disabled: !login.available,
+    'aria-label': 'Abrir al iniciar sesión',
+    onchange: async (e: Event) => {
+      const box = e.target as HTMLInputElement
+      box.checked = await window.calc.setLoginItem(box.checked)
+    },
   })
   const autoUpd = h('input', {
     type: 'checkbox',
@@ -119,6 +130,15 @@ export async function openSettings(ctrl: SettingsController): Promise<void> {
       { class: 'modal settings', role: 'dialog', 'aria-label': 'Ajustes' },
       h('button', { class: 'icon-btn manual-close', title: 'Cerrar (Esc)', onclick: close }, '✕'),
       h('h2', {}, 'Ajustes'),
+
+      h('h3', {}, 'General'),
+      row(
+        'Abrir al iniciar sesión',
+        loginBox,
+        login.available
+          ? 'La calculadora se abre sola al encender la Mac o iniciar sesión.'
+          : 'Disponible en la app instalada (no en la versión de desarrollo).',
+      ),
 
       h('h3', {}, 'Apariencia'),
       row(

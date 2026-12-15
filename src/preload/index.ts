@@ -34,6 +34,9 @@ const api = {
   /** Busca actualizaciones; interactive = true muestra siempre el resultado. */
   checkUpdates: (interactive: boolean): Promise<{ status: string }> =>
     ipcRenderer.invoke('app:checkUpdates', interactive),
+  getLoginItem: (): Promise<{ available: boolean; openAtLogin: boolean }> =>
+    ipcRenderer.invoke('app:getLoginItem'),
+  setLoginItem: (on: boolean): Promise<boolean> => ipcRenderer.invoke('app:setLoginItem', on),
   uninstall: (): Promise<string> => ipcRenderer.invoke('app:uninstall'),
   setTheme: (source: 'system' | 'light' | 'dark'): Promise<void> =>
     ipcRenderer.invoke('theme:set', source),
