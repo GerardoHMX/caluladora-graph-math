@@ -12,6 +12,7 @@ import { GraphView } from './views/graph-view'
 import { NotebookView } from './views/notebook-view'
 import { SheetView } from './views/sheet-view'
 import { openManual } from './help'
+import { openSettings } from './settings-panel'
 import { applyTheme, type ThemePref } from './theme'
 import { StatsView } from './views/stats-view'
 import { ToolsView } from './views/tools-view'
@@ -168,10 +169,20 @@ interface Settings {
   keypad: boolean
   keypadSize: 'small' | 'normal' | 'large'
   theme: 'system' | 'light' | 'dark'
+  autoUpdates: boolean
+  /** Última búsqueda automática de actualizaciones (ms). */
+  lastUpdateCheck: number
 }
 const SETTINGS_KEY = 'calculadora-grafica:preferencias'
 function loadSettings(): Settings {
-  const base: Settings = { angle: 'deg', keypad: true, keypadSize: 'normal', theme: 'system' }
+  const base: Settings = {
+    angle: 'deg',
+    keypad: true,
+    keypadSize: 'normal',
+    theme: 'system',
+    autoUpdates: true,
+    lastUpdateCheck: 0,
+  }
   try {
     return {
       ...base,
@@ -205,6 +216,49 @@ function setTheme(pref: ThemePref): void {
 }
 applySettings()
 state.on('angle', saveSettings)
+
+const settingsController = {
+  get: () => ({
+    theme: currentTheme,
+    angle: state.angle,
+    keypad: !document.body.classList.contains('no-keypad'),
+    keypadSize: settings.keypadSize,
+    autoUpdates: settings.autoUpdates,
+  }),
+  setTheme,
+  setAngle: (a: 'deg' | 'rad') => {
+    state.angle = a
+    renderHeader()
+  },
+  setKeypad: (visible: boolean) => {
+    document.body.classList.toggle('no-keypad', !visible)
+    saveSettings()
+    renderHeader()
+  },
+  setKeypadSize: (size: Settings['keypadSize']) => {
+    settings.keypadSize = size
+    document.body.dataset['keypad'] = size
+    document.body.classList.remove('no-keypad')
+    saveSettings()
+    renderHeader()
+  },
+  setAutoUpdates: (on: boolean) => {
+    settings.autoUpdates = on
+    saveSettings()
+  },
+}
+
+// Búsqueda automática de actualizaciones: como máximo una vez al día (solo avisa si hay novedad).
+if (settings.autoUpdates && Date.now() - settings.lastUpdateCheck > 24 * 3600 * 1000) {
+  setTimeout(() => {
+    void window.calc.checkUpdates(false).then((r) => {
+      if (r.status !== 'skipped' && r.status !== 'error') {
+        settings.lastUpdateCheck = Date.now()
+        saveSettings()
+      }
+    })
+  }, 4000)
+}
 
 // ---------------------------------------------------------------- menú nativo
 
@@ -245,6 +299,8 @@ window.calc.onMenu((action) => {
       return renderHeader()
     case 'help:manual':
       return openManual()
+    case 'settings':
+      return void openSettings(settingsController)
   }
 })
 

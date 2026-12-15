@@ -18,6 +18,8 @@ import { buildXlsx } from '../export/xlsx-export'
 import { importCsv, importXlsx } from '../export/import-table'
 import { parseNotebook } from '../notebook/model'
 import { buildMenu } from './menu'
+import { reportUpdates } from './update-dialogs'
+import { uninstall } from './uninstall'
 
 app.setName('Calculadora Gráfica')
 app.setAboutPanelOptions({
@@ -145,6 +147,17 @@ function registerIpc(): void {
     if (/\.xlsx$/i.test(path)) return importXlsx(name, await readFile(path))
     return importCsv(name, await readFile(path, 'utf8'))
   })
+
+  ipcMain.handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged }))
+
+  ipcMain.handle('app:checkUpdates', async (e, interactive: boolean) => {
+    // Las pruebas automáticas no consultan internet en segundo plano.
+    if (!interactive && (!app.isPackaged || process.env['CALC_SMOKE_SCREENSHOT']))
+      return { status: 'skipped' }
+    return reportUpdates(winOf(e), interactive)
+  })
+
+  ipcMain.handle('app:uninstall', (e) => uninstall(winOf(e)))
 
   ipcMain.handle('theme:set', (_e, source: 'system' | 'light' | 'dark') => {
     nativeTheme.themeSource = source

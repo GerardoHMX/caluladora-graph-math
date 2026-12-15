@@ -1775,6 +1775,77 @@ body[data-keypad='large'] .k-op {
   font-size: 25px;
 }
 
+/* Ajustes */
+.modal.settings {
+  position: relative;
+  width: min(620px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 22px 28px 26px;
+  gap: 4px;
+}
+.modal.settings h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.modal.settings h3 {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 16px 0 4px;
+}
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--soft);
+}
+.set-label {
+  font-weight: 500;
+}
+.set-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.set-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.segmented {
+  display: inline-flex;
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+  flex: none;
+}
+.seg {
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.seg.active {
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  font-weight: 600;
+}
+.btn.danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+}
+.btn.danger:hover {
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel));
+}
+
 /* Manual */
 .modal.manual {
   position: relative;

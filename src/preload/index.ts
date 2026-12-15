@@ -30,6 +30,11 @@ const api = {
   onOpenFile: (cb: (file: { path: string; json: string }) => void): void => {
     ipcRenderer.on('open-file', (_e, file: { path: string; json: string }) => cb(file))
   },
+  appInfo: (): Promise<{ version: string; packaged: boolean }> => ipcRenderer.invoke('app:info'),
+  /** Busca actualizaciones; interactive = true muestra siempre el resultado. */
+  checkUpdates: (interactive: boolean): Promise<{ status: string }> =>
+    ipcRenderer.invoke('app:checkUpdates', interactive),
+  uninstall: (): Promise<string> => ipcRenderer.invoke('app:uninstall'),
   setTheme: (source: 'system' | 'light' | 'dark'): Promise<void> =>
     ipcRenderer.invoke('theme:set', source),
   pickImage: (): Promise<string | null> => ipcRenderer.invoke('file:pickImage'),

@@ -21,4 +21,14 @@ Alternativa (para usuarios avanzados): en la app Terminal, ejecuta
    xattr -dr com.apple.quarantine "/Applications/Calculadora Grafica.app"
 y después ábrela con doble clic.
 
-Ayuda dentro de la app: menú Ayuda → Manual de usuario (⌘?).
+ACTUALIZAR
+La app busca versiones nuevas al abrirse (una vez al día) y avisa si hay una.
+También: menú Calculadora Gráfica → Buscar actualizaciones…  Descarga el nuevo .dmg y
+arrastra la app a Aplicaciones para reemplazar la anterior. Tus cuadernos no cambian.
+
+DESINSTALAR
+Menú Calculadora Gráfica → Desinstalar Calculadora Gráfica…  (o Ajustes → Desinstalar).
+La app se mueve a la Papelera; opcionalmente también sus preferencias. Tus cuadernos
+(.calcnb) y los archivos que exportaste NO se borran.
+
+Ayuda dentro de la app: menú Ayuda → Manual de usuario (⌘?). Ajustes: ⌘,

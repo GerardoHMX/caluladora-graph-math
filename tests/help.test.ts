@@ -15,6 +15,7 @@ describe('Manual de usuario', () => {
     'Hoja',
     'Herramientas',
     'Cuaderno y entrega',
+    'Ajustes, actualizaciones y desinstalar',
     'Atajos de teclado',
     'Límites conocidos',
   ])('tiene la sección «%s»', (t) => expect(md).toContain(`\n## ${t}\n`))
@@ -31,6 +32,6 @@ describe('Manual de usuario', () => {
   it('el manual completo se convierte sin restos de Markdown', () => {
     const html = markdownToHtml(md)
     expect(html).not.toMatch(/\*\*|^#|\|---/m)
-    expect((html.match(/<h2>/g) ?? []).length).toBe(12)
+    expect((html.match(/<h2>/g) ?? []).length).toBe(13)
   })
 })

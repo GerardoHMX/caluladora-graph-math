@@ -9,6 +9,8 @@ import {
   type BrowserWindow,
   type MenuItemConstructorOptions,
 } from 'electron'
+import { reportUpdates } from './update-dialogs'
+import { uninstall } from './uninstall'
 
 export type MenuAction =
   | 'new'
@@ -25,6 +27,7 @@ export type MenuAction =
   | 'keypad:normal'
   | 'keypad:large'
   | 'help:manual'
+  | 'settings'
   | `view:${string}`
 
 const VIEWS: Array<[string, string]> = [
@@ -49,6 +52,9 @@ export function buildMenu(getWin: () => BrowserWindow | null, isDev: boolean): M
       label: app.name,
       submenu: [
         { role: 'about', label: `Acerca de ${app.name}` },
+        { label: 'Buscar actualizaciones…', click: () => void reportUpdates(getWin(), true) },
+        { type: 'separator' },
+        { label: 'Ajustes…', accelerator: 'CmdOrCtrl+,', click: send('settings') },
         { type: 'separator' },
         { role: 'services', label: 'Servicios' },
         { type: 'separator' },
@@ -56,6 +62,7 @@ export function buildMenu(getWin: () => BrowserWindow | null, isDev: boolean): M
         { role: 'hideOthers', label: 'Ocultar otros' },
         { role: 'unhide', label: 'Mostrar todo' },
         { type: 'separator' },
+        { label: `Desinstalar ${app.name}…`, click: () => void uninstall(getWin()) },
         { role: 'quit', label: `Salir de ${app.name}` },
       ],
     },
