@@ -728,6 +728,57 @@ kbd {
   color: var(--muted);
   font-size: 16px;
 }
+.install-shots {
+  display: grid;
+  grid-template-columns: minmax(0, 318px) minmax(0, 547px);
+  justify-content: center;
+  align-items: end;
+  gap: 28px;
+  margin-top: 28px;
+}
+.install-shots figure {
+  margin: 0;
+}
+.shot-frame {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 14px 34px rgb(0 0 0 / 0.16);
+}
+.install-shots figure:first-child .shot-frame {
+  max-width: 318px;
+  margin-inline: auto;
+}
+.shot-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.shot-frame .hit {
+  position: absolute;
+  border-radius: 9px;
+  box-shadow: 0 0 0 3px #ff9f0a;
+  animation: hit 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes hit {
+  50% {
+    box-shadow: 0 0 0 6px rgb(255 159 10 / 0.35);
+  }
+}
+.install-shots figcaption {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+@media (max-width: 860px) {
+  .install-shots {
+    grid-template-columns: minmax(0, 420px);
+  }
+}
 .download-card {
   display: flex;
   flex-wrap: wrap;
@@ -799,6 +850,9 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .shot-frame .hit {
+    animation: none;
+  }
   html {
     scroll-behavior: auto;
   }
