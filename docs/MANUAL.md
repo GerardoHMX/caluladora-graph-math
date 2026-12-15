@@ -88,16 +88,18 @@ Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, 
 
 ## Atajos de teclado
 
-| Atajo    | Acción                       |
-| -------- | ---------------------------- |
-| ⌘1 … ⌘8  | Cambiar de pestaña           |
-| ⌘N / ⌘O  | Nuevo cuaderno / Abrir       |
-| ⌘S / ⇧⌘S | Guardar / Guardar como       |
-| ⌘E / ⇧⌘E | Exportar a Word / a Excel    |
-| ⌘P       | Imprimir                     |
-| ⌘D       | Grados / radianes            |
-| ⌘K       | Mostrar u ocultar el teclado |
-| ⌘?       | Este manual                  |
+| Atajo    | Acción                               |
+| -------- | ------------------------------------ |
+| ⌘1 … ⌘8  | Cambiar de pestaña                   |
+| ⌘N / ⌘O  | Nuevo cuaderno / Abrir               |
+| ⌘S / ⇧⌘S | Guardar / Guardar como               |
+| ⌘E / ⇧⌘E | Exportar a Word / a Excel            |
+| ⌘P       | Imprimir                             |
+| ⌘D       | Grados / radianes                    |
+| ⌘K       | Mostrar u ocultar el teclado         |
+| ⌘?       | Este manual                          |
+| ⌘,       | Ajustes                              |
+| ⌃⌘S      | Contraer o expandir la barra lateral |
 
 ## Límites conocidos
 
