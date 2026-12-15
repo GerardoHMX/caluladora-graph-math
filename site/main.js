@@ -278,6 +278,39 @@
     }).observe(art)
   }
 
+  // ------------------------------------------------ compartir
+  const shareData = {
+    title: 'Calculadora Gráfica para Mac',
+    text: 'Científica y graficadora, en español y gratis. Entrega tus cálculos en Word, Excel o PDF.',
+    url: 'https://gerardohmx.github.io/caluladora-graph-math/',
+  }
+  const canShare = typeof navigator.share === 'function'
+  document.querySelectorAll('[data-share]').forEach((b) => {
+    if (b.classList.contains('s-native')) b.hidden = !canShare
+    b.addEventListener('click', () => {
+      // Menú de compartir del sistema (Safari, iPhone, Android); si no hay, ir a la sección.
+      if (canShare) navigator.share(shareData).catch(() => {})
+      else
+        document
+          .getElementById('compartir')
+          .scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' })
+    })
+  })
+  const copyBtn = document.getElementById('copy-link')
+  copyBtn?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareData.url)
+      copyBtn.textContent = 'Enlace copiado ✓'
+    } catch {
+      copyBtn.textContent = 'No se pudo copiar'
+    }
+    copyBtn.classList.add('done')
+    setTimeout(() => {
+      copyBtn.textContent = 'Copiar enlace'
+      copyBtn.classList.remove('done')
+    }, 2200)
+  })
+
   // ------------------------------------------------ aparición al hacer scroll
   const revealObserver = new IntersectionObserver(
     (entries) => {

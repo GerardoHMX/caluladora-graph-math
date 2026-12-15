@@ -13,7 +13,19 @@
       property="og:description"
       content="Científica y graficadora, en español y gratis. Entrega tus cálculos en Word, Excel o PDF."
     />
-    <meta property="og:image" content="img/graph-light.jpg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:url" content="https://gerardohmx.github.io/caluladora-graph-math/" />
+    <meta
+      property="og:image"
+      content="https://gerardohmx.github.io/caluladora-graph-math/img/graph-light.jpg"
+    />
+    <meta
+      property="og:image:alt"
+      content="La app Calculadora Gráfica mostrando dos funciones y su intersección"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://gerardohmx.github.io/caluladora-graph-math/" />
     <link rel="icon" href="img/favicon.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -28,6 +40,13 @@
         <a href="#reportes">Reportes</a>
         <a href="#instalar">Instalar</a>
       </nav>
+      <button class="nav-share" type="button" data-share aria-label="Compartir esta página">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path
+            d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16"
+          />
+        </svg>
+      </button>
       <a
         class="btn small dl-link"
         href="https://github.com/GerardoHMX/caluladora-graph-math/releases/latest"
@@ -412,6 +431,76 @@
               </p>
             </div>
           </div>
+        </div>
+      </section>
+      <!-- Compartir -->
+      <section class="band share" id="compartir">
+        <div class="wrap share-grid">
+          <div>
+            <h2>Compártela</h2>
+            <p class="sub">
+              ¿Conoces a alguien que estudie o trabaje con números? La app es gratis: pásale el
+              enlace o muéstrale el código QR en clase.
+            </p>
+            <div class="share-row">
+              <button class="share-btn s-native" type="button" data-share hidden>Compartir…</button>
+              <a
+                class="share-btn s-whatsapp"
+                href="https://wa.me/?text=Calculadora%20Gr%C3%A1fica%20para%20Mac%3A%20cient%C3%ADfica%20y%20graficadora%2C%20en%20espa%C3%B1ol%20y%20gratis.%20Entrega%20tus%20c%C3%A1lculos%20en%20Word%2C%20Excel%20o%20PDF.%20https%3A//gerardohmx.github.io/caluladora-graph-math/"
+                target="_blank"
+                rel="noopener"
+                >WhatsApp</a
+              >
+              <a
+                class="share-btn s-telegram"
+                href="https://t.me/share/url?url=https%3A%2F%2Fgerardohmx.github.io%2Fcaluladora-graph-math%2F&amp;text=Calculadora%20Gr%C3%A1fica%20para%20Mac%3A%20cient%C3%ADfica%20y%20graficadora%2C%20en%20espa%C3%B1ol%20y%20gratis.%20Entrega%20tus%20c%C3%A1lculos%20en%20Word%2C%20Excel%20o%20PDF."
+                target="_blank"
+                rel="noopener"
+                >Telegram</a
+              >
+              <a
+                class="share-btn s-facebook"
+                href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fgerardohmx.github.io%2Fcaluladora-graph-math%2F"
+                target="_blank"
+                rel="noopener"
+                >Facebook</a
+              >
+              <a
+                class="share-btn s-x"
+                href="https://x.com/intent/post?text=Calculadora%20Gr%C3%A1fica%20para%20Mac%3A%20cient%C3%ADfica%20y%20graficadora%2C%20en%20espa%C3%B1ol%20y%20gratis.%20Entrega%20tus%20c%C3%A1lculos%20en%20Word%2C%20Excel%20o%20PDF.&amp;url=https%3A%2F%2Fgerardohmx.github.io%2Fcaluladora-graph-math%2F"
+                target="_blank"
+                rel="noopener"
+                >X</a
+              >
+              <a
+                class="share-btn s-linkedin"
+                href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgerardohmx.github.io%2Fcaluladora-graph-math%2F"
+                target="_blank"
+                rel="noopener"
+                >LinkedIn</a
+              >
+              <a
+                class="share-btn s-mail"
+                href="mailto:?subject=Calculadora%20Gr%C3%A1fica%20para%20Mac&amp;body=Calculadora%20Gr%C3%A1fica%20para%20Mac%3A%20cient%C3%ADfica%20y%20graficadora%2C%20en%20espa%C3%B1ol%20y%20gratis.%20Entrega%20tus%20c%C3%A1lculos%20en%20Word%2C%20Excel%20o%20PDF.%0A%0Ahttps%3A//gerardohmx.github.io/caluladora-graph-math/"
+                target="_blank"
+                rel="noopener"
+                >Correo</a
+              >
+              <button class="share-btn s-copy" type="button" id="copy-link">Copiar enlace</button>
+            </div>
+            <p class="share-url">
+              <code>https://gerardohmx.github.io/caluladora-graph-math/</code>
+            </p>
+          </div>
+          <figure class="qr reveal">
+            <img
+              src="img/qr.svg"
+              width="220"
+              height="220"
+              alt="Código QR con el enlace a esta página"
+            />
+            <figcaption>Escanéalo con la cámara del teléfono</figcaption>
+          </figure>
         </div>
       </section>
     </main>
