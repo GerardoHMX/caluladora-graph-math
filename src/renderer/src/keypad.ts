@@ -364,6 +364,15 @@ export class Keypad {
       if (t.tagName === 'MATH-FIELD') this.active = t as MathfieldElement
     })
     this.render()
+    // El ancho cambia con el tamaño elegido (pequeño, normal, grande) o al mostrar el teclado.
+    let lastWidth = 0
+    new ResizeObserver(([entry]) => {
+      const w = Math.round(entry?.contentRect.width ?? 0)
+      if (w && w !== lastWidth) {
+        lastWidth = w
+        this.fitLabels()
+      }
+    }).observe(this.el)
   }
 
   setActive(mf: MathfieldElement): void {
@@ -417,7 +426,7 @@ export class Keypad {
   private label(s: string): HTMLElement {
     return s.startsWith('$')
       ? h('span', { class: 'kl tex', html: tex(s.slice(1)) })
-      : h('span', { class: s.length > 5 ? 'kl long' : 'kl' }, s)
+      : h('span', { class: s.length > 7 ? 'kl xlong' : s.length > 5 ? 'kl long' : 'kl' }, s)
   }
 
   private renderKeys(): void {
@@ -446,6 +455,24 @@ export class Keypad {
     )
     this.el.classList.toggle('shift-on', this.shift)
     this.el.classList.toggle('alpha-on', this.alpha)
+    this.fitLabels()
+  }
+
+  /**
+   * Reduce la letra de las etiquetas que no caben en su tecla (p. ej. «binompdf» en el
+   * teclado pequeño), para que nunca se corten. Se repite al cambiar el ancho del teclado.
+   */
+  private fitLabels(): void {
+    requestAnimationFrame(() => {
+      for (const l of this.grid.querySelectorAll<HTMLElement>('.kl')) {
+        l.style.fontSize = ''
+        let size = parseFloat(getComputedStyle(l).fontSize)
+        while (l.scrollWidth > l.clientWidth + 0.5 && size > 8) {
+          size -= 0.5
+          l.style.fontSize = `${size}px`
+        }
+      }
+    })
   }
 
   private press(k: KeyDef): void {
