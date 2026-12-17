@@ -5,6 +5,7 @@
 
 export type GuideId =
   | 'calc'
+  | 'basic'
   | 'keypad'
   | 'graph'
   | 'algebra'
@@ -73,6 +74,40 @@ export const GUIDES: Record<GuideId, Guide> = {
       },
     ],
     web: `${WEB}#calculo`,
+  },
+  basic: {
+    title: 'Cómo usar la calculadora',
+    purpose: 'Una calculadora sencilla para sumar, restar, multiplicar, dividir y usar fracciones.',
+    steps: [
+      'Escribe la operación, por ejemplo 25 + 17, y pulsa =.',
+      'Para una fracción, pulsa la tecla de fracción, escribe el número de arriba, pulsa ▶ y escribe el de abajo.',
+      'Pulsa ▶ otra vez para salir de la fracción y seguir escribiendo.',
+      'Si te equivocas, DEL borra un número y AC borra todo para empezar de nuevo.',
+    ],
+    tip: 'La tecla ½⇔0.5 cambia el resultado entre fracción y número con punto.',
+    tour: [
+      {
+        target: '.calc-field-wrap',
+        title: 'Aquí escribes',
+        text: 'Escribe tu operación con las teclas. El resultado aparece arriba.',
+      },
+      {
+        target: '.keypad.basic .k-op',
+        title: 'Elige qué hacer',
+        text: 'Dividir, multiplicar, restar o sumar.',
+      },
+      {
+        target: '.keypad.basic .k-exe',
+        title: 'Pide el resultado',
+        text: 'Cuando termines de escribir, pulsa la tecla =.',
+      },
+      {
+        target: '.keypad.basic .k-del',
+        title: '¿Te equivocaste?',
+        text: 'DEL borra lo último. AC borra todo lo que escribiste.',
+      },
+    ],
+    web: `${WEB}#primaria`,
   },
   keypad: {
     title: 'Cómo usar el teclado',
@@ -294,10 +329,10 @@ export const GUIDES: Record<GuideId, Guide> = {
   tools: {
     title: 'Cómo usar las herramientas',
     purpose:
-      'Tres ayudas para tus cálculos: matemáticas financieras, constantes de física y química, y conversión de unidades.',
+      'Tres ayudas para tus cálculos: constantes de física y química, matemáticas financieras y conversión de unidades.',
     steps: [
-      'Finanzas: elige el tema, escribe tus datos y pulsa «Calcular».',
       'Constantes: insértalas en la calculadora como valor (299792458) o como símbolo (c).',
+      'Finanzas: elige el tema, escribe tus datos y pulsa «Calcular».',
       'Unidades: elige la magnitud, escribe la cantidad y las unidades. El resultado sale al momento.',
       'Con «+ Cuaderno» llevas los resultados de Finanzas y Unidades a tu reporte.',
     ],
@@ -305,21 +340,21 @@ export const GUIDES: Record<GuideId, Guide> = {
     tour: [
       {
         target: '.tools-view .alg-nav .alg-tab',
-        view: 'fin',
+        view: 'const',
         title: 'Elige la herramienta',
-        text: 'Finanzas, Constantes y Unidades están en estas pestañas.',
-      },
-      {
-        target: '.fin-nav',
-        view: 'fin',
-        title: 'Finanzas',
-        text: 'Interés, préstamos, ahorro, VPN y TIR. Elige un tema, cambia los datos y pulsa «Calcular».',
+        text: 'Constantes, Finanzas y Unidades están en estas pestañas.',
       },
       {
         target: '[data-tour="const-insert"]',
         view: 'const',
         title: 'Constantes',
         text: '«Valor» inserta el número y «Símbolo» inserta la letra. Las dos dan el mismo resultado.',
+      },
+      {
+        target: '.fin-nav',
+        view: 'fin',
+        title: 'Finanzas',
+        text: 'Interés, préstamos, ahorro, VPN y TIR. Elige un tema, cambia los datos y pulsa «Calcular».',
       },
       {
         target: '[data-tour="units"]',
@@ -539,7 +574,8 @@ export interface KeypadExample {
   keys: string[]
 }
 
-const FRACTION = '$\\frac{\\blacksquare }{\\square }'
+/** Etiqueta de la tecla de fracción. */
+export const FRACTION_KEY = '$\\frac{\\blacksquare }{\\square }'
 
 export const KEYPAD_EXAMPLES: KeypadExample[] = [
   {
@@ -550,21 +586,45 @@ export const KEYPAD_EXAMPLES: KeypadExample[] = [
   {
     title: 'S⇔D: pasar de fracción a decimal',
     hint: 'Calcula 3/4 y lo cambia a 0.75. Vuelve a pulsarla para regresar a la fracción.',
-    keys: [FRACTION, '3', '▶', '4', 'EXE', 'S⇔D'],
+    keys: [FRACTION_KEY, '3', '▶', '4', 'EXE', 'S⇔D'],
   },
   {
     title: 'ALPHA: guardar 5 en la letra A',
     hint: 'Después puedes usar A en otras operaciones.',
-    keys: ['5', '→', 'ALPHA', FRACTION, 'EXE'],
+    keys: ['5', '→', 'ALPHA', FRACTION_KEY, 'EXE'],
   },
   {
     title: '▶: salir de una fracción',
     hint: 'Escribe 1/2 + 3: ▶ baja al denominador y luego sale de la fracción.',
-    keys: [FRACTION, '1', '▶', '2', '▶', '+', '3', 'EXE'],
+    keys: [FRACTION_KEY, '1', '▶', '2', '▶', '+', '3', 'EXE'],
   },
   {
     title: 'DEL y AC: corregir y borrar',
     hint: 'DEL quita solo el último número; AC borra la operación.',
     keys: ['1', '2', '3', 'DEL', 'DEL', 'AC'],
+  },
+]
+
+/** Demostraciones del teclado de primaria. */
+export const BASIC_EXAMPLES: KeypadExample[] = [
+  {
+    title: 'Una suma: 25 + 17',
+    hint: 'Escribe el primer número, +, el segundo y =.',
+    keys: ['2', '5', '+', '1', '7', '='],
+  },
+  {
+    title: 'Sumar fracciones: 1/2 + 1/4',
+    hint: 'Fíjate en la tecla ▶: baja al número de abajo y luego sale de la fracción.',
+    keys: [FRACTION_KEY, '1', '▶', '2', '▶', '+', FRACTION_KEY, '1', '▶', '4', '='],
+  },
+  {
+    title: 'Dividir: 7 ÷ 2',
+    hint: 'Da 3.5. Con ½⇔0.5 lo ves como fracción.',
+    keys: ['7', '÷', '2', '=', '½⇔0.5'],
+  },
+  {
+    title: 'Porcentaje: el 20 % de 50',
+    hint: '«De» se escribe con ×: 20 % × 50.',
+    keys: ['2', '0', '%', '×', '5', '0', '='],
   },
 ]

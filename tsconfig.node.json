@@ -13,7 +13,8 @@
     "tests/**/*",
     "src/export/**/*",
     "src/notebook/**/*",
-    "src/renderer/src/markdown.ts"
+    "src/renderer/src/markdown.ts",
+    "src/renderer/src/error-text.ts"
   ],
   "exclude": ["tests/guides.test.ts"]
 }

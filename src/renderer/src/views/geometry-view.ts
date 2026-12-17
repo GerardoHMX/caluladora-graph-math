@@ -14,6 +14,7 @@ import {
 } from '@engine/index'
 import { newId, type GraphBlock, type ResultLine } from '../../../notebook/model'
 import { confirmLoss, h, svgToPng, toast } from '../dom'
+import { errorText } from '../error-text'
 import { casesButton, helpButton, openGuide } from '../guide-ui'
 import { EXAMPLES_3D, type Example3D, type Kind3D } from '../guides'
 import { setupMathfield } from '../keypad'
@@ -569,7 +570,7 @@ export class GeometryView {
             break
         }
       } catch (err) {
-        row.error.textContent = err instanceof Error ? err.message : 'Error'
+        row.error.textContent = errorText(err instanceof Error ? err.message : '')
       }
     }
     const solid = this.rows.filter((r) => r.result).map((r) => r.result!)
@@ -593,7 +594,7 @@ export class GeometryView {
           `Plano ${space3d.linearCombo([a, b, c], ['x', 'y', 'z'])} = ${d}`,
         )
       } catch (err) {
-        row.error.textContent = err instanceof Error ? err.message : 'Error'
+        row.error.textContent = errorText(err instanceof Error ? err.message : '')
       }
     }
     const objects = this.rows.filter((r) => r.result).map((r) => r.result!)

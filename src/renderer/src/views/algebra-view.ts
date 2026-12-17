@@ -38,6 +38,7 @@ import {
   type TableBlock,
 } from '../../../notebook/model'
 import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
+import { errorText } from '../error-text'
 import { casesButton, helpButton, openGuide, tourViews } from '../guide-ui'
 import { InteractivePlot, renderSvg, type Scene } from '../plot/plotter'
 import { fmt } from '../pretty'
@@ -290,7 +291,7 @@ export class AlgebraView {
 
   private fail(out: HTMLElement, err: unknown): void {
     const msg = err instanceof Error ? err.message : 'No se pudo resolver'
-    out.replaceChildren(h('p', { class: 'calc-error' }, msg))
+    out.replaceChildren(h('p', { class: 'calc-error' }, errorText(msg)))
   }
 
   private numberInput(value: string, label: string, cls = 'num'): HTMLInputElement {

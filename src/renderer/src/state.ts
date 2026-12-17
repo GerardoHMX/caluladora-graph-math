@@ -11,6 +11,10 @@ class AppState {
   dirty = false
   /** Inserta LaTeX en el editor de la calculadora y muestra esa vista (lo define main.ts). */
   insertIntoCalc: ((latex: string, replace?: boolean) => void) | null = null
+  /** Teclado de primaria elegido (solo afecta a Cálculo). */
+  basic = false
+  /** Abre la ayuda del teclado de primaria (lo define main.ts). */
+  basicHelp: (() => void) | null = null
   /** Abre Geometría → Espacio 3D (lo define main.ts). */
   openSpace3D: (() => void) | null = null
   private listeners = new Map<string, Set<Listener>>()

@@ -30,6 +30,8 @@ Puedes usar el teclado en pantalla o el de la Mac:
 
 En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en naranja) y **ALPHA** escribe las variables A–F, M, X, Y (en rojo). La tecla se enciende y arriba aparece un aviso mientras espera la siguiente; púlsala otra vez para cancelar. Las pestañas **f(x)**, **Matriz**, **ℂ** y **Estad.** tienen más funciones.
 
+**Teclado de primaria**: el botón **Primaria**, arriba del teclado en Cálculo (o **Ajustes → Teclado en pantalla → Tipo**), lo cambia por una calculadora simple con teclas grandes: números, las cuatro operaciones, fracciones, paréntesis y porcentaje. **Científica** regresa al teclado completo. Las demás secciones usan siempre el científico.
+
 **¿Primera calculadora científica?** Pulsa **¿Cómo se usa?**, arriba del teclado (también en el modo calculadora): explica SHIFT, ALPHA, ◀ ▶, DEL y AC, y hace demostraciones pulsando las teclas una a una.
 
 ## Cálculo

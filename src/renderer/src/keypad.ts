@@ -6,7 +6,7 @@ import type { MathfieldElement } from 'mathlive'
 import { CONSTANTS, constCommand } from '@engine/index'
 import { confirmLoss, h, tex } from './dom'
 import { openGuide, tourViews } from './guide-ui'
-import { KEYPAD_EXAMPLES } from './guides'
+import { BASIC_EXAMPLES, FRACTION_KEY, KEYPAD_EXAMPLES } from './guides'
 import { state } from './state'
 
 type Action =
@@ -352,6 +352,41 @@ const STATS_KEYS: KeyDef[] = [
   { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 4 },
 ]
 
+/** Teclado de primaria: solo lo de una calculadora simple, en cuatro columnas. */
+const BASIC_KEYS: KeyDef[] = [
+  { label: 'AC', action: sp('ac'), cls: 'k-del' },
+  { label: 'DEL', action: sp('del'), cls: 'k-del' },
+  { label: '◀', action: sp('left'), cls: 'k-nav' },
+  { label: '▶', action: sp('right'), cls: 'k-nav' },
+
+  { label: FRACTION_KEY, action: ins('\\frac{#@}{#?}') },
+  { label: '(', action: ins('\\left(#0\\right)') },
+  { label: ')', action: { command: 'moveAfterParent' } },
+  { label: '%', action: ins('\\%') },
+
+  { label: '7', action: ins('7'), cls: 'k-num' },
+  { label: '8', action: ins('8'), cls: 'k-num' },
+  { label: '9', action: ins('9'), cls: 'k-num' },
+  { label: '÷', action: ins('\\div '), cls: 'k-op' },
+
+  { label: '4', action: ins('4'), cls: 'k-num' },
+  { label: '5', action: ins('5'), cls: 'k-num' },
+  { label: '6', action: ins('6'), cls: 'k-num' },
+  { label: '×', action: ins('\\times '), cls: 'k-op' },
+
+  { label: '1', action: ins('1'), cls: 'k-num' },
+  { label: '2', action: ins('2'), cls: 'k-num' },
+  { label: '3', action: ins('3'), cls: 'k-num' },
+  { label: '−', action: ins('-'), cls: 'k-op' },
+
+  { label: '0', action: ins('0'), cls: 'k-num' },
+  { label: '.', action: ins('.'), cls: 'k-num' },
+  { label: '½⇔0.5', action: sp('sd'), cls: 'k-sd' },
+  { label: '+', action: ins('+'), cls: 'k-op' },
+
+  { label: '=', action: sp('exe'), cls: 'k-exe', span: 4 },
+]
+
 type TabId = 'calc' | 'func' | 'mat' | 'cplx' | 'stat'
 const TABS: Array<[TabId, string, KeyDef[]]> = [
   ['calc', 'Cálculo', CALC_KEYS],
@@ -363,7 +398,7 @@ const TABS: Array<[TabId, string, KeyDef[]]> = [
 
 /** Nombres legibles de las teclas cuya etiqueta es una fórmula (para las demostraciones). */
 const KEY_NAMES: Record<string, string> = {
-  '$\\frac{\\blacksquare }{\\square }': 'fracción',
+  [FRACTION_KEY]: 'fracción',
   '$\\text{sen}^{-1}': 'sen⁻¹',
 }
 
@@ -372,6 +407,8 @@ export class Keypad {
   private shift = false
   private alpha = false
   private tab: TabId = 'calc'
+  /** Teclado de primaria a la vista (elegido y en la sección Cálculo). */
+  private basic = false
   private active: MathfieldElement | null = null
   private grid!: HTMLElement
   private tabs!: HTMLElement
@@ -388,6 +425,10 @@ export class Keypad {
       sd: () => void
       /** Muestra la calculadora y devuelve su entrada (para las demostraciones). */
       calculator: () => MathfieldElement
+      /** Cambia entre el teclado científico y el de primaria. */
+      setBasic: (on: boolean) => void
+      /** Esta sección admite el teclado de primaria (solo Cálculo). */
+      hasBasic: () => boolean
     },
   ) {
     this.el = h('aside', { class: 'keypad', 'aria-label': 'Teclado de la calculadora' })
@@ -409,8 +450,26 @@ export class Keypad {
     }).observe(this.el)
   }
 
+  setBasic(on: boolean): void {
+    if (on === this.basic) return
+    this.basic = on
+    this.demoRun++
+    this.demoText.textContent = ''
+    this.shift = this.alpha = false
+    this.render()
+  }
+
+  private get keys(): KeyDef[] {
+    return this.basic ? BASIC_KEYS : TABS.find(([id]) => id === this.tab)![2]
+  }
+
   setActive(mf: MathfieldElement): void {
     this.active = mf
+  }
+
+  /** Vuelve a dibujar al cambiar de sección (el botón «Primaria» solo está en Cálculo). */
+  refresh(): void {
+    this.render()
   }
 
   private render(): void {
@@ -420,17 +479,32 @@ export class Keypad {
       ...TABS.map(([id, label]) => this.tabButton(id, label)),
     )
     this.grid = h('div', { class: 'keypad-grid' })
-    this.el.replaceChildren(
+    this.el.classList.toggle('basic', this.basic)
+    const parts = [
       h(
         'div',
         { class: 'keypad-status' },
+        this.handlers.hasBasic()
+          ? h(
+              'button',
+              {
+                class: 'chip kind-btn',
+                title: this.basic
+                  ? 'Volver al teclado con todas las funciones'
+                  : 'Teclado simple para estudiantes de primaria',
+                onclick: () => this.handlers.setBasic(!this.basic),
+              },
+              this.basic ? 'Científica' : 'Primaria',
+            )
+          : null,
         this.modeText,
         this.demoText,
         h('button', { class: 'chip', onclick: () => this.help() }, '¿Cómo se usa?'),
       ),
-      this.tabs,
+      this.basic ? null : this.tabs,
       this.grid,
-    )
+    ]
+    this.el.replaceChildren(...parts.filter((p) => p !== null))
     this.renderKeys()
   }
 
@@ -455,10 +529,10 @@ export class Keypad {
     this.render()
   }
 
-  private help(): void {
+  help(): void {
     openGuide(
-      'keypad',
-      KEYPAD_EXAMPLES.map((ex) => ({
+      this.basic ? 'basic' : 'keypad',
+      (this.basic ? BASIC_EXAMPLES : KEYPAD_EXAMPLES).map((ex) => ({
         title: ex.title,
         hint: ex.hint,
         run: () => {
@@ -490,7 +564,7 @@ export class Keypad {
     for (const label of labels) {
       await wait(350)
       if (run !== this.demoRun) break
-      const key = CALC_KEYS.find((k) => k.label === label)!
+      const key = this.keys.find((k) => k.label === label)!
       const btn = this.grid.querySelector(`[data-key="${CSS.escape(label)}"]`)
       btn?.classList.add('demo')
       // Nombre de lo que hace la tecla en este momento (con SHIFT o ALPHA cambia).
@@ -534,9 +608,8 @@ export class Keypad {
   }
 
   private renderKeys(): void {
-    const keys = TABS.find(([id]) => id === this.tab)![2]
     this.grid.replaceChildren(
-      ...keys.map((k) => {
+      ...this.keys.map((k) => {
         const btn = h(
           'button',
           {

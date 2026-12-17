@@ -11,6 +11,7 @@ import {
   type TableBlock,
 } from '../../../notebook/model'
 import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
+import { errorText } from '../error-text'
 import { casesButton, helpButton, openGuide, tourViews } from '../guide-ui'
 import type { StatsLoad } from '../cases'
 import { InteractivePlot, renderSvg, type Scene } from '../plot/plotter'
@@ -523,7 +524,7 @@ export class StatsView {
 
   private fail(err: unknown): void {
     this.out.replaceChildren(
-      h('p', { class: 'calc-error' }, err instanceof Error ? err.message : 'No se pudo calcular'),
+      h('p', { class: 'calc-error' }, errorText(err instanceof Error ? err.message : '')),
     )
   }
 

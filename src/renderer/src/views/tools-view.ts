@@ -13,6 +13,7 @@ import {
 import { newId, type MathLine, type SolutionBlock, type TableBlock } from '../../../notebook/model'
 import type { ToolsLoad } from '../cases'
 import { h, tex, toast } from '../dom'
+import { errorText } from '../error-text'
 import { casesButton, helpButton, openGuide, tourViews } from '../guide-ui'
 import { fmt, fmtExact } from '../pretty'
 import { state } from '../state'
@@ -46,7 +47,7 @@ export class ToolsView {
       units: this.unitsPanel(),
     }
     this.el = h('section', { class: 'view algebra-view tools-view' }, this.nav, this.body)
-    this.show('fin')
+    this.show('const')
     tourViews.tools = (view) => this.show(view as Section)
   }
 
@@ -67,20 +68,20 @@ export class ToolsView {
   private help(): void {
     openGuide('tools', [
       {
-        title: 'Interés de un ahorro',
-        hint: '$10,000 al 12% anual durante 2 años: compara interés simple y compuesto.',
-        run: () => {
-          this.show('fin')
-          this.interestExample()
-          return true
-        },
-      },
-      {
         title: 'Energía de un electrón: E = m·c²',
         hint: 'Con símbolos de constantes. Pulsa EXE para ver el resultado en joules.',
         run: () => {
           const cmd = (id: string) => `\\${constCommand(CONSTANTS.find((c) => c.id === id)!)}`
           state.insertIntoCalc?.(`${cmd('me')}\\cdot${cmd('c')}^{2}`, true)
+          return true
+        },
+      },
+      {
+        title: 'Interés de un ahorro',
+        hint: '$10,000 al 12% anual durante 2 años: compara interés simple y compuesto.',
+        run: () => {
+          this.show('fin')
+          this.interestExample()
           return true
         },
       },
@@ -98,8 +99,8 @@ export class ToolsView {
 
   show(s: Section): void {
     const labels: Record<Section, string> = {
-      fin: 'Finanzas',
       const: 'Constantes',
+      fin: 'Finanzas',
       units: 'Unidades',
     }
     this.nav.replaceChildren(
@@ -190,7 +191,7 @@ export class ToolsView {
 
   private fail(out: HTMLElement, err: unknown): void {
     out.replaceChildren(
-      h('p', { class: 'calc-error' }, err instanceof Error ? err.message : 'No se pudo calcular'),
+      h('p', { class: 'calc-error' }, errorText(err instanceof Error ? err.message : '')),
     )
   }
 
@@ -809,7 +810,7 @@ export class ToolsView {
         out.dataset['line'] = `${fmtExact(v)} ${uf.symbol} = ${fmt(r)} ${ut.symbol}`
       } catch (err) {
         result.replaceChildren(
-          h('span', { class: 'calc-error' }, err instanceof Error ? err.message : 'Error'),
+          h('span', { class: 'calc-error' }, errorText(err instanceof Error ? err.message : '')),
         )
         all.replaceChildren()
       }

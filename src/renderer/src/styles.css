@@ -578,6 +578,19 @@ math-field::part(virtual-keyboard-toggle) {
   padding-top: 4px;
   font-weight: 500;
 }
+/* Con mensaje: recuadro con símbolo, para que no dependa solo del color rojo. */
+.calc-error:not(:empty) {
+  margin: 6px 0 0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 35%, transparent);
+  font-size: 14px;
+}
+.calc-error:not(:empty)::before,
+.fn-error:not(:empty)::before {
+  content: '⚠︎ ';
+}
 
 /* ------------------------------------------------------------------ gráficas */
 .graph-view {
@@ -1834,7 +1847,31 @@ body.no-keypad .keypad {
 .keypad.alpha-on .mode-text {
   color: var(--alpha);
 }
-.keypad-status:has(.demo-text:not(:empty)) .mode-text {
+.keypad-status:has(.demo-text:not(:empty)) .mode-text,
+.keypad-status:has(.demo-text:not(:empty), .mode-text:not(:empty)) .kind-btn {
+  display: none;
+}
+/* Teclado de primaria: cuatro columnas y teclas grandes. */
+.keypad.basic .keypad-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(40px, calc(var(--key-h, 54px) + 12px));
+}
+.keypad.basic .key {
+  justify-content: center;
+}
+.keypad.basic .key-aux {
+  display: none;
+}
+.keypad.basic .k-num,
+.keypad.basic .k-op,
+.keypad.basic .k-exe {
+  font-size: 27px;
+}
+body:not(.basic-calc) .only-basic,
+body.basic-calc .only-scientific,
+/* Los ángulos no se usan en primaria. */
+body.basic-calc .angle-seg,
+body.basic-calc .angle-seg + .tool-sep {
   display: none;
 }
 .keypad-tabs {

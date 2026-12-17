@@ -65,6 +65,8 @@ const keypad = new Keypad({
     show('calc')
     return calcView.field
   },
+  setBasic: (on) => setBasic(on),
+  hasBasic: () => current === 'calc',
 })
 
 const VIEW_NAMES: Record<ViewId, string> = {
@@ -251,13 +253,35 @@ function renderHeader(): void {
 /** Las preferencias ya se cargaron (antes no se sabe qué recorridos se han visto). */
 let started = false
 
+/** El teclado de primaria solo se usa en Cálculo: las demás secciones necesitan x, etc. */
+function syncBasic(): void {
+  const on = state.basic && current === 'calc'
+  document.body.classList.toggle('basic-calc', on)
+  keypad.setBasic(on)
+  keypad.refresh()
+}
+
+function setBasic(on: boolean): void {
+  state.basic = on
+  settings.keypadKind = on ? 'basic' : 'scientific'
+  saveSettings()
+  syncBasic()
+  calcView.focus()
+}
+state.basicHelp = () => keypad.help()
+
 function show(id: ViewId): void {
   // El modo calculadora solo tiene Cálculo: otra vista vuelve a la ventana completa.
   if (compact && id !== 'calc') void setCompact(false)
   current = id
   for (const [k, el] of Object.entries(views)) el.classList.toggle('hidden', k !== id)
   document.body.dataset['view'] = id
-  if (id === 'calc') calcView.focus()
+  syncBasic()
+  if (id === 'calc') {
+    // El teclado escribe aquí aunque el foco aún no haya llegado (p. ej. al venir de otra sección).
+    keypad.setActive(calcView.field)
+    calcView.focus()
+  }
   if (id === 'sheet') sheetView.focus()
   renderHeader()
   offerGuide()
@@ -266,7 +290,14 @@ function show(id: ViewId): void {
 /** La primera vez que se entra a una sección se ofrece su recorrido (no en modo calculadora). */
 function offerGuide(): void {
   closeGuide()
-  const id: GuideId = current === 'geometry' ? (geometryView.is3D ? 'space3d' : 'plane') : current
+  const id: GuideId =
+    current === 'geometry'
+      ? geometryView.is3D
+        ? 'space3d'
+        : 'plane'
+      : current === 'calc' && state.basic
+        ? 'basic'
+        : current
   if (!started || compact || settings.guidesSeen.includes(id)) return
   offerTour(id, () => {
     settings.guidesSeen = [...settings.guidesSeen, id]
@@ -336,6 +367,8 @@ interface Settings {
   angle: 'deg' | 'rad'
   keypad: boolean
   keypadSize: 'small' | 'normal' | 'large'
+  /** Teclado de Cálculo: con todas las funciones o simple, para primaria. */
+  keypadKind: 'scientific' | 'basic'
   theme: 'system' | 'light' | 'dark'
   autoUpdates: boolean
   /** Barra lateral contraída (solo iconos). */
@@ -353,6 +386,7 @@ function loadSettings(): Settings {
     angle: 'deg',
     keypad: true,
     keypadSize: 'normal',
+    keypadKind: 'scientific',
     theme: 'system',
     autoUpdates: true,
     sidebarCollapsed: false,
@@ -382,6 +416,8 @@ function applySettings(): void {
   document.body.classList.toggle('side-collapsed', settings.sidebarCollapsed)
   document.body.dataset['keypad'] = settings.keypadSize
   setDecimals(settings.decimals)
+  state.basic = settings.keypadKind === 'basic'
+  syncBasic()
   currentTheme = settings.theme
   void applyTheme(settings.theme)
   renderHeader()
@@ -404,6 +440,7 @@ const settingsController = {
     angle: state.angle,
     keypad: !document.body.classList.contains('no-keypad'),
     keypadSize: settings.keypadSize,
+    keypadKind: settings.keypadKind,
     autoUpdates: settings.autoUpdates,
     decimals: settings.decimals,
   }),
@@ -423,6 +460,7 @@ const settingsController = {
     saveSettings()
     renderHeader()
   },
+  setKeypadKind: (kind: Settings['keypadKind']) => setBasic(kind === 'basic'),
   setKeypadSize: (size: Settings['keypadSize']) => {
     settings.keypadSize = size
     document.body.dataset['keypad'] = size

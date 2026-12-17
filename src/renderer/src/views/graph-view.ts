@@ -26,6 +26,7 @@ import {
   type TableBlock,
 } from '../../../notebook/model'
 import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
+import { errorText } from '../error-text'
 import { casesButton, helpButton, openGuide } from '../guide-ui'
 import { setupMathfield } from '../keypad'
 import {
@@ -553,7 +554,9 @@ export class GraphView {
     } catch (err) {
       row.f = null
       row.g = null
-      row.error.textContent = err instanceof CalcError ? err.message : 'Expresión no válida'
+      row.error.textContent = errorText(
+        err instanceof CalcError ? err.message : 'Expresión no válida',
+      )
     }
   }
 
@@ -1053,7 +1056,7 @@ export class GraphView {
       )
     } catch (err) {
       this.tableBody.replaceChildren(
-        h('p', { class: 'calc-error' }, err instanceof Error ? err.message : 'Error'),
+        h('p', { class: 'calc-error' }, errorText(err instanceof Error ? err.message : '')),
       )
     }
   }

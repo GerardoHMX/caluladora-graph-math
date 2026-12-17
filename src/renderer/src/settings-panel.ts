@@ -9,6 +9,7 @@ export interface SettingsValues {
   angle: 'deg' | 'rad'
   keypad: boolean
   keypadSize: 'small' | 'normal' | 'large'
+  keypadKind: 'scientific' | 'basic'
   autoUpdates: boolean
   decimals: number | null
 }
@@ -19,6 +20,7 @@ export interface SettingsController {
   setAngle(a: 'deg' | 'rad'): void
   setKeypad(visible: boolean): void
   setKeypadSize(s: SettingsValues['keypadSize']): void
+  setKeypadKind(k: SettingsValues['keypadKind']): void
   setAutoUpdates(on: boolean): void
   setDecimals(d: number | null): void
 }
@@ -195,6 +197,19 @@ export async function openSettings(ctrl: SettingsController): Promise<void> {
 
       h('h3', {}, 'Teclado en pantalla'),
       row('Mostrar el teclado', keypadVisible),
+      row(
+        'Tipo',
+        segmented<SettingsValues['keypadKind']>(
+          'Tipo de teclado',
+          [
+            ['scientific', 'Científico'],
+            ['basic', 'Primaria'],
+          ],
+          v.keypadKind,
+          (k) => ctrl.setKeypadKind(k),
+        ),
+        'Primaria es una calculadora simple, con teclas grandes. Solo cambia la sección Cálculo.',
+      ),
       row(
         'Tamaño',
         segmented<SettingsValues['keypadSize']>(

@@ -359,6 +359,15 @@ export const CASES: Cases = {
   ],
   tools: [
     {
+      who: 'Ingeniería espacial',
+      title: 'El retraso de una señal de satélite',
+      problem:
+        'Un satélite de televisión está a 35,786 km. La señal viaja a la velocidad de la luz, c. ¿Cuánto tarda en llegar?',
+      meaning:
+        'Pulsa EXE: tarda 0.12 segundos en bajar y casi 0.24 en subir y bajar. Por eso se nota un retraso en las llamadas por satélite.',
+      load: { kind: 'signal', meters: '35786000' },
+    },
+    {
       who: 'Contaduría y finanzas',
       title: 'El pago mensual de un auto',
       problem:
@@ -374,15 +383,6 @@ export const CASES: Cases = {
       meaning:
         'Está a 10,668 m, más alto que el Everest (unos 8,849 m). En aviación la altura suele darse en pies, y confundir las unidades es peligroso.',
       load: { kind: 'units', category: 'length', value: '35000', from: 'ft', to: 'm' },
-    },
-    {
-      who: 'Ingeniería espacial',
-      title: 'El retraso de una señal de satélite',
-      problem:
-        'Un satélite de televisión está a 35,786 km. La señal viaja a la velocidad de la luz, c. ¿Cuánto tarda en llegar?',
-      meaning:
-        'Pulsa EXE: tarda 0.12 segundos en bajar y casi 0.24 en subir y bajar. Por eso se nota un retraso en las llamadas por satélite.',
-      load: { kind: 'signal', meters: '35786000' },
     },
   ],
 }

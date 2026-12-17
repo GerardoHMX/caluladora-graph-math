@@ -5,6 +5,7 @@ import { MathfieldElement } from 'mathlive'
 import { CalcError, expandConstants, type CalcResult } from '@engine/index'
 import { newId, type CalcBlock } from '../../../notebook/model'
 import { confirmLoss, h, tex, toast } from '../dom'
+import { errorText } from '../error-text'
 import { helpButton, openGuide } from '../guide-ui'
 import { setupMathfield } from '../keypad'
 import { state } from '../state'
@@ -27,6 +28,8 @@ export class CalcView {
   private entries: Entry[] = []
   /** Operación anterior que se está recorriendo con ▲▼ (null = ninguna). */
   private recall: number | null = null
+  /** Operación que dio error; su mensaje se mantiene hasta que se cambie. */
+  private failed: string | null = null
 
   constructor() {
     this.field = new MathfieldElement()
@@ -36,7 +39,8 @@ export class CalcView {
     this.field.addEventListener('input', (e) => {
       if ((e as InputEvent).inputType === 'insertLineBreak') this.execute()
       else {
-        this.error.textContent = ''
+        // MathLive avisa con retraso: no se borra el error si la operación sigue siendo la misma.
+        if (this.field.value !== this.failed) this.clearError()
         this.recall = null
       }
     })
@@ -65,10 +69,11 @@ export class CalcView {
     const empty = h(
       'div',
       { class: 'history-empty' },
-      h('p', {}, 'Escribe una operación y pulsa EXE (o Enter).'),
+      h('p', {}, 'Escribe una operación y pulsa EXE, = o Enter.'),
+      h('p', { class: 'muted only-basic' }, 'Ejemplos: 25 + 17 · 7 ÷ 2 · 1/2 + 1/4 · 20 % × 50'),
       h(
         'p',
-        { class: 'muted' },
+        { class: 'muted only-scientific' },
         'Ejemplos: 1/3 + 1/6 · √2 · sen(30) · 5 → A · ∫ de 0 a 3 de x² dx',
       ),
     )
@@ -100,8 +105,12 @@ export class CalcView {
         'div',
         { class: 'calc-entry' },
         h('div', { class: 'calc-field-wrap' }, this.field, this.error),
-        h('button', { class: 'btn primary exe', onclick: () => this.execute() }, 'EXE'),
-        helpButton('calc', () => this.help()),
+        h(
+          'button',
+          { class: 'btn primary exe', onclick: () => this.execute() },
+          ...this.byKind('EXE', '='),
+        ),
+        helpButton('calc', () => (state.basic ? state.basicHelp?.() : this.help())),
       ),
     )
     state.on('angle', () => this.field.focus())
@@ -112,6 +121,19 @@ export class CalcView {
       })
     })
     this.updateCount()
+  }
+
+  /** Texto para el teclado científico y para el de primaria (se muestra uno por CSS). */
+  private byKind(scientific: string, basic: string): HTMLElement[] {
+    return [
+      h('span', { class: 'only-scientific' }, scientific),
+      h('span', { class: 'only-basic' }, basic),
+    ]
+  }
+
+  private clearError(): void {
+    this.failed = null
+    this.error.textContent = ''
   }
 
   focus(): void {
@@ -155,13 +177,20 @@ export class CalcView {
     if (!latex) return
     try {
       const result = state.calc.evaluate(latex)
-      this.entries.push({ result, showAlternate: false })
+      // En primaria, 7 ÷ 2 da 3.5; la fracción solo sale si se escribió con fracciones.
+      const asDecimal =
+        state.basic &&
+        result.alternate !== null &&
+        result.display.latex.includes('\\frac') &&
+        !latex.includes('\\frac')
+      this.entries.push({ result, showAlternate: asDecimal })
       this.renderEntry(this.entries[this.entries.length - 1]!)
       this.field.value = ''
-      this.error.textContent = ''
+      this.clearError()
       this.recall = null
     } catch (err) {
-      this.error.textContent = err instanceof CalcError ? err.message : 'Error inesperado'
+      this.failed = this.field.value
+      this.error.textContent = errorText(err instanceof CalcError ? err.message : '')
     }
   }
 
@@ -290,7 +319,7 @@ export class CalcView {
                   this.rerender(this.entries.indexOf(entry))
                 },
               },
-              'S⇔D',
+              ...this.byKind('S⇔D', '½⇔0.5'),
             )
           : null,
         h(
