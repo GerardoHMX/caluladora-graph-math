@@ -11,6 +11,8 @@ import { GeometryView } from './views/geometry-view'
 import { GraphView } from './views/graph-view'
 import { NotebookView } from './views/notebook-view'
 import { SheetView } from './views/sheet-view'
+import { closeGuide, offerTour } from './guide-ui'
+import type { GuideId } from './guides'
 import { openManual } from './help'
 import { openSettings } from './settings-panel'
 import { ICONS } from './icons'
@@ -247,7 +249,27 @@ function show(id: ViewId): void {
   if (id === 'calc') calcView.focus()
   if (id === 'sheet') sheetView.focus()
   renderHeader()
+  offerGuide()
 }
+
+/** La primera vez que se entra al Cuaderno o al Espacio 3D se ofrece su recorrido. */
+function offerGuide(): void {
+  closeGuide()
+  const id: GuideId | null =
+    current === 'notebook'
+      ? 'notebook'
+      : current === 'geometry' && geometryView.is3D
+        ? 'space3d'
+        : current === 'tools'
+          ? 'tools'
+          : null
+  if (!id || settings.guidesSeen.includes(id)) return
+  offerTour(id, () => {
+    settings.guidesSeen = [...settings.guidesSeen, id]
+    saveSettings()
+  })
+}
+geometryView.onSection = offerGuide
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.append(
@@ -289,10 +311,15 @@ app.append(
   ),
 )
 keypad.setActive(calcView.field)
-state.insertIntoCalc = (latex) => {
+state.insertIntoCalc = (latex, replace = false) => {
   show('calc')
+  if (replace) calcView.field.value = ''
   calcView.field.executeCommand(['insert', latex, { format: 'latex' }])
   calcView.focus()
+}
+state.openSpace3D = () => {
+  geometryView.show('3d')
+  show('geometry')
 }
 state.on('notebook', renderHeader)
 state.on('view', renderHeader)
@@ -311,6 +338,8 @@ interface Settings {
   sidebarCollapsed: boolean
   /** Última búsqueda automática de actualizaciones (ms). */
   lastUpdateCheck: number
+  /** Recorridos ya vistos o descartados. */
+  guidesSeen: GuideId[]
 }
 const SETTINGS_KEY = 'calculadora-grafica:preferencias'
 function loadSettings(): Settings {
@@ -322,6 +351,7 @@ function loadSettings(): Settings {
     autoUpdates: true,
     sidebarCollapsed: false,
     lastUpdateCheck: 0,
+    guidesSeen: [],
   }
   try {
     return {

@@ -14,5 +14,6 @@
     "src/export/**/*",
     "src/notebook/**/*",
     "src/renderer/src/markdown.ts"
-  ]
+  ],
+  "exclude": ["tests/guides.test.ts"]
 }

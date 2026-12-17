@@ -5,6 +5,7 @@
 import { addr, displayValue, isError, parseAddr, Sheet, type Computed } from '@engine/index'
 import { newId, serializeNotebook, emptyNotebook, type SheetBlock } from '../../../notebook/model'
 import { h, toast } from '../dom'
+import { ICONS } from '../icons'
 import { state } from '../state'
 
 const COLS = 26
@@ -135,7 +136,17 @@ export class SheetView {
       ),
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn', onclick: () => this.clearAll() }, 'Vaciar'),
-      h('button', { class: 'btn primary', onclick: () => void this.exportXlsx() }, 'Excel'),
+      h(
+        'button',
+        {
+          class: 'btn primary with-icon',
+          title: 'Descargar la hoja como archivo de Excel (.xlsx)',
+          'aria-label': 'Descargar en Excel',
+          onclick: () => void this.exportXlsx(),
+        },
+        h('span', { class: 'btn-icon', html: ICONS.download }),
+        'Excel',
+      ),
       h('button', { class: 'btn primary', onclick: () => this.toNotebook() }, '+ Cuaderno'),
     )
 

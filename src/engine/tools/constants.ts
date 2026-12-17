@@ -237,3 +237,43 @@ export const CONSTANTS: PhysConstant[] = [
     group: 'convencional',
   },
 ]
+
+// ---------------------------------------------------------------------------
+// Uso por símbolo. Cada constante tiene un comando LaTeX propio (\ctec, \ctemuzero…) y un
+// nombre interno (cte_c, cte_mu0…), así no se confunde con las variables (F, A…) ni con el
+// número e, aunque en pantalla se vea su símbolo habitual.
+// ---------------------------------------------------------------------------
+
+export const CONST_PREFIX = 'cte_'
+
+/** Comando LaTeX (sin barra) de una constante; los comandos solo admiten letras. */
+export function constCommand(c: PhysConstant): string {
+  return `cte${c.id.replace(/0/g, 'zero')}`
+}
+
+const BY_COMMAND = new Map(CONSTANTS.map((c) => [constCommand(c), c]))
+const BY_NAME = new Map(CONSTANTS.map((c) => [CONST_PREFIX + c.id, c]))
+
+/** Nombre interno de un comando (\ctec → cte_c), o undefined si no es una constante. */
+export function constNameOfCommand(cmd: string): string | undefined {
+  const c = BY_COMMAND.get(cmd)
+  return c && CONST_PREFIX + c.id
+}
+
+export function constByName(name: string): PhysConstant | undefined {
+  return BY_NAME.get(name)
+}
+
+/** Cambia los comandos propios por el símbolo en LaTeX estándar (para mostrar y exportar). */
+export function expandConstants(latex: string): string {
+  return latex.replace(
+    /(\\[A-Za-z]+)?\\(cte[A-Za-z]+)/g,
+    (all: string, before: string | undefined, cmd: string) => {
+      const c = BY_COMMAND.get(cmd)
+      if (!c) return all
+      // Los espacios evitan que un comando se una a la letra siguiente («\cdot» + «c», «\hbar» + «c»).
+      const head = before ? `${expandConstants(before)} ` : ''
+      return head + (/\\[A-Za-z]+$/.test(c.latex) ? `${c.latex} ` : c.latex)
+    },
+  )
+}

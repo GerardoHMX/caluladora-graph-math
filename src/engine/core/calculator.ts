@@ -2,6 +2,7 @@
  * Calculadora científica: evalúa LaTeX del editor con math.js, guarda variables y «Ans»,
  * aplica el modo angular y ofrece resultado exacto (fracción) ↔ decimal.
  */
+import { CONST_PREFIX, constByName, CONSTANTS } from '../tools/constants'
 import { all, create, type MathNode, type MathJsInstance } from 'mathjs'
 import { derivative, integrate, NumericError, type RealFn } from '../analysis/numeric'
 import { latexToMath, LatexError } from '../parser/latex'
@@ -359,6 +360,7 @@ export class Calculator {
   private buildScope(extra?: Record<string, unknown>): Map<string, unknown> {
     const scope = new Map<string, unknown>(this.vars)
     scope.set('ans', this.ans)
+    for (const c of CONSTANTS) scope.set(CONST_PREFIX + c.id, c.value)
     for (const [k, v] of Object.entries(this.angleScope())) scope.set(k, v)
     if (extra) for (const [k, v] of Object.entries(extra)) scope.set(k, v)
     return scope
@@ -382,7 +384,8 @@ export class Calculator {
     const assign = /^([A-Za-z_][A-Za-z0-9_]*) = /.exec(expr)
     if (assign) {
       assigned = assign[1]!
-      if (RESERVED.has(assigned)) throw new CalcError(`No se puede asignar a «${assigned}»`)
+      if (RESERVED.has(assigned) || constByName(assigned))
+        throw new CalcError(`No se puede asignar a «${assigned}»`)
     }
 
     const scope = this.buildScope()
@@ -403,7 +406,7 @@ export class Calculator {
 
     // Persistir variables asignadas (incluye asignaciones anidadas).
     for (const [k, v] of scope) {
-      if (k === 'ans' || k in this.angleScope()) continue
+      if (k === 'ans' || k in this.angleScope() || constByName(k)) continue
       if (this.vars.get(k) !== v) this.vars.set(k, v)
     }
 
@@ -644,7 +647,8 @@ export class Calculator {
         const name = (node as unknown as { name: string }).name
         const isFnName =
           parent?.type === 'FunctionNode' && (parent as unknown as { fn: unknown }).fn === node
-        if (isFnName || ['pi', 'e', 'i', 'Infinity', 'ans'].includes(name)) return
+        if (isFnName || ['pi', 'e', 'i', 'Infinity', 'ans'].includes(name) || constByName(name))
+          return
         out.add(name)
       })
     } catch {

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aprende a usar Calculadora Gráfica</title>
+    <meta
+      name="description"
+      content="Guías cortas con imágenes para hacer gráficas 3D y armar un reporte con el cuaderno de Calculadora Gráfica."
+    />
+    <link rel="canonical" href="https://gerardohmx.github.io/caluladora-graph-math/aprende.html" />
+    <link rel="icon" href="img/favicon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="index.html"
+        ><img src="img/icon.png" alt="" width="28" height="28" />Calculadora Gráfica</a
+      >
+      <nav class="links">
+        <a href="#graficas-3d">Gráficas 3D</a>
+        <a href="#cuaderno">Cuaderno</a><a href="#herramientas">Herramientas</a>
+      </nav>
+      <a class="btn small" href="index.html#instalar">Instalar</a>
+    </header>
+
+    <main class="learn">
+      <section class="band">
+        <div class="wrap">
+          <h1>Aprende a usarla</h1>
+          <p class="sub">
+            Tres guías para seguir con la app abierta. Dentro de la app, el botón <b>?</b> de cada
+            sección trae estos mismos ejemplos listos para probar (versión 0.4.0 o posterior).
+          </p>
+          <p class="learn-links">
+            <a class="btn" href="#graficas-3d">Gráficas 3D</a>
+            <a class="btn" href="#cuaderno">Cuaderno</a
+            ><a class="btn" href="#herramientas">Herramientas</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="band" id="graficas-3d">
+        <div class="wrap">
+          <h2>Gráficas 3D</h2>
+          <p class="sub">
+            Sirven para ver funciones de dos variables, z = f(x, y), y cuerpos como esferas, conos o
+            planos.
+          </p>
+          <div class="learn-step">
+            <div>
+              <h3>Tu primera superficie</h3>
+              <ol>
+                <li>
+                  En <b>Gráficas</b>, pulsa <b>3D</b>. También está en Geometría → Espacio 3D.
+                </li>
+                <li>
+                  En el recuadro <b>z =</b> borra la fórmula que aparece, escribe <b>x^2</b>, pulsa
+                  la flecha → para salir del exponente y escribe <b>+y^2</b>.
+                </li>
+                <li>Arrastra la gráfica para girarla y usa la rueda para acercarte.</li>
+                <li>Cambia el rango de x e y para ver una zona más grande.</li>
+              </ol>
+            </div>
+            <picture>
+              <source srcset="img/aprende-3d-dark.jpg" media="(prefers-color-scheme: dark)" />
+              <img
+                src="img/aprende-3d-light.jpg"
+                width="1520"
+                height="920"
+                loading="lazy"
+                alt="Paraboloide z = x² + y² en Espacio 3D, con la fórmula a la izquierda"
+              />
+            </picture>
+          </div>
+          <div class="learn-step">
+            <div>
+              <h3>Cortar una esfera con un plano</h3>
+              <ol>
+                <li>Quita la superficie con ✕ y pulsa <b>+ Esfera</b>.</li>
+                <li>
+                  Pulsa <b>+ Plano</b> y escribe a = 0, b = 0, c = 1 y d = 1: es el plano z = 1.
+                </li>
+                <li>Cambia <b>d</b> para cortar a otra altura.</li>
+                <li>En <b>Elementos</b> tienes el área, el volumen y las ecuaciones.</li>
+              </ol>
+            </div>
+            <picture>
+              <source srcset="img/aprende-esfera-dark.jpg" media="(prefers-color-scheme: dark)" />
+              <img
+                src="img/aprende-esfera-light.jpg"
+                width="1520"
+                height="920"
+                loading="lazy"
+                alt="Esfera de radio 2 cortada por el plano z = 1"
+              />
+            </picture>
+          </div>
+          <h3 class="more">Otras fórmulas para probar</h3>
+          <table class="learn-table">
+            <thead>
+              <tr>
+                <th>Fórmula</th>
+                <th>Qué verás</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>z = x² − y²</td>
+                <td>Una silla de montar: sube en x y baja en y.</td>
+              </tr>
+              <tr>
+                <td>z = sen(x) · cos(y)</td>
+                <td>
+                  Ondas. En grados (DEG) usa un rango de −360 a 360; en radianes (RAD), de −6 a 6.
+                  Con un rango pequeño en grados no se ven las ondas.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="band" id="cuaderno">
+        <div class="wrap">
+          <h2>Cuaderno</h2>
+          <p class="sub">
+            Es tu reporte: junta cálculos, gráficas, tablas y notas, y los convierte en un documento
+            para entregar.
+          </p>
+          <div class="learn-step">
+            <div>
+              <h3>Lleva tus resultados</h3>
+              <ol>
+                <li>Haz un cálculo en <b>Cálculo</b> o una gráfica en <b>Gráficas</b>.</li>
+                <li>Pulsa <b>+ Cuaderno</b> junto al resultado.</li>
+                <li>Repite con todo lo que quieras entregar.</li>
+              </ol>
+            </div>
+            <picture>
+              <source srcset="img/graph-dark.jpg" media="(prefers-color-scheme: dark)" />
+              <img
+                src="img/graph-light.jpg"
+                width="1520"
+                height="920"
+                loading="lazy"
+                alt="Sección Gráficas con el botón + Cuaderno arriba a la derecha de la gráfica"
+              />
+            </picture>
+          </div>
+          <div class="learn-step">
+            <div>
+              <h3>Arma y entrega el reporte</h3>
+              <ol>
+                <li>Abre <b>Cuaderno</b>. Escribe el título, tu nombre y tu escuela.</li>
+                <li>Explica tu procedimiento con <b>+ Título</b> y <b>+ Nota</b>.</li>
+                <li>Pasa el ratón sobre un bloque para moverlo con ↑ ↓ o quitarlo con ✕.</li>
+                <li>Pulsa <b>Word</b>, <b>Excel</b> o <b>PDF</b>.</li>
+              </ol>
+              <p class="muted">
+                <b>Guardar</b> crea un archivo .calcnb para seguir después en la app. Para entregar,
+                usa Word, Excel o PDF.
+              </p>
+            </div>
+            <picture>
+              <source srcset="img/aprende-cuaderno-dark.jpg" media="(prefers-color-scheme: dark)" />
+              <img
+                src="img/aprende-cuaderno-light.jpg"
+                width="1520"
+                height="920"
+                loading="lazy"
+                alt="Cuaderno con el reporte de ejemplo: título, nota y gráfica del lanzamiento de una pelota"
+              />
+            </picture>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="herramientas">
+        <div class="wrap">
+          <h2>Herramientas</h2>
+          <p class="sub">
+            Matemáticas financieras, constantes de física y química, y conversión de unidades.
+          </p>
+          <div class="learn-step">
+            <div>
+              <h3>Usar una constante</h3>
+              <ol>
+                <li>Abre <b>Herramientas</b> → <b>Constantes</b> y busca la que necesitas.</li>
+                <li>
+                  Pulsa <b>Valor</b> para insertar el número o <b>Símbolo</b> para insertar la
+                  letra.
+                </li>
+                <li>Completa tu operación en la calculadora y pulsa <b>EXE</b>.</li>
+              </ol>
+              <p class="muted">
+                El resultado es el mismo. Con el símbolo, la fórmula se lee como en tu libro.
+              </p>
+            </div>
+            <picture>
+              <source
+                srcset="img/aprende-constantes-dark.jpg"
+                media="(prefers-color-scheme: dark)"
+              />
+              <img
+                src="img/aprende-constantes-light.jpg"
+                width="1520"
+                height="920"
+                loading="lazy"
+                alt="Tabla de constantes con los botones Valor y Símbolo"
+              />
+            </picture>
+          </div>
+          <h3 class="more">También puedes</h3>
+          <table class="learn-table">
+            <thead>
+              <tr>
+                <th>Herramienta</th>
+                <th>Cómo se usa</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Finanzas</td>
+                <td>
+                  Elige el tema (interés, préstamo, VPN y TIR…), escribe tus datos y pulsa
+                  <b>Calcular</b>.
+                </td>
+              </tr>
+              <tr>
+                <td>Unidades</td>
+                <td>
+                  Elige la magnitud, escribe la cantidad y las unidades. El resultado sale al
+                  momento.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <span
+          ><img src="img/icon.png" alt="" width="20" height="20" /> Calculadora Gráfica · Licencia
+          MIT</span
+        >
+        <span><a href="index.html">Página principal</a></span>
+      </div>
+    </footer>
+  </body>
+</html>

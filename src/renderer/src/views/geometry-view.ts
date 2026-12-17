@@ -14,6 +14,8 @@ import {
 } from '@engine/index'
 import { newId, type GraphBlock, type ResultLine } from '../../../notebook/model'
 import { h, svgToPng, toast } from '../dom'
+import { openGuide } from '../guide-ui'
+import { EXAMPLES_3D, type Example3D, type Kind3D } from '../guides'
 import { setupMathfield } from '../keypad'
 import { Interactive3D, render3d } from '../plot/plot3d'
 import { renderSvg, type Scene } from '../plot/plotter'
@@ -25,8 +27,6 @@ const EXPORT_W = 960
 const EXPORT_H = 640
 
 type BoardWindow = { xmin: number; xmax: number; ymin: number; ymax: number }
-
-type Kind3D = 'surface' | 'plane' | 'sphere' | 'cylinder' | 'cone' | 'line'
 
 const KIND_NAMES: Record<Kind3D, string> = {
   surface: 'Superficie z = f(x, y)',
@@ -138,6 +138,10 @@ export class GeometryView {
   /** null = automático (1:1:1 si no hay superficies). */
   private equal: boolean | null = null
   private readonly equalBtn: HTMLButtonElement
+  /** Hay objetos o rangos puestos por la persona (se pregunta antes de reemplazarlos). */
+  private edited3d = false
+  /** Aviso al cambiar entre Espacio 3D y plano (lo define main.ts). */
+  onSection: (() => void) | null = null
 
   // Plano
   private readonly geo = new Construction()
@@ -170,7 +174,10 @@ export class GeometryView {
       y1: num('3', 'y máx'),
     }
     for (const inp of Object.values(this.range))
-      inp.addEventListener('change', () => this.recompute3d())
+      inp.addEventListener('change', () => {
+        this.edited3d = true
+        this.recompute3d()
+      })
     this.equalBtn = h('button', {
       class: 'btn',
       title: 'Misma escala en los tres ejes (formas reales) o ejes ajustados a un cubo',
@@ -187,7 +194,13 @@ export class GeometryView {
     const addBtns = (Object.keys(KIND_NAMES) as Kind3D[]).map((k) =>
       h(
         'button',
-        { class: 'btn ghost small', onclick: () => this.add3d(k) },
+        {
+          class: 'btn ghost small',
+          onclick: () => {
+            this.edited3d = true
+            this.add3d(k)
+          },
+        },
         `+ ${KIND_NAMES[k].split(' ')[0]}`,
       ),
     )
@@ -221,7 +234,11 @@ export class GeometryView {
           ...views.map(([label, az, el]) =>
             h(
               'button',
-              { class: 'btn', onclick: () => this.view3d.setView({ az, el, zoom: 1 }) },
+              {
+                class: 'btn',
+                'data-tour': 'views3d',
+                onclick: () => this.view3d.setView({ az, el, zoom: 1 }),
+              },
               label,
             ),
           ),
@@ -230,14 +247,31 @@ export class GeometryView {
           h('button', { class: 'btn', onclick: () => void this.copy3d() }, 'Copiar imagen'),
           h(
             'button',
-            { class: 'btn primary', onclick: () => void this.notebook3d() },
+            {
+              class: 'btn primary',
+              'data-tour': 'views3d',
+              onclick: () => void this.notebook3d(),
+            },
             '+ Cuaderno',
+          ),
+          h(
+            'button',
+            {
+              class: 'btn help-q',
+              title: 'Cómo usar las gráficas 3D',
+              'aria-label': 'Cómo usar las gráficas 3D',
+              onclick: () => this.help3d(),
+            },
+            '?',
           ),
         ),
         this.view3d.el,
       ),
     )
+    this.view3d.el.dataset['tour'] = 'plot3d'
     this.add3d('surface', 'x^{2}-y^{2}')
+    // sen y cos dependen de DEG/RAD.
+    state.on('angle', () => this.recompute3d())
 
     // ----- Plano
     this.toolBar = h('div', { class: 'geo-tools' })
@@ -305,6 +339,10 @@ export class GeometryView {
     this.show('3d')
   }
 
+  get is3D(): boolean {
+    return this.section === '3d'
+  }
+
   show(s: '3d' | 'plane'): void {
     this.section = s
     this.nav.replaceChildren(
@@ -321,11 +359,41 @@ export class GeometryView {
     )
     this.body.replaceChildren(s === '3d' ? this.panel3d : this.panelPlane)
     if (s === 'plane') requestAnimationFrame(() => this.draw())
+    this.onSection?.()
   }
 
   // ================================================================ 3D
 
-  private add3d(kind: Kind3D, latex?: string): void {
+  private help3d(): void {
+    openGuide(
+      'space3d',
+      EXAMPLES_3D.map((ex) => ({
+        title: ex.title,
+        hint: ex.hint,
+        run: () => this.loadExample3d(ex),
+      })),
+    )
+  }
+
+  loadExample3d(ex: Example3D): boolean {
+    if (
+      this.edited3d &&
+      this.rows.length &&
+      !window.confirm('¿Reemplazar los objetos 3D actuales con el ejemplo?')
+    )
+      return false
+    const r = state.angle === 'deg' ? (ex.rangeDeg ?? ex.range) : ex.range
+    this.range.x0.value = this.range.y0.value = String(-r)
+    this.range.x1.value = this.range.y1.value = String(r)
+    this.rows = []
+    this.equal = null
+    for (const o of ex.objects) this.add3d(o.kind, o.latex, o.params)
+    this.view3d.setView({ az: -35, el: 25, zoom: 1 })
+    this.edited3d = false
+    return true
+  }
+
+  private add3d(kind: Kind3D, latex?: string, params: Record<string, string> = {}): void {
     if (this.rows.length >= 6) return toast('Máximo 6 objetos', 'error')
     const used = new Set(this.rows.map((r) => r.color))
     const row: Obj3DRow = {
@@ -337,6 +405,7 @@ export class GeometryView {
       result: null,
     }
     const schedule = () => {
+      this.edited3d = true
       clearTimeout(this.timer)
       this.timer = window.setTimeout(() => this.recompute3d(), 200)
     }
@@ -350,7 +419,12 @@ export class GeometryView {
       row.field = mf
     } else {
       for (const [k, label, def] of PARAMS[kind]) {
-        const inp = h('input', { class: 'num tiny', value: def, 'aria-label': label, title: label })
+        const inp = h('input', {
+          class: 'num tiny',
+          value: params[k] ?? def,
+          'aria-label': label,
+          title: label,
+        })
         inp.addEventListener('input', schedule)
         row.inputs.set(k, inp)
       }

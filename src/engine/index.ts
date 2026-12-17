@@ -79,7 +79,13 @@ export {
 } from './algebra/sequences'
 export * as stats from './stats'
 export * as finance from './tools/finance'
-export { CONSTANTS, type PhysConstant } from './tools/constants'
+export {
+  CONSTANTS,
+  constByName,
+  constCommand,
+  expandConstants,
+  type PhysConstant,
+} from './tools/constants'
 export {
   UNIT_CATEGORIES,
   convertUnit,

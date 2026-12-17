@@ -9,6 +9,7 @@ Calculadora científica y graficadora para macOS. Calcula, grafica, resuelve, an
 - Arriba a la derecha, **DEG | RAD** cambia entre grados y radianes (⌘D). La app recuerda tu elección.
 - Junto a él, el icono de teclado lo muestra u oculta, y el icono de sol, luna o círculo cambia el tema entre claro, oscuro y automático (también en **Ajustes** y en **Ver → Apariencia**). Lo que exportas a Word, Excel o PDF sale siempre en claro, listo para imprimir.
 - En cualquier resultado, **+ Cuaderno** lo añade a tu reporte.
+- ¿Primera vez? En el **Cuaderno**, en **Espacio 3D** y en **Herramientas**, el botón **?** explica la sección, trae ejemplos listos para **Probar** y muestra un recorrido que señala cada botón.
 
 ## Escribir fórmulas
 
@@ -43,6 +44,7 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 - Si escribes letras sin valor (por ejemplo `ax² + bx + c`) aparecen **deslizadores** para cambiarlas.
 - Arrastra para mover, rueda para acercar. **Estándar**, **Trig**, **Ajustar Y** y **1:1** ajustan la ventana.
 - **Análisis**: raíces, máximos y mínimos, corte con el eje Y, intersecciones, derivada y tangente en x₀, límite, integral con área sombreada y máximo/mínimo absolutos en [a, b].
+- **3D** abre las gráficas en tres dimensiones (están en Geometría → Espacio 3D).
 - **Tabla** muestra valores; puedes copiarla o añadirla al cuaderno.
 
 ## Álgebra
@@ -63,21 +65,23 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 
 ## Geometría
 
-- **Espacio 3D**: superficies z = f(x, y), planos, esferas, cilindros, conos y rectas. Arrastra para girar.
+- **Espacio 3D**: superficies z = f(x, y), planos, esferas, cilindros, conos y rectas. Arrastra para girar y usa la rueda para acercar. **?** trae ejemplos. Si usas `sen` o `cos`, el rango depende de DEG/RAD: de −360 a 360 en grados, de −6 a 6 en radianes.
 - **Geometría en el plano**: elige una herramienta y haz clic en la cuadrícula. Si mueves un punto (herramienta **Mover**), la construcción se actualiza. **Relación** dice si dos rectas son paralelas o perpendiculares. La construcción se guarda con el cuaderno (⌘S) y reaparece al abrirlo.
 
 ## Hoja
 
-Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, `=SI(A1>0;"sí";"no")`, `=A2*$B$1`. Enter baja, Tab avanza. **Rellenar ↓** copia una fórmula ajustando las referencias. **Excel** exporta la hoja con sus fórmulas.
+Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, `=SI(A1>0;"sí";"no")`, `=A2*$B$1`. Enter baja, Tab avanza. **Rellenar ↓** copia una fórmula ajustando las referencias. **Excel** (con el icono de descarga) exporta la hoja con sus fórmulas.
 
 ## Herramientas
 
 - **Finanzas**: interés simple y compuesto, valor del dinero en el tiempo (N, I%, VP, PAGO, VF), tabla de amortización, VPN y TIR, conversión de tasas. Lo que recibes va positivo y lo que pagas, negativo.
-- **Constantes** físicas (con **Insertar** en la calculadora) y **Unidades** (12 magnitudes).
+- **Constantes** físicas: insértalas en la calculadora como **Valor** (el número) o como **Símbolo** (`c`, `G`, `h`…). El resultado es el mismo. El símbolo insertado siempre es la constante, aunque tengas una variable con la misma letra; si escribes la letra a mano, es una variable (y `e` es el número 2.718…).
+- **Unidades**: conversión en 12 magnitudes.
 
 ## Cuaderno y entrega
 
 - El cuaderno reúne títulos, notas, cálculos, gráficas, tablas y resultados. Reordénalos con ↑ ↓.
+- **Ver un ejemplo** (con el cuaderno vacío, o desde **?**) carga un reporte corto ya armado para modificarlo y exportarlo. Si el cuaderno tiene contenido, pregunta antes de reemplazarlo.
 - En el encabezado escribe el **título**, el **autor**, la **organización** y añade un **logo**.
 - **Word**: ecuaciones editables, gráficas en alta resolución y tablas. **Excel**: fórmulas reales. **PDF** e **Imprimir** en tamaño Carta o A4.
 - **Guardar** (⌘S) crea un archivo `.calcnb` que puedes volver a abrir (también con doble clic en Finder).

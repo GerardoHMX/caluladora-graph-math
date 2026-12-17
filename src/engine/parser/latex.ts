@@ -7,6 +7,7 @@
  * - «log» es logaritmo decimal y «ln» el natural (como en las calculadoras).
  * - Plantillas especiales: Σ, ∫, d/dx|x=a, raíz n-ésima, valor absoluto, grados (°), asignación (→).
  */
+import { constNameOfCommand } from '../tools/constants'
 
 export class LatexError extends Error {
   override name = 'LatexError'
@@ -645,6 +646,12 @@ class Parser {
       }
       if (cmd === 'infty') {
         pushValue('Infinity')
+        postfix()
+        continue
+      }
+      const constant = constNameOfCommand(cmd)
+      if (constant) {
+        pushValue(constant)
         postfix()
         continue
       }

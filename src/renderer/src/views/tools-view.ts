@@ -2,9 +2,17 @@
  * Aplicación «Herramientas»: matemáticas financieras, constantes físicas y conversión de
  * unidades (spec §21, §22).
  */
-import { CONSTANTS, convertUnit, finance, formatNumber, UNIT_CATEGORIES } from '@engine/index'
+import {
+  CONSTANTS,
+  constCommand,
+  convertUnit,
+  finance,
+  formatNumber,
+  UNIT_CATEGORIES,
+} from '@engine/index'
 import { newId, type MathLine, type SolutionBlock, type TableBlock } from '../../../notebook/model'
 import { h, tex, toast } from '../dom'
+import { openGuide, tourViews } from '../guide-ui'
 import { fmt } from '../pretty'
 import { state } from '../state'
 
@@ -22,6 +30,9 @@ export class ToolsView {
   private readonly nav: HTMLElement
   private readonly body: HTMLElement
   private readonly panels: Record<Section, HTMLElement>
+  /** Ejemplos de la ayuda (los definen los paneles). */
+  private interestExample = () => {}
+  private unitsExample = () => {}
 
   constructor() {
     this.nav = h('nav', { class: 'alg-nav', role: 'tablist' })
@@ -33,6 +44,39 @@ export class ToolsView {
     }
     this.el = h('section', { class: 'view algebra-view tools-view' }, this.nav, this.body)
     this.show('fin')
+    tourViews.tools = (view) => this.show(view as Section)
+  }
+
+  private help(): void {
+    openGuide('tools', [
+      {
+        title: 'Interés de un ahorro',
+        hint: '$10,000 al 12% anual durante 2 años: compara interés simple y compuesto.',
+        run: () => {
+          this.show('fin')
+          this.interestExample()
+          return true
+        },
+      },
+      {
+        title: 'Energía de un electrón: E = m·c²',
+        hint: 'Con símbolos de constantes. Pulsa EXE para ver el resultado en joules.',
+        run: () => {
+          const cmd = (id: string) => `\\${constCommand(CONSTANTS.find((c) => c.id === id)!)}`
+          state.insertIntoCalc?.(`${cmd('me')}\\cdot${cmd('c')}^{2}`, true)
+          return true
+        },
+      },
+      {
+        title: 'De 100 km/h a m/s',
+        hint: 'La conversión más común en física.',
+        run: () => {
+          this.show('units')
+          this.unitsExample()
+          return true
+        },
+      },
+    ])
   }
 
   show(s: Section): void {
@@ -52,6 +96,17 @@ export class ToolsView {
           },
           labels[id],
         ),
+      ),
+      h('span', { class: 'spacer' }),
+      h(
+        'button',
+        {
+          class: 'btn help-q',
+          title: 'Cómo usar las herramientas',
+          'aria-label': 'Cómo usar las herramientas',
+          onclick: () => this.help(),
+        },
+        '?',
       ),
     )
     this.body.replaceChildren(this.panels[s])
@@ -160,6 +215,11 @@ export class ToolsView {
       out.replaceChildren()
     }
     show('interest')
+    const example = this.interestExample
+    this.interestExample = () => {
+      show('interest')
+      example()
+    }
     return h('div', { class: 'alg-panel wide' }, sub, holder, out)
   }
 
@@ -221,6 +281,13 @@ export class ToolsView {
       } catch (err) {
         this.fail(out, err)
       }
+    }
+    this.interestExample = () => {
+      P.value = '10000'
+      r.value = '12'
+      t.value = '2'
+      m.value = '12'
+      run()
     }
     return h(
       'div',
@@ -570,7 +637,7 @@ export class ToolsView {
       h(
         'p',
         { class: 'muted' },
-        'Valores CODATA 2018. «Insertar» lleva el valor a la calculadora; «exacta» indica que es un valor definido por el SI.',
+        'Valores CODATA 2018. Inserta cada constante en la calculadora como «Valor» (el número) o como «Símbolo» (la letra): el resultado es el mismo. «exacta» indica que es un valor definido por el SI.',
       ),
       ...groups.map((g) =>
         h(
@@ -580,6 +647,11 @@ export class ToolsView {
           h(
             'table',
             { class: 'values const-table' },
+            h(
+              'thead',
+              {},
+              h('tr', {}, h('th', { colspan: 5 }), h('th', {}, 'Insertar como'), h('th', {})),
+            ),
             h(
               'tbody',
               {},
@@ -600,13 +672,32 @@ export class ToolsView {
                       'button',
                       {
                         class: 'chip',
+                        'data-tour': c === CONSTANTS[0] ? 'const-insert' : null,
+                        'aria-label': `Insertar el valor: ${c.name}`,
                         onclick: () => {
                           state.insertIntoCalc?.(`\\left(${f.latex}\\right)`)
-                          toast(`${c.symbol} insertada en la calculadora`)
+                          toast(`Valor de ${c.symbol} insertado en la calculadora`)
                         },
                       },
-                      'Insertar',
+                      'Valor',
                     ),
+                    h(
+                      'button',
+                      {
+                        class: 'chip',
+                        'data-tour': c === CONSTANTS[0] ? 'const-insert' : null,
+                        'aria-label': `Insertar el símbolo: ${c.name}`,
+                        onclick: () => {
+                          state.insertIntoCalc?.(`\\${constCommand(c)}`)
+                          toast(`Símbolo ${c.symbol} insertado en la calculadora`)
+                        },
+                      },
+                      'Símbolo',
+                    ),
+                  ),
+                  h(
+                    'td',
+                    {},
                     h(
                       'button',
                       {
@@ -713,13 +804,21 @@ export class ToolsView {
       })
       toast('Añadido al cuaderno')
     }
-    requestAnimationFrame(fill)
+    fill()
+    this.unitsExample = () => {
+      cat.value = 'speed'
+      fill()
+      value.value = '100'
+      from.value = 'kmh'
+      to.value = 'ms'
+      run()
+    }
     return h(
       'div',
       { class: 'alg-panel' },
       h(
         'div',
-        { class: 'alg-options' },
+        { class: 'alg-options', 'data-tour': 'units' },
         cat,
         value,
         from,

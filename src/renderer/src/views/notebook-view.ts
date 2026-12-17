@@ -10,7 +10,9 @@ import {
   type Block,
   type PageSize,
 } from '../../../notebook/model'
-import { h, tex, toast } from '../dom'
+import { h, svgToPng, tex, toast } from '../dom'
+import { EXAMPLE_TITLE, exampleBlocks } from '../example-notebook'
+import { openGuide } from '../guide-ui'
 import { fmt } from '../pretty'
 import { indexToCol } from '@engine/index'
 import { state } from '../state'
@@ -74,23 +76,58 @@ export class NotebookView {
         'button',
         {
           class: 'btn',
+          'data-tour': 'nb-add',
           onclick: () => this.add({ id: newId(), type: 'heading', text: 'Nuevo apartado' }),
         },
         '+ Título',
       ),
       h(
         'button',
-        { class: 'btn', onclick: () => this.add({ id: newId(), type: 'note', text: '' }) },
+        {
+          class: 'btn',
+          'data-tour': 'nb-add',
+          onclick: () => this.add({ id: newId(), type: 'note', text: '' }),
+        },
         '+ Nota',
       ),
       h('span', { class: 'sep' }),
       h('button', { class: 'btn', onclick: () => void this.open() }, 'Abrir…'),
       h('button', { class: 'btn', onclick: () => void this.save(false) }, 'Guardar'),
       h('span', { class: 'spacer' }),
-      h('button', { class: 'btn primary', onclick: () => void this.exportAs('docx') }, 'Word'),
-      h('button', { class: 'btn primary', onclick: () => void this.exportAs('xlsx') }, 'Excel'),
-      h('button', { class: 'btn', onclick: () => void this.exportAs('pdf') }, 'PDF'),
+      h(
+        'button',
+        {
+          class: 'btn primary',
+          'data-tour': 'nb-export',
+          onclick: () => void this.exportAs('docx'),
+        },
+        'Word',
+      ),
+      h(
+        'button',
+        {
+          class: 'btn primary',
+          'data-tour': 'nb-export',
+          onclick: () => void this.exportAs('xlsx'),
+        },
+        'Excel',
+      ),
+      h(
+        'button',
+        { class: 'btn', 'data-tour': 'nb-export', onclick: () => void this.exportAs('pdf') },
+        'PDF',
+      ),
       h('button', { class: 'btn', onclick: () => void this.print() }, 'Imprimir'),
+      h(
+        'button',
+        {
+          class: 'btn help-q',
+          title: 'Cómo usar el cuaderno',
+          'aria-label': 'Cómo usar el cuaderno',
+          onclick: () => this.help(),
+        },
+        '?',
+      ),
     )
 
     this.el = h(
@@ -195,11 +232,54 @@ export class NotebookView {
             { class: 'muted' },
             'Usa «+ Cuaderno» en Cálculo o Gráficas para traer resultados aquí, y añade títulos y notas para armar tu reporte.',
           ),
+          h(
+            'div',
+            { class: 'nb-empty-actions' },
+            h('button', { class: 'btn', onclick: () => void this.loadExample() }, 'Ver un ejemplo'),
+            h('button', { class: 'btn', onclick: () => this.help() }, 'Cómo se usa'),
+          ),
         ),
       )
       return
     }
     this.doc.replaceChildren(...blocks.map((b, i) => this.blockEl(b, i)))
+  }
+
+  private help(): void {
+    openGuide('notebook', [
+      {
+        title: 'Lanzamiento de una pelota',
+        hint: 'Un reporte corto ya armado: cámbialo y expórtalo a Word.',
+        run: () => this.loadExample(),
+      },
+    ])
+  }
+
+  /**
+   * Carga el reporte de ejemplo. Conserva la hoja, la geometría y los datos del encabezado, y se
+   * desliga del archivo abierto para que «Guardar» no escriba el ejemplo encima.
+   */
+  async loadExample(): Promise<boolean> {
+    if (
+      state.notebook.blocks.length &&
+      !window.confirm(
+        'El ejemplo reemplaza el contenido del cuaderno. Si quieres conservarlo, cancela y guárdalo antes. ¿Continuar?',
+      )
+    )
+      return false
+    try {
+      const blocks = await exampleBlocks(svgToPng)
+      const nb = state.notebook
+      state.notebook = { ...nb, meta: { ...nb.meta, title: EXAMPLE_TITLE }, blocks }
+      state.notebookPath = null
+      state.emit('notebook')
+      state.emit('view')
+      toast('Ejemplo cargado: cámbialo como quieras')
+      return true
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'No se pudo cargar el ejemplo', 'error')
+      return false
+    }
   }
 
   private move(i: number, delta: number): void {

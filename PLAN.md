@@ -12,9 +12,9 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Todas las fases terminadas (0–6) → revisión del usuario                        |
-| Última tarea completada | Fase 6 (6.1–6.5) y 1.6e                                                        |
-| Siguiente tarea         | Revisión del usuario; mejoras opcionales (ver Pendientes)                      |
+| Fase en curso           | Fase 7 implementada (0.4.0), sin publicar → revisión del usuario               |
+| Última tarea completada | Fase 7 (7.1–7.11): ayuda para estudiantes                                      |
+| Siguiente tarea         | Revisión del usuario; publicar juntas la versión 0.4.0 y la página             |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
 ---
@@ -252,6 +252,29 @@ Limitaciones conocidas: el 3D usa el algoritmo del pintor (posibles artefactos d
 
 **Criterio de cierre:** ✅ Verificado automáticamente (2026-12-14); pendiente revisión del usuario.
 
+### Fase 7 — Ayuda para estudiantes
+
+Motivo: la mayoría de quienes usan la app son estudiantes y no saben usar algunas opciones. Alcance: **Cuaderno y Espacio 3D, y después Herramientas**, no todas las secciones; el diseño permite añadir otras después.
+
+- [x] 7.1 Contenido de las guías en un solo archivo de datos (`src/renderer/src/guides.ts`): para qué sirve, pasos y ejemplos, con pruebas de que los ejemplos 3D se calculan sin error
+- [x] 7.2 Botón **?** en la barra del Cuaderno y en la de Espacio 3D: abre un panel corto con «para qué sirve», 3–4 pasos y ejemplos con botón **Probar**
+- [x] 7.3 Ejemplos de 3D: paraboloide z = x² + y², silla z = x² − y², ondas z = sen(x)·cos(y), esfera cortada por un plano. Si ya hay objetos del usuario, preguntar antes de reemplazarlos
+- [x] 7.4 Ejemplo de Cuaderno: reporte corto ya armado (título, nota, cálculo, gráfica y tabla) para editarlo y exportarlo a Word. Nunca reemplaza un cuaderno con contenido sin preguntar. El cuaderno vacío muestra «Ver un ejemplo» y «Cómo se usa»
+- [x] 7.5 Recorrido guiado de 3–4 pasos que señala los botones reales, ofrecido la primera vez que se entra a cada una de las dos secciones; se puede saltar y repetir desde **?**. Se recuerda en las preferencias
+- [x] 7.6 Acceso a 3D desde **Gráficas** (botón «3D»): hoy está dentro de Geometría y es difícil de encontrar
+- [x] 7.7 Página web: `site/aprende.html` con las dos guías paso a paso, capturas y los mismos ejemplos; enlaces desde la portada y desde el panel **?**
+- [x] 7.8 Manual actualizado, pruebas, revisión en la app real (claro y oscuro) y versión 0.4.0
+
+Orden: 7.1–7.4 y 7.6 (lo más útil), luego 7.5, luego 7.7 y 7.8.
+
+- [x] 7.9 Guía **?** en Herramientas (Finanzas, Constantes y Unidades), con ejemplos, recorrido y sección en la página web
+- [x] 7.10 Constantes: insertar como **Valor** o como **Símbolo**. El símbolo usa un comando LaTeX propio (`\ctec`) y un nombre interno (`cte_c`) para no chocar con variables ni con el número e; en el cuaderno se guarda con LaTeX estándar
+- [x] 7.11 Icono de descarga en el botón Excel de la Hoja
+
+**Criterio de cierre:** alguien que nunca usó la app logra, sin ayuda externa, girar una superficie 3D propia y exportar a Word un cuaderno con un cálculo y una gráfica. Pendiente de comprobar con estudiantes.
+
+Para añadir otra sección: una entrada en `GUIDES` (`src/renderer/src/guides.ts`) y un botón **?** que llame a `openGuide`.
+
 ## Pendientes y mejoras opcionales
 
 - [x] Licencia de `buffers`: ya no se incluye en la app (`unzipper` se sustituye por un stub en el empaquetado; 2026-12-14).
@@ -341,3 +364,6 @@ Las apps instaladas la detectan al abrirse (una vez al día) o con «Buscar actu
 | 2026-12-15 | README completo: de qué trata, funciones, instalación, alcances, limitaciones, librerías y herramientas gratuitas con licencias, enlace a la página e imágenes                                                                                                            | —                                                                      |
 | 2026-12-15 | Repositorio recreado (sin colaborador ajeno en GitHub); respaldo en `~/ReposPersonales/respaldo-caluladora-graph-math/`; página reactivada; volviendo a subir las 6 versiones con `republicar-versiones.sh` del respaldo                                                  | —                                                                      |
 | 2026-12-15 | 0.3.1 publicada como última versión en el repositorio nuevo; por decisión del usuario no se vuelven a subir las versiones anteriores (0.1.0 a 0.3.0): quedan sus etiquetas en GitHub y sus archivos en el respaldo                                                        | —                                                                      |
+| 2026-12-17 | Plan de la Fase 7: ayuda para estudiantes en Cuaderno y Espacio 3D (sin código todavía)                                                                                                                                                                                   | —                                                                      |
+| 2026-12-17 | Fase 7: botón ? con ejemplos y recorrido en Cuaderno y Espacio 3D, botón 3D en Gráficas, `site/aprende.html`, manual y versión 0.4.0 (sin publicar); las barras de botones ya no se cortan                                                                                | —                                                                      |
+| 2026-12-17 | Guía en Herramientas, constantes como valor o símbolo, icono de descarga en el botón Excel de la Hoja (sin publicar)                                                                                                                                                      | —                                                                      |

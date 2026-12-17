@@ -4,6 +4,7 @@
  * se exporta el valor.
  */
 import { parse, type MathNode } from 'mathjs'
+import { constByName } from '../engine/tools/constants'
 import type { AngleMode } from '../notebook/model'
 
 export interface FormulaContext {
@@ -58,6 +59,8 @@ function conv(node: MathNode, ctx: FormulaContext): string {
       const name = n['name'] as string
       if (name in ctx.cells) return ctx.cells[name]!
       if (name in ctx.values) return `(${num(ctx.values[name]!)})`
+      const constant = constByName(name)
+      if (constant) return num(constant.value)
       if (name === 'pi') return 'PI()'
       if (name === 'e') return 'EXP(1)'
       throw new Unsupported()

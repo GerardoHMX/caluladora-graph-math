@@ -10,7 +10,9 @@ class AppState {
   notebookPath: string | null = null
   dirty = false
   /** Inserta LaTeX en el editor de la calculadora y muestra esa vista (lo define main.ts). */
-  insertIntoCalc: ((latex: string) => void) | null = null
+  insertIntoCalc: ((latex: string, replace?: boolean) => void) | null = null
+  /** Abre Geometría → Espacio 3D (lo define main.ts). */
+  openSpace3D: (() => void) | null = null
   private listeners = new Map<string, Set<Listener>>()
 
   on(event: 'notebook' | 'angle' | 'view' | 'sheet' | 'loaded', fn: Listener): void {

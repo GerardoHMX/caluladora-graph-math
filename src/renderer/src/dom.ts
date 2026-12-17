@@ -1,3 +1,4 @@
+import { expandConstants } from '@engine/index'
 import katex from 'katex'
 
 type Attrs = Record<string, string | number | boolean | EventListener | undefined | null>
@@ -31,7 +32,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 
 /** LaTeX → HTML con KaTeX (sin lanzar errores). */
 export function tex(latex: string, display = false): string {
-  return katex.renderToString(latex, { throwOnError: false, output: 'html', displayMode: display })
+  return katex.renderToString(expandConstants(latex), {
+    throwOnError: false,
+    output: 'html',
+    displayMode: display,
+  })
 }
 
 export function texEl(latex: string, cls = ''): HTMLSpanElement {

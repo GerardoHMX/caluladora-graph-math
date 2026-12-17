@@ -393,6 +393,18 @@ body.side-collapsed .tab .badge {
 .btn.primary:hover {
   filter: brightness(1.07);
 }
+.btn.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-icon {
+  display: flex;
+}
+.btn-icon svg {
+  width: 15px;
+  height: 15px;
+}
 .btn.ghost {
   border: 1px dashed var(--border);
   background: transparent;
@@ -750,6 +762,7 @@ input.num.tiny {
 }
 .graph-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
@@ -1402,6 +1415,10 @@ textarea.flows {
   gap: 8px;
   align-items: flex-start;
 }
+.const-table th {
+  text-align: left;
+  white-space: nowrap;
+}
 .const-table td {
   text-align: left;
 }
@@ -1563,6 +1580,7 @@ input.num.wide-num {
 }
 .nb-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
@@ -2149,6 +2167,114 @@ body[data-keypad='large'] .k-op {
   border-radius: 4px;
 }
 
+/* ------------------------------------------------------------------ guías */
+.help-q {
+  font-weight: 700;
+  color: var(--accent);
+}
+.modal.guide {
+  position: relative;
+  width: min(620px, 90vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 24px 28px;
+}
+.guide h2 {
+  font-size: 20px;
+  margin: 0 32px 0 0;
+}
+.guide h3 {
+  margin-top: 6px;
+}
+.guide p,
+.tour-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+.guide ol {
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.5;
+}
+.guide li + li {
+  margin-top: 4px;
+}
+.guide-tip {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.guide-examples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.guide-examples li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.guide-examples li + li {
+  margin: 0;
+}
+.guide-examples span {
+  display: block;
+}
+.guide-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.guide-foot a {
+  color: var(--accent);
+}
+.nb-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.tour-spot {
+  position: fixed;
+  border-radius: 10px;
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.42);
+  pointer-events: none;
+}
+.tour-spot.no-target {
+  width: 0;
+  height: 0;
+  outline: 0;
+}
+.tour-card {
+  position: fixed;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--fg);
+  box-shadow:
+    0 0 0 0.5px var(--border),
+    0 12px 40px rgb(0 0 0 / 0.3);
+}
+.tour-offer {
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+}
+
 /* ------------------------------------------------------------------ avisos */
 .toast {
   position: fixed;
@@ -2190,6 +2316,9 @@ body[data-keypad='large'] .k-op {
   .nb-toolbar,
   .blk-controls,
   .toast,
+  .guide-backdrop,
+  .tour-layer,
+  .tour-offer,
   .calc-view,
   .graph-view,
   .algebra-view,

@@ -2,7 +2,7 @@
  * Aplicación «Cálculo»: historial de operaciones y editor de entrada.
  */
 import { MathfieldElement } from 'mathlive'
-import { CalcError, type CalcResult } from '@engine/index'
+import { CalcError, expandConstants, type CalcResult } from '@engine/index'
 import { newId, type CalcBlock } from '../../../notebook/model'
 import { h, tex, toast } from '../dom'
 import { setupMathfield } from '../keypad'
@@ -273,7 +273,7 @@ export class CalcView {
     return {
       id: newId(),
       type: 'calc',
-      latex: r.input,
+      latex: expandConstants(r.input),
       expr: r.expr,
       resultLatex: shown.latex,
       resultText: shown.text,

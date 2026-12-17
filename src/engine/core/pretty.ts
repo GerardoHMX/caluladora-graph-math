@@ -1,4 +1,5 @@
 /** Presentación legible de expresiones math.js (leyendas, Excel, Word). */
+import { constByName } from '../tools/constants'
 
 const SUP: Record<string, string> = {
   '0': '⁰',
@@ -97,5 +98,6 @@ export function prettyExpr(expr: string): string {
       .replace(/ \+ -\s?/g, ' − ')
       .replace(/ - /g, ' − ')
       .replace(/^-/, '−')
+      .replace(/cte_[A-Za-z0-9]+/g, (n: string) => constByName(n)?.symbol ?? n)
   )
 }

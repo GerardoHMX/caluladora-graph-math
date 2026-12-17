@@ -4,6 +4,7 @@
  * más integración por partes para los productos habituales
  * (polinomios, sen/cos, exponenciales, 1/x y combinaciones lineales).
  */
+import { CONST_PREFIX, constByName } from '../tools/constants'
 import { all, create, type MathNode } from 'mathjs'
 import { CalcError } from './calculator'
 import { prettyExpr } from './pretty'
@@ -42,6 +43,11 @@ export function toLatex(node: MathNode): string {
       .replace(/\\log\\left\(/g, '\\ln\\left(')
       .replace(/\\sin/g, '\\operatorname{sen}')
       .replace(/~/g, '\\,')
+      // Constantes físicas: «cte\_g» → su símbolo.
+      .replace(/cte\\_([A-Za-z0-9]+)/g, (all: string, id: string) => {
+        const c = constByName(CONST_PREFIX + id)
+        return c ? `${c.latex} ` : all
+      })
       // «+ \frac{-1}{4}» → «- \frac{1}{4}» y «+-» → «-»
       .replace(/\+\s*\\frac\{-/g, '-\\frac{')
       .replace(/\+\s*-/g, '-')

@@ -3,6 +3,7 @@
  * Escribe en el editor de fórmulas (math-field) que tenga el foco.
  */
 import type { MathfieldElement } from 'mathlive'
+import { CONSTANTS, constCommand } from '@engine/index'
 import { h, tex } from './dom'
 
 type Action =
@@ -564,6 +565,13 @@ export function setupMathfield(mf: MathfieldElement): void {
       mcm: '\\operatorname{mcm}',
       Ans: '\\mathrm{Ans}',
       ans: '\\mathrm{Ans}',
+    }
+    // Cada constante física es una sola pieza con su símbolo (véase engine/tools/constants.ts).
+    mf.macros = {
+      ...mf.macros,
+      ...Object.fromEntries(
+        CONSTANTS.map((c) => [constCommand(c), { args: 0, def: c.latex, captureSelection: true }]),
+      ),
     }
     mf.menuItems = []
   }

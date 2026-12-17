@@ -267,6 +267,15 @@ export class GraphView {
         { class: 'btn', onclick: () => this.tablePanel.classList.toggle('hidden') },
         'Tabla',
       ),
+      h(
+        'button',
+        {
+          class: 'btn',
+          title: 'Gráficas en tres dimensiones: z = f(x, y), esferas, planos…',
+          onclick: () => state.openSpace3D?.(),
+        },
+        '3D',
+      ),
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn', onclick: () => void this.copyImage() }, 'Copiar imagen'),
       h('button', { class: 'btn', onclick: () => void this.saveImage('png') }, 'PNG'),
