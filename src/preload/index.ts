@@ -12,9 +12,8 @@ const api = {
   openNotebook: (): Promise<{ path: string; json: string } | null> => ipcRenderer.invoke('nb:open'),
   exportNotebook: (kind: 'docx' | 'xlsx', json: string): Promise<string | null> =>
     ipcRenderer.invoke('nb:export', kind, json),
-  exportPdf: (pageSize: 'Letter' | 'A4', title: string): Promise<string | null> =>
-    ipcRenderer.invoke('nb:pdf', pageSize, title),
-  print: (pageSize: 'Letter' | 'A4'): Promise<void> => ipcRenderer.invoke('nb:print', pageSize),
+  exportPdf: (title: string): Promise<string | null> => ipcRenderer.invoke('nb:pdf', title),
+  print: (): Promise<void> => ipcRenderer.invoke('nb:print'),
   /** Abre un CSV/Excel y devuelve sus filas como texto. */
   importTable: (
     smokePath?: string,

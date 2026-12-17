@@ -4,7 +4,9 @@
  */
 import { addr, displayValue, isError, parseAddr, Sheet, type Computed } from '@engine/index'
 import { newId, serializeNotebook, emptyNotebook, type SheetBlock } from '../../../notebook/model'
-import { h, toast } from '../dom'
+import { confirmLoss, h, toast } from '../dom'
+import { helpButton, openGuide } from '../guide-ui'
+import { SHEET_EXAMPLES, type SheetExample } from '../guides'
 import { ICONS } from '../icons'
 import { state } from '../state'
 
@@ -113,12 +115,16 @@ export class SheetView {
     const toolbar = h(
       'div',
       { class: 'sheet-toolbar' },
-      h('button', { class: 'btn', onclick: () => this.example() }, 'Ejemplo'),
+      h('button', { class: 'btn', onclick: () => this.help() }, 'Ejemplos'),
       h('span', { class: 'sep' }),
       h(
         'label',
         { class: 'tb-group' },
-        h('button', { class: 'btn', onclick: () => this.fillDown() }, 'Rellenar ↓'),
+        h(
+          'button',
+          { class: 'btn', 'data-tour': 'sheet-fill', onclick: () => this.fillDown() },
+          'Rellenar ↓',
+        ),
         this.fillCount,
         'filas',
       ),
@@ -126,7 +132,11 @@ export class SheetView {
       h(
         'label',
         { class: 'tb-group' },
-        h('button', { class: 'btn', onclick: () => this.series() }, 'Serie'),
+        h(
+          'button',
+          { class: 'btn', 'data-tour': 'sheet-fill', onclick: () => this.series() },
+          'Serie',
+        ),
         'desde',
         this.seriesStart,
         'paso',
@@ -140,6 +150,7 @@ export class SheetView {
         'button',
         {
           class: 'btn primary with-icon',
+          'data-tour': 'sheet-export',
           title: 'Descargar la hoja como archivo de Excel (.xlsx)',
           'aria-label': 'Descargar en Excel',
           onclick: () => void this.exportXlsx(),
@@ -147,7 +158,16 @@ export class SheetView {
         h('span', { class: 'btn-icon', html: ICONS.download }),
         'Excel',
       ),
-      h('button', { class: 'btn primary', onclick: () => this.toNotebook() }, '+ Cuaderno'),
+      h(
+        'button',
+        {
+          class: 'btn primary',
+          'data-tour': 'sheet-export',
+          onclick: () => this.toNotebook(),
+        },
+        '+ Cuaderno',
+      ),
+      helpButton('sheet', () => this.help()),
     )
 
     this.el = h(
@@ -304,29 +324,34 @@ export class SheetView {
     this.changed()
   }
 
-  /** Ejemplo de la especificación: energía cinética Ec = m·v²/2. */
-  private example(): void {
+  private help(): void {
+    openGuide(
+      'sheet',
+      SHEET_EXAMPLES.map((ex) => ({
+        title: ex.title,
+        hint: ex.hint,
+        run: () => this.loadExample(ex),
+      })),
+    )
+  }
+
+  private loadExample(ex: SheetExample): boolean {
     if (
       this.sheet.inputs.size &&
-      !window.confirm('¿Reemplazar el contenido de la hoja con el ejemplo?')
+      !confirmLoss('¿Reemplazar la hoja con el ejemplo?', 'todo el contenido de la hoja')
     )
-      return
+      return false
     this.sheet.clear()
-    this.sheet.set('A1', 'Masa (kg)')
-    this.sheet.set('B1', 'Velocidad (m/s)')
-    this.sheet.set('C1', 'Energía (J)')
-    for (let r = 2; r <= 6; r++) this.sheet.set(`A${r}`, '2')
-    this.sheet.fillSeries('B2', 5, 5, 5)
-    this.sheet.set('C2', '=A2*B2^2/2')
-    this.sheet.fillDown('C2', 4)
-    this.sheet.set('B8', 'Total')
-    this.sheet.set('C8', '=SUMA(C2:C6)')
+    for (const [a, v] of Object.entries(ex.cells)) this.sheet.set(a, v)
+    for (const [a, n] of ex.fill) this.sheet.fillDown(a, n)
     this.changed()
-    this.select(2, 1)
+    const p = parseAddr(ex.select)!
+    this.select(p.col, p.row)
+    return true
   }
 
   private clearAll(): void {
-    if (this.sheet.inputs.size && !window.confirm('¿Vaciar toda la hoja?')) return
+    if (this.sheet.inputs.size && !confirmLoss('¿Vaciar la hoja?', 'todo su contenido')) return
     this.sheet.clear()
     this.changed()
     this.select(0, 0)

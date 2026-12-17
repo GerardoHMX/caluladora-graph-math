@@ -8,8 +8,9 @@ Calculadora científica y graficadora para macOS. Calcula, grafica, resuelve, an
 - A la derecha está el **teclado en pantalla**. Puedes ocultarlo (⌘K) o cambiar su tamaño en **Ver → Tamaño del teclado**.
 - Arriba a la derecha, **DEG | RAD** cambia entre grados y radianes (⌘D). La app recuerda tu elección.
 - Junto a él, el icono de teclado lo muestra u oculta, y el icono de sol, luna o círculo cambia el tema entre claro, oscuro y automático (también en **Ajustes** y en **Ver → Apariencia**). Lo que exportas a Word, Excel o PDF sale siempre en claro, listo para imprimir.
+- Todo lo que vacía, reemplaza o reinicia tu trabajo **avisa antes** de borrarlo. Guarda con ⌘S el cuaderno, la hoja y la geometría; los datos de Estadística y las funciones de Gráficas se conservan si los añades al cuaderno.
 - En cualquier resultado, **+ Cuaderno** lo añade a tu reporte.
-- ¿Primera vez? En el **Cuaderno**, en **Espacio 3D** y en **Herramientas**, el botón **?** explica la sección, trae ejemplos listos para **Probar** y muestra un recorrido que señala cada botón.
+- ¿Primera vez? En cada sección, el botón **?** explica cómo usarla, trae ejemplos listos para **Probar** y muestra un recorrido que señala cada botón.
 
 ## Escribir fórmulas
 
@@ -27,6 +28,8 @@ Puedes usar el teclado en pantalla o el de la Mac:
 | Esc                             | AC (borrar)                             |
 
 En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en naranja) y **ALPHA** escribe las variables A–F, M, X, Y (en rojo). Las pestañas **f(x)**, **Matriz**, **ℂ** y **Estad.** tienen más funciones.
+
+**¿Primera calculadora científica?** Pulsa **¿Cómo se usa?**, arriba del teclado (también en el modo calculadora): explica SHIFT, ALPHA, ◀ ▶, DEL y AC, y hace demostraciones pulsando las teclas una a una.
 
 ## Cálculo
 
@@ -70,7 +73,7 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 
 ## Hoja
 
-Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, `=SI(A1>0;"sí";"no")`, `=A2*$B$1`. Enter baja, Tab avanza. **Rellenar ↓** copia una fórmula ajustando las referencias. **Excel** (con el icono de descarga) exporta la hoja con sus fórmulas.
+Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, `=SI(A1>0;"sí";"no")`, `=A2*$B$1`. Enter baja, Tab avanza. **Rellenar ↓** copia una fórmula ajustando las referencias. **Excel** (con el icono de descarga) exporta la hoja con sus fórmulas. **?** explica los pasos y trae dos ejemplos: promedio de calificaciones y energía cinética.
 
 ## Herramientas
 
@@ -83,7 +86,7 @@ Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, 
 - El cuaderno reúne títulos, notas, cálculos, gráficas, tablas y resultados. Reordénalos con ↑ ↓.
 - **Ver un ejemplo** (con el cuaderno vacío, o desde **?**) carga un reporte corto ya armado para modificarlo y exportarlo. Si el cuaderno tiene contenido, pregunta antes de reemplazarlo.
 - En el encabezado escribe el **título**, el **autor**, la **organización** y añade un **logo**.
-- **Word**: ecuaciones editables, gráficas en alta resolución y tablas. **Excel**: fórmulas reales. **PDF** e **Imprimir** en tamaño Carta o A4.
+- **Word**: ecuaciones editables, gráficas en alta resolución y tablas. **Excel**: fórmulas reales. **PDF** e **Imprimir** en tamaño A4.
 - **Guardar** (⌘S) crea un archivo `.calcnb` que puedes volver a abrir (también con doble clic en Finder).
 
 ## Ajustes, actualizaciones y desinstalar

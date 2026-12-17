@@ -4,7 +4,10 @@
  */
 import type { MathfieldElement } from 'mathlive'
 import { CONSTANTS, constCommand } from '@engine/index'
-import { h, tex } from './dom'
+import { confirmLoss, h, tex } from './dom'
+import { openGuide, tourViews } from './guide-ui'
+import { KEYPAD_EXAMPLES } from './guides'
+import { state } from './state'
 
 type Action =
   | { insert: string }
@@ -348,6 +351,12 @@ const TABS: Array<[TabId, string, KeyDef[]]> = [
   ['stat', 'Estad.', STATS_KEYS],
 ]
 
+/** Nombres legibles de las teclas cuya etiqueta es una fórmula (para las demostraciones). */
+const KEY_NAMES: Record<string, string> = {
+  '$\\frac{\\blacksquare }{\\square }': 'fracción',
+  '$\\text{sen}^{-1}': 'sen⁻¹',
+}
+
 export class Keypad {
   readonly el: HTMLElement
   private shift = false
@@ -356,8 +365,19 @@ export class Keypad {
   private active: MathfieldElement | null = null
   private grid!: HTMLElement
   private tabs!: HTMLElement
+  /** Teclas pulsadas hasta ahora en una demostración. */
+  private readonly demoText = h('span', { class: 'demo-text', role: 'status' })
+  /** Cambia al empezar otra demostración o al pulsar una tecla: la anterior se detiene. */
+  private demoRun = 0
 
-  constructor(private readonly handlers: { exe: (mf: MathfieldElement) => void; sd: () => void }) {
+  constructor(
+    private readonly handlers: {
+      exe: (mf: MathfieldElement) => void
+      sd: () => void
+      /** Muestra la calculadora y devuelve su entrada (para las demostraciones). */
+      calculator: () => MathfieldElement
+    },
+  ) {
     this.el = h('aside', { class: 'keypad', 'aria-label': 'Teclado de la calculadora' })
     // Recordar el último editor con foco.
     document.addEventListener('focusin', (e) => {
@@ -365,6 +385,7 @@ export class Keypad {
       if (t.tagName === 'MATH-FIELD') this.active = t as MathfieldElement
     })
     this.render()
+    tourViews.keypad = () => this.showTab('calc')
     // El ancho cambia con el tamaño elegido (pequeño, normal, grande) o al mostrar el teclado.
     let lastWidth = 0
     new ResizeObserver(([entry]) => {
@@ -393,11 +414,69 @@ export class Keypad {
         { class: 'keypad-status' },
         h('span', { class: 'ind ind-shift' }, 'S'),
         h('span', { class: 'ind ind-alpha' }, 'A'),
+        this.demoText,
+        h('button', { class: 'chip', onclick: () => this.help() }, '¿Cómo se usa?'),
       ),
       this.tabs,
       this.grid,
     )
     this.renderKeys()
+  }
+
+  private showTab(id: TabId): void {
+    this.tab = id
+    this.render()
+  }
+
+  private help(): void {
+    openGuide(
+      'keypad',
+      KEYPAD_EXAMPLES.map((ex) => ({
+        title: ex.title,
+        hint: ex.hint,
+        run: () => {
+          // El ejemplo de ALPHA guarda un número en A.
+          if (
+            ex.keys.includes('ALPHA') &&
+            state.calc.vars.has('A') &&
+            !confirmLoss('¿Guardar 5 en la letra A?', 'el valor que tienes guardado en A')
+          )
+            return false
+          void this.demo(ex.keys)
+          return true
+        },
+      })),
+    )
+  }
+
+  /** Pulsa las teclas una a una, marcándolas, para que se vea cómo se hace. */
+  private async demo(labels: string[]): Promise<void> {
+    const run = ++this.demoRun
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    const mf = this.handlers.calculator()
+    const draft = mf.value
+    mf.value = ''
+    this.active = mf
+    this.shift = this.alpha = false
+    this.showTab('calc')
+    const done: string[] = []
+    for (const label of labels) {
+      await wait(350)
+      if (run !== this.demoRun) break
+      const key = CALC_KEYS.find((k) => k.label === label)!
+      const btn = this.grid.querySelector(`[data-key="${CSS.escape(label)}"]`)
+      btn?.classList.add('demo')
+      // Nombre de lo que hace la tecla en este momento (con SHIFT o ALPHA cambia).
+      const used = this.shift ? key.shift : this.alpha ? key.alpha : undefined
+      done.push(KEY_NAMES[(used ?? key).label] ?? (used ?? key).label)
+      this.demoText.textContent = done.join('  ')
+      this.press(key)
+      await wait(650)
+      btn?.classList.remove('demo')
+    }
+    if (run === this.demoRun && draft) mf.value = draft
+    await wait(2500)
+    if (run === this.demoRun) this.demoText.textContent = ''
   }
 
   private tabButton(id: TabId, label: string): HTMLButtonElement {
@@ -415,10 +494,7 @@ export class Keypad {
         role: 'tab',
         'aria-selected': this.tab === id ? 'true' : 'false',
         onmousedown: (e: Event) => e.preventDefault(),
-        onclick: () => {
-          this.tab = id
-          this.render()
-        },
+        onclick: () => this.showTab(id),
       },
       label,
     )
@@ -438,10 +514,15 @@ export class Keypad {
           'button',
           {
             class: `key ${k.cls ?? ''}`,
+            'data-key': k.label,
             style: k.span ? `grid-column: span ${k.span}` : undefined,
             title: k.shift ? `SHIFT: ${k.shift.label.replace(/^\$/, '')}` : undefined,
             onmousedown: (e: Event) => e.preventDefault(), // no robar el foco del editor
-            onclick: () => this.press(k),
+            onclick: () => {
+              this.demoRun++
+              this.demoText.textContent = ''
+              this.press(k)
+            },
           },
           h(
             'span',

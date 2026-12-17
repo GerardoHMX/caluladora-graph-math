@@ -12,7 +12,7 @@ import {
 } from '@engine/index'
 import { newId, type MathLine, type SolutionBlock, type TableBlock } from '../../../notebook/model'
 import { h, tex, toast } from '../dom'
-import { openGuide, tourViews } from '../guide-ui'
+import { helpButton, openGuide, tourViews } from '../guide-ui'
 import { fmt } from '../pretty'
 import { state } from '../state'
 
@@ -98,16 +98,7 @@ export class ToolsView {
         ),
       ),
       h('span', { class: 'spacer' }),
-      h(
-        'button',
-        {
-          class: 'btn help-q',
-          title: 'Cómo usar las herramientas',
-          'aria-label': 'Cómo usar las herramientas',
-          onclick: () => this.help(),
-        },
-        '?',
-      ),
+      helpButton('tools', () => this.help()),
     )
     this.body.replaceChildren(this.panels[s])
   }

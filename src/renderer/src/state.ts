@@ -38,6 +38,15 @@ class AppState {
     this.markDirty()
   }
 
+  /** Hay cambios sin guardar en el cuaderno, la hoja o la geometría (lo usa también main). */
+  get unsavedWork(): boolean {
+    const { blocks, sheet, geometry } = this.notebook
+    return (
+      this.dirty &&
+      Boolean(blocks.length || Object.keys(sheet ?? {}).length || (geometry ?? []).length)
+    )
+  }
+
   markDirty(): void {
     this.dirty = true
     this.emit('notebook')

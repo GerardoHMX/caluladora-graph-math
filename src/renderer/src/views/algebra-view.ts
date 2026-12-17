@@ -36,7 +36,8 @@ import {
   type SolutionBlock,
   type TableBlock,
 } from '../../../notebook/model'
-import { h, svgToPng, tex, toast } from '../dom'
+import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
+import { helpButton, openGuide, tourViews } from '../guide-ui'
 import { InteractivePlot, renderSvg, type Scene } from '../plot/plotter'
 import { fmt } from '../pretty'
 import { setupMathfield } from '../keypad'
@@ -119,6 +120,10 @@ export class AlgebraView {
   private readonly body: HTMLElement
   private readonly nav: HTMLElement
   private readonly panels: Record<Section, HTMLElement>
+  /** Ejemplos de la ayuda (los definen los paneles). Devuelven false si se cancela. */
+  private eqExample = () => true
+  private sysExample = () => true
+  private derivExample = () => true
   private lastSolution: Partial<Record<Section, SolutionBlock>> = {}
 
   constructor() {
@@ -137,6 +142,38 @@ export class AlgebraView {
     }
     this.el = h('section', { class: 'view algebra-view' }, this.nav, this.body)
     this.show('eq')
+    tourViews.algebra = (view) => this.show(view as Section)
+  }
+
+  private help(): void {
+    const example = (title: string, hint: string, section: Section, run: () => boolean) => ({
+      title,
+      hint,
+      run: () => {
+        this.show(section)
+        return run()
+      },
+    })
+    openGuide('algebra', [
+      example(
+        'Ecuación de segundo grado',
+        'x² − 5x + 6 = 0 tiene dos soluciones.',
+        'eq',
+        this.eqExample,
+      ),
+      example(
+        'Sistema de dos ecuaciones',
+        'x + y = 3, x − y = 1. Abre «Ver pasos» para ver el procedimiento.',
+        'sys',
+        this.sysExample,
+      ),
+      example(
+        'Derivada de x³ − 4x',
+        'En «Simbólico» el resultado sale con letras, no con números.',
+        'sym',
+        this.derivExample,
+      ),
+    ])
   }
 
   show(s: Section): void {
@@ -153,6 +190,8 @@ export class AlgebraView {
           label,
         ),
       ),
+      h('span', { class: 'spacer' }),
+      helpButton('algebra', () => this.help()),
     )
     this.body.replaceChildren(this.panels[s])
     requestAnimationFrame(() =>
@@ -324,6 +363,12 @@ export class AlgebraView {
     mf.addEventListener('input', (e) => {
       if ((e as InputEvent).inputType === 'insertLineBreak') run()
     })
+    this.eqExample = () => {
+      mf.value = 'x^{2}-5x+6=0'
+      variable.value = 'x'
+      run()
+      return true
+    }
     return h(
       'div',
       { class: 'alg-panel' },
@@ -393,11 +438,30 @@ export class AlgebraView {
         ]),
       )
     }
+    /** Coeficientes escritos por la persona (se pregunta antes de reemplazarlos). */
+    let edited = false
+    grid.addEventListener('input', () => (edited = true))
+    const confirmReset = (question: string) =>
+      !edited || confirmLoss(question, 'los números que escribiste en el sistema')
     sizeSel.addEventListener('change', () => {
+      if (!confirmReset('¿Cambiar el número de incógnitas?')) {
+        sizeSel.value = String(n)
+        return
+      }
       n = Number(sizeSel.value)
+      edited = false
       build()
     })
     build()
+    this.sysExample = () => {
+      if (!confirmReset('¿Reemplazar tu sistema con el del ejemplo?')) return false
+      n = 2
+      sizeSel.value = '2'
+      edited = false
+      build()
+      run()
+      return true
+    }
     const run = () => {
       grid.querySelectorAll('.invalid').forEach((e) => e.classList.remove('invalid'))
       try {
@@ -475,6 +539,12 @@ export class AlgebraView {
           {
             class: 'btn ghost-inline',
             onclick: () => {
+              if (
+                cells.flat().some((c) => c.value.trim()) &&
+                !confirmLoss('¿Vaciar el sistema?', 'todos los números del sistema')
+              )
+                return
+              edited = false
               cells.flat().forEach((c) => (c.value = ''))
             },
           },
@@ -1286,6 +1356,12 @@ export class AlgebraView {
       } catch (err) {
         this.fail(out, err)
       }
+    }
+    this.derivExample = () => {
+      mf.value = 'x^{3}-4x'
+      variable.value = 'x'
+      run('deriv')
+      return true
     }
     return h(
       'div',

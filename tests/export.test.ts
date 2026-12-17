@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { toExcelFormula } from '../src/export/excel-formula'
 import { buildDocx, imageSize } from '../src/export/docx-export'
 import { buildXlsx } from '../src/export/xlsx-export'
-import { emptyNotebook, type Notebook } from '../src/notebook/model'
+import { emptyNotebook, parseNotebook, type Notebook } from '../src/notebook/model'
 
 // PNG de 1×1 px.
 const PNG =
@@ -99,7 +99,7 @@ describe('toExcelFormula', () => {
 })
 
 describe('Exportar a Word', () => {
-  it('genera ecuaciones nativas, imagen, tabla y tamaño carta', async () => {
+  it('genera ecuaciones nativas, imagen, tabla y tamaño A4', async () => {
     const buf = await buildDocx(sample())
     const zip = await JSZip.loadAsync(buf)
     const xml = await zip.file('word/document.xml')!.async('string')
@@ -107,16 +107,14 @@ describe('Exportar a Word', () => {
     expect(xml).toContain('<m:f>') // fracción
     expect(xml).toContain('<m:nary>') // integral
     expect(xml).toContain('<w:tbl>')
-    expect(xml).toContain('w:w="12240"')
+    expect(xml).toContain('<w:pgSz w:w="11906" w:h="16838"')
     expect(Object.keys(zip.files).some((f) => f.startsWith('word/media/'))).toBe(true)
     expect(xml).toContain('Energía cinética (m = 2)')
   })
 
-  it('tamaño A4', async () => {
-    const nb = sample()
-    nb.meta.pageSize = 'A4'
-    const zip = await JSZip.loadAsync(await buildDocx(nb))
-    expect(await zip.file('word/document.xml')!.async('string')).toContain('w:w="11906"')
+  it('un cuaderno antiguo en Carta se abre en A4', () => {
+    const old = JSON.stringify({ ...sample(), meta: { ...sample().meta, pageSize: 'Letter' } })
+    expect(parseNotebook(old).meta.pageSize).toBe('A4')
   })
 })
 

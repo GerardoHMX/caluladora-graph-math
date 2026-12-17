@@ -26,7 +26,7 @@ trabajo**: cada cálculo, gráfica o tabla se puede agregar al cuaderno y export
 listo para entregar.
 
 - **Gratuita y de código abierto** (licencia MIT).
-- **En español**, con la notación habitual en México (`sen` en lugar de `sin`, página tamaño Carta).
+- **En español**, con la notación habitual en México (`sen` en lugar de `sin`).
 - **Sin conexión**: todo se calcula en la Mac; solo usa internet para avisar de versiones nuevas.
 
 ## Qué incluye

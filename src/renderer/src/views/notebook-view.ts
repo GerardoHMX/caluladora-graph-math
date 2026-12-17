@@ -8,11 +8,10 @@ import {
   parseNotebook,
   serializeNotebook,
   type Block,
-  type PageSize,
 } from '../../../notebook/model'
-import { h, svgToPng, tex, toast } from '../dom'
+import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
 import { EXAMPLE_TITLE, exampleBlocks } from '../example-notebook'
-import { openGuide } from '../guide-ui'
+import { helpButton, openGuide } from '../guide-ui'
 import { fmt } from '../pretty'
 import { indexToCol } from '@engine/index'
 import { state } from '../state'
@@ -26,7 +25,6 @@ export class NotebookView {
     title: HTMLInputElement
     author: HTMLInputElement
     date: HTMLInputElement
-    page: HTMLSelectElement
   }
 
   constructor() {
@@ -48,16 +46,6 @@ export class NotebookView {
         'aria-label': 'Fecha',
         oninput: (e: Event) => this.setMeta('date', (e.target as HTMLInputElement).value),
       }),
-      page: h(
-        'select',
-        {
-          'aria-label': 'Tamaño de página',
-          onchange: (e: Event) =>
-            this.setMeta('pageSize', (e.target as HTMLSelectElement).value as PageSize),
-        },
-        h('option', { value: 'Letter' }, 'Carta'),
-        h('option', { value: 'A4' }, 'A4'),
-      ),
     }
     this.org = h('input', {
       class: 'nb-org',
@@ -118,16 +106,7 @@ export class NotebookView {
         'PDF',
       ),
       h('button', { class: 'btn', onclick: () => void this.print() }, 'Imprimir'),
-      h(
-        'button',
-        {
-          class: 'btn help-q',
-          title: 'Cómo usar el cuaderno',
-          'aria-label': 'Cómo usar el cuaderno',
-          onclick: () => this.help(),
-        },
-        '?',
-      ),
+      helpButton('notebook', () => this.help()),
     )
 
     this.el = h(
@@ -145,7 +124,7 @@ export class NotebookView {
             { class: 'nb-header' },
             h('div', { class: 'nb-brand' }, this.org, this.logoBox),
             this.meta.title,
-            h('div', { class: 'nb-meta' }, this.meta.author, this.meta.date, this.meta.page),
+            h('div', { class: 'nb-meta' }, this.meta.author, this.meta.date),
           ),
           this.doc,
         ),
@@ -218,7 +197,6 @@ export class NotebookView {
     this.meta.title.value = meta.title
     this.meta.author.value = meta.author
     this.meta.date.value = meta.date
-    this.meta.page.value = meta.pageSize
     this.org.value = meta.organization ?? ''
     this.renderLogo()
     if (!blocks.length) {
@@ -262,8 +240,9 @@ export class NotebookView {
   async loadExample(): Promise<boolean> {
     if (
       state.notebook.blocks.length &&
-      !window.confirm(
-        'El ejemplo reemplaza el contenido del cuaderno. Si quieres conservarlo, cancela y guárdalo antes. ¿Continuar?',
+      !confirmLoss(
+        '¿Reemplazar el cuaderno con el ejemplo?',
+        'el contenido del cuaderno que no hayas guardado',
       )
     )
       return false
@@ -328,18 +307,11 @@ export class NotebookView {
           placeholder: 'Escribe una nota o explicación…',
           'aria-label': 'Nota',
           oninput: (e: Event) => {
-            const t = e.target as HTMLTextAreaElement
-            b.text = t.value
+            b.text = (e.target as HTMLTextAreaElement).value
             state.dirty = true
-            t.style.height = 'auto'
-            t.style.height = `${t.scrollHeight}px`
           },
         })
         ta.value = b.text
-        requestAnimationFrame(() => {
-          ta.style.height = 'auto'
-          ta.style.height = `${ta.scrollHeight}px`
-        })
         body = ta
         break
       }
@@ -495,12 +467,14 @@ export class NotebookView {
   }
 
   private confirmDiscard(question: string): boolean {
-    return !(state.dirty && state.notebook.blocks.length) || window.confirm(question)
+    return (
+      !state.unsavedWork ||
+      confirmLoss(question, 'lo que no hayas guardado del cuaderno, la hoja y la geometría')
+    )
   }
 
   async open(): Promise<void> {
-    if (!this.confirmDiscard('Hay cambios sin guardar. ¿Abrir otro cuaderno de todas formas?'))
-      return
+    if (!this.confirmDiscard('Hay cambios sin guardar. ¿Abrir otro cuaderno?')) return
     const res = await window.calc.openNotebook()
     if (res) this.load(res.json, res.path)
   }
@@ -524,15 +498,12 @@ export class NotebookView {
 
   /** Abre un cuaderno recibido desde Finder, preguntando si hay cambios sin guardar. */
   openFromFinder(json: string, path: string): void {
-    if (!this.confirmDiscard('Hay cambios sin guardar. ¿Abrir el cuaderno de todas formas?')) return
+    if (!this.confirmDiscard('Hay cambios sin guardar. ¿Abrir el cuaderno?')) return
     this.load(json, path)
   }
 
   newNotebook(): void {
-    if (
-      !this.confirmDiscard('Hay cambios sin guardar. ¿Empezar un cuaderno nuevo de todas formas?')
-    )
-      return
+    if (!this.confirmDiscard('Hay cambios sin guardar. ¿Empezar un cuaderno nuevo?')) return
     state.notebook = emptyNotebook()
     state.notebookPath = null
     state.dirty = false
@@ -552,10 +523,7 @@ export class NotebookView {
       if (kind === 'pdf') {
         document.body.classList.add('printing')
         try {
-          path = await window.calc.exportPdf(
-            state.notebook.meta.pageSize,
-            state.notebook.meta.title,
-          )
+          path = await window.calc.exportPdf(state.notebook.meta.title)
         } finally {
           document.body.classList.remove('printing')
         }
@@ -580,7 +548,7 @@ export class NotebookView {
     }
     document.body.classList.add('printing')
     try {
-      await window.calc.print(state.notebook.meta.pageSize)
+      await window.calc.print()
     } finally {
       document.body.classList.remove('printing')
     }

@@ -43,6 +43,14 @@ export function texEl(latex: string, cls = ''): HTMLSpanElement {
   return h('span', { class: `tex ${cls}`.trim(), html: tex(latex) })
 }
 
+/**
+ * Pregunta antes de vaciar, reemplazar o reiniciar algo. `lost` completa la frase «perderás…».
+ * Devuelve true si la persona decide continuar.
+ */
+export function confirmLoss(question: string, lost: string): boolean {
+  return window.confirm(`${question}\n\nSi continúas, perderás ${lost}. No se puede deshacer.`)
+}
+
 /** Mensaje breve flotante. */
 export function toast(message: string, kind: 'ok' | 'error' = 'ok'): void {
   document.querySelectorAll('.toast').forEach((t) => t.remove())

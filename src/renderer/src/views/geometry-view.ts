@@ -13,8 +13,8 @@ import {
   type P2,
 } from '@engine/index'
 import { newId, type GraphBlock, type ResultLine } from '../../../notebook/model'
-import { h, svgToPng, toast } from '../dom'
-import { openGuide } from '../guide-ui'
+import { confirmLoss, h, svgToPng, toast } from '../dom'
+import { helpButton, openGuide } from '../guide-ui'
 import { EXAMPLES_3D, type Example3D, type Kind3D } from '../guides'
 import { setupMathfield } from '../keypad'
 import { Interactive3D, render3d } from '../plot/plot3d'
@@ -254,16 +254,6 @@ export class GeometryView {
             },
             '+ Cuaderno',
           ),
-          h(
-            'button',
-            {
-              class: 'btn help-q',
-              title: 'Cómo usar las gráficas 3D',
-              'aria-label': 'Cómo usar las gráficas 3D',
-              onclick: () => this.help3d(),
-            },
-            '?',
-          ),
         ),
         this.view3d.el,
       ),
@@ -323,12 +313,20 @@ export class GeometryView {
         h(
           'div',
           { class: 'row-buttons' },
-          h('button', { class: 'btn', onclick: () => this.example2d() }, 'Ejemplo'),
+          h('button', { class: 'btn', onclick: () => this.helpPlane() }, 'Ejemplos'),
           h('button', { class: 'btn', onclick: () => this.clear2d() }, 'Vaciar'),
-          h('button', { class: 'btn', onclick: () => void this.copy2d() }, 'Copiar imagen'),
           h(
             'button',
-            { class: 'btn primary', onclick: () => void this.notebook2d() },
+            { class: 'btn', 'data-tour': 'plane-save', onclick: () => void this.copy2d() },
+            'Copiar imagen',
+          ),
+          h(
+            'button',
+            {
+              class: 'btn primary',
+              'data-tour': 'plane-save',
+              onclick: () => void this.notebook2d(),
+            },
             '+ Cuaderno',
           ),
         ),
@@ -356,6 +354,10 @@ export class GeometryView {
         { class: `alg-tab ${s === 'plane' ? 'active' : ''}`, onclick: () => this.show('plane') },
         'Geometría en el plano',
       ),
+      h('span', { class: 'spacer' }),
+      helpButton(s === '3d' ? 'space3d' : 'plane', () =>
+        s === '3d' ? this.help3d() : this.helpPlane(),
+      ),
     )
     this.body.replaceChildren(s === '3d' ? this.panel3d : this.panelPlane)
     if (s === 'plane') requestAnimationFrame(() => this.draw())
@@ -379,7 +381,7 @@ export class GeometryView {
     if (
       this.edited3d &&
       this.rows.length &&
-      !window.confirm('¿Reemplazar los objetos 3D actuales con el ejemplo?')
+      !confirmLoss('¿Reemplazar los objetos 3D con el ejemplo?', 'lo que tienes en Espacio 3D')
     )
       return false
     const r = state.angle === 'deg' ? (ex.rangeDeg ?? ex.range) : ex.range
@@ -965,27 +967,60 @@ export class GeometryView {
     })
   }
 
-  private example2d(): void {
-    if (this.geo.objects.length && !window.confirm('¿Reemplazar la construcción con el ejemplo?'))
-      return
+  private helpPlane(): void {
+    openGuide('plane', [
+      {
+        title: 'Triángulo rectángulo',
+        hint: 'Con su circunferencia y su ángulo recto. Mueve el punto C y mira las medidas.',
+        run: () =>
+          this.loadExample2d([
+            { id: 'A', kind: 'point', x: -3, y: -2 },
+            { id: 'B', kind: 'point', x: 3, y: -2 },
+            { id: 'C', kind: 'point', x: -3, y: 2.5 },
+            { id: 'T', kind: 'polygon', pts: ['A', 'B', 'C'] },
+            { id: 'h', kind: 'segment', a: 'B', b: 'C' },
+            { id: 'M', kind: 'midpoint', a: 'B', b: 'C' },
+            { id: 'cc', kind: 'circle', center: 'M', through: 'A' },
+            { id: 'ang', kind: 'angle', a: 'B', vertex: 'A', b: 'C' },
+          ]),
+      },
+      {
+        title: 'Rectas paralelas y perpendiculares',
+        hint: 'Mueve A o B: la paralela y la perpendicular por C se ajustan solas.',
+        run: () =>
+          this.loadExample2d([
+            { id: 'A', kind: 'point', x: -4, y: -2 },
+            { id: 'B', kind: 'point', x: 3, y: 0 },
+            { id: 'C', kind: 'point', x: 1, y: 3 },
+            { id: 'r', kind: 'line', a: 'A', b: 'B' },
+            { id: 'p', kind: 'parallel', line: 'r', through: 'C' },
+            { id: 'q', kind: 'perpendicular', line: 'r', through: 'C' },
+          ]),
+      },
+    ])
+  }
+
+  private loadExample2d(defs: GeoDef[]): boolean {
+    if (
+      this.geo.objects.length &&
+      !confirmLoss('¿Reemplazar la construcción con el ejemplo?', 'tu construcción')
+    )
+      return false
     this.geo.load([])
-    this.pending = []
-    this.relationText = ''
-    const g = this.geo
-    g.add({ id: 'A', kind: 'point', x: -3, y: -2 })
-    g.add({ id: 'B', kind: 'point', x: 3, y: -2 })
-    g.add({ id: 'C', kind: 'point', x: -3, y: 2.5 })
-    g.add({ id: 'T', kind: 'polygon', pts: ['A', 'B', 'C'] })
-    g.add({ id: 'h', kind: 'segment', a: 'B', b: 'C' })
-    g.add({ id: 'M', kind: 'midpoint', a: 'B', b: 'C' })
-    g.add({ id: 'cc', kind: 'circle', center: 'M', through: 'A' })
-    g.add({ id: 'ang', kind: 'angle', a: 'B', vertex: 'A', b: 'C' })
+    for (const d of defs) this.geo.add(d)
+    this.boardWin = { xmin: -8, xmax: 8, ymin: -6, ymax: 6 }
+    this.setTool('move')
     this.persist()
     this.draw()
+    return true
   }
 
   private clear2d(): void {
-    if (this.geo.objects.length && !window.confirm('¿Borrar toda la construcción?')) return
+    if (
+      this.geo.objects.length &&
+      !confirmLoss('¿Vaciar la construcción?', 'todo lo que has dibujado')
+    )
+      return
     this.geo.load([])
     this.pending = []
     this.relationText = ''

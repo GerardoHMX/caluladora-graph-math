@@ -57,6 +57,10 @@ const keypad = new Keypad({
     else mf.blur()
   },
   sd: () => calcView.toggleLast(),
+  calculator: () => {
+    show('calc')
+    return calcView.field
+  },
 })
 
 const VIEW_NAMES: Record<ViewId, string> = {
@@ -240,6 +244,9 @@ function renderHeader(): void {
   document.title = `Calculadora Gráfica — ${state.notebook.meta.title}${state.dirty ? ' •' : ''}`
 }
 
+/** Las preferencias ya se cargaron (antes no se sabe qué recorridos se han visto). */
+let started = false
+
 function show(id: ViewId): void {
   // El modo calculadora solo tiene Cálculo: otra vista vuelve a la ventana completa.
   if (compact && id !== 'calc') void setCompact(false)
@@ -252,18 +259,11 @@ function show(id: ViewId): void {
   offerGuide()
 }
 
-/** La primera vez que se entra al Cuaderno o al Espacio 3D se ofrece su recorrido. */
+/** La primera vez que se entra a una sección se ofrece su recorrido (no en modo calculadora). */
 function offerGuide(): void {
   closeGuide()
-  const id: GuideId | null =
-    current === 'notebook'
-      ? 'notebook'
-      : current === 'geometry' && geometryView.is3D
-        ? 'space3d'
-        : current === 'tools'
-          ? 'tools'
-          : null
-  if (!id || settings.guidesSeen.includes(id)) return
+  const id: GuideId = current === 'geometry' ? (geometryView.is3D ? 'space3d' : 'plane') : current
+  if (!started || compact || settings.guidesSeen.includes(id)) return
   offerTour(id, () => {
     settings.guidesSeen = [...settings.guidesSeen, id]
     saveSettings()
@@ -388,6 +388,7 @@ function setTheme(pref: ThemePref): void {
 }
 applySettings()
 state.on('angle', saveSettings)
+started = true
 
 const settingsController = {
   get: () => ({
@@ -476,7 +477,7 @@ void window.calc.getWindowMode().then((r) => {
   if (compact) {
     show('calc')
     fitCompactWindow()
-  }
+  } else offerGuide()
   renderHeader()
 })
 

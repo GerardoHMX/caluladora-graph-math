@@ -7,7 +7,8 @@ export const NOTEBOOK_FORMAT = 'calcnb'
 export const NOTEBOOK_VERSION = 1
 
 export type AngleMode = 'deg' | 'rad'
-export type PageSize = 'Letter' | 'A4'
+/** Todo se entrega en A4 (el campo se conserva en el archivo para las versiones anteriores). */
+export type PageSize = 'A4'
 
 export interface HeadingBlock {
   id: string
@@ -166,7 +167,7 @@ export function emptyNotebook(): Notebook {
       title: 'Cuaderno sin título',
       author: '',
       date: new Date().toISOString().slice(0, 10),
-      pageSize: 'Letter',
+      pageSize: 'A4',
     },
     blocks: [],
     variables: {},
@@ -197,7 +198,7 @@ export function parseNotebook(json: string): Notebook {
   const base = emptyNotebook()
   return {
     ...base,
-    meta: { ...base.meta, ...nb.meta },
+    meta: { ...base.meta, ...nb.meta, pageSize: 'A4' },
     blocks,
     variables: typeof nb.variables === 'object' && nb.variables !== null ? nb.variables : {},
     sheet: typeof nb.sheet === 'object' && nb.sheet !== null ? nb.sheet : undefined,

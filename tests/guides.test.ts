@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Calculator, space3d } from '@engine/index'
+import { Calculator, displayValue, Sheet, space3d } from '@engine/index'
 import { exampleBlocks } from '../src/renderer/src/example-notebook'
-import { EXAMPLES_3D, GUIDES } from '../src/renderer/src/guides'
+import { EXAMPLES_3D, GUIDES, SHEET_EXAMPLES } from '../src/renderer/src/guides'
 import { emptyNotebook, parseNotebook, serializeNotebook } from '../src/notebook/model'
 
 describe('Guías', () => {
@@ -42,5 +42,36 @@ describe('Cuaderno de ejemplo', () => {
     expect(blocks.find((b) => b.type === 'calc')!.resultValue).toBe(20)
     const nb = { ...emptyNotebook(), blocks }
     expect(parseNotebook(serializeNotebook(nb)).blocks).toHaveLength(blocks.length)
+  })
+})
+
+describe('Ejemplos de la hoja', () => {
+  const load = (i: number) => {
+    const ex = SHEET_EXAMPLES[i]!
+    const sheet = new Sheet()
+    for (const [a, v] of Object.entries(ex.cells)) sheet.set(a, v)
+    for (const [a, n] of ex.fill) sheet.fillDown(a, n)
+    return (a: string) => displayValue(sheet.get(a))
+  }
+  it('calificaciones', () => {
+    const v = load(0)
+    expect(['E2', 'E3', 'E4', 'E5', 'E7'].map(v)).toEqual(['9', '7', '5', '9', '7.5'])
+    expect(['F2', 'F3', 'F4', 'F5'].map(v)).toEqual([
+      'Aprobada',
+      'Aprobada',
+      'Reprobada',
+      'Aprobada',
+    ])
+  })
+  it('energía cinética', () => {
+    const v = load(1)
+    expect(['C2', 'C3', 'C4', 'C5', 'C6', 'C8'].map(v)).toEqual([
+      '25',
+      '100',
+      '225',
+      '400',
+      '625',
+      '1375',
+    ])
   })
 })

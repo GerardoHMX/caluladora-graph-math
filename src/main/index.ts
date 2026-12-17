@@ -118,12 +118,12 @@ function registerIpc(): void {
     return target
   })
 
-  ipcMain.handle('nb:pdf', async (e, pageSize: 'Letter' | 'A4', title: string) => {
+  ipcMain.handle('nb:pdf', async (e, title: string) => {
     const win = winOf(e)
     const target = await askSavePath(win, title, 'pdf', 'PDF')
     if (!target) return null
     const data = await win.webContents.printToPDF({
-      pageSize,
+      pageSize: 'A4',
       printBackground: true,
       margins: { top: 0.6, bottom: 0.6, left: 0.7, right: 0.7 }, // pulgadas
     })
@@ -134,9 +134,9 @@ function registerIpc(): void {
 
   ipcMain.handle(
     'nb:print',
-    (e, pageSize: 'Letter' | 'A4') =>
+    (e) =>
       new Promise<void>((resolve) => {
-        winOf(e).webContents.print({ pageSize, printBackground: true }, () => resolve())
+        winOf(e).webContents.print({ pageSize: 'A4', printBackground: true }, () => resolve())
       }),
   )
 
@@ -274,9 +274,7 @@ function createWindow(): void {
     if (confirmedClose) return
     e.preventDefault()
     win.webContents
-      .executeJavaScript(
-        'Boolean(window.__app && window.__app.state.dirty && window.__app.state.notebook.blocks.length)',
-      )
+      .executeJavaScript('Boolean(window.__app && window.__app.state.unsavedWork)')
       .catch(() => false)
       .then((dirty: boolean) => {
         if (dirty) {
@@ -285,8 +283,9 @@ function createWindow(): void {
             buttons: ['Cancelar', 'Cerrar sin guardar'],
             defaultId: 0,
             cancelId: 0,
-            message: 'El cuaderno tiene cambios sin guardar.',
-            detail: 'Si cierras ahora, se perderán.',
+            message: 'Hay cambios sin guardar.',
+            detail:
+              'Si cierras ahora, perderás lo que no hayas guardado del cuaderno, la hoja y la geometría.',
           })
           if (choice === 0) {
             quitting = false

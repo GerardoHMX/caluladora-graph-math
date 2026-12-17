@@ -10,7 +10,8 @@ import {
   type SolutionBlock,
   type TableBlock,
 } from '../../../notebook/model'
-import { h, svgToPng, tex, toast } from '../dom'
+import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
+import { helpButton, openGuide, tourViews } from '../guide-ui'
 import { InteractivePlot, renderSvg, type Scene } from '../plot/plotter'
 import { fmt } from '../pretty'
 import { state } from '../state'
@@ -84,6 +85,12 @@ export class StatsView {
   private plotTitle = ''
   private last: SolutionBlock | null = null
   private lastTable: TableBlock | null = null
+  /** Datos del último ejemplo: si no han cambiado, se reemplazan sin preguntar. */
+  private exampleData = ''
+  /** Ejemplos de la ayuda (los definen los paneles). */
+  private oneVarExample = () => {}
+  private regExample = () => {}
+  private normalExample = () => {}
 
   constructor() {
     const ta = (label: string, value: string) => {
@@ -135,6 +142,11 @@ export class StatsView {
           {
             class: 'btn',
             onclick: () => {
+              if (
+                (this.xs.value + this.ys.value + this.fs.value).trim() &&
+                !confirmLoss('¿Vaciar los datos?', 'lo que tienes en las columnas X, Y y Frec')
+              )
+                return
               this.xs.value = ''
               this.ys.value = ''
               this.fs.value = ''
@@ -165,10 +177,18 @@ export class StatsView {
       'div',
       { class: 'graph-toolbar' },
       h('span', { class: 'spacer' }),
-      h('button', { class: 'btn', onclick: () => void this.copyImage() }, 'Copiar imagen'),
       h(
         'button',
-        { class: 'btn primary', onclick: () => void this.graphToNotebook() },
+        { class: 'btn', 'data-tour': 'stats-plot', onclick: () => void this.copyImage() },
+        'Copiar imagen',
+      ),
+      h(
+        'button',
+        {
+          class: 'btn primary',
+          'data-tour': 'stats-plot',
+          onclick: () => void this.graphToNotebook(),
+        },
         '+ Gráfica al cuaderno',
       ),
     )
@@ -194,7 +214,73 @@ export class StatsView {
       ),
     )
     this.updateCount()
+    this.exampleData = this.dataKey()
     this.show('desc')
+    tourViews.stats = (view) => this.show(view as Section)
+  }
+
+  private dataKey(): string {
+    return JSON.stringify([this.xs.value, this.ys.value, this.fs.value])
+  }
+
+  /** Si hay datos propios, avisa de que se borrarán. */
+  private confirmReplace(question: string): boolean {
+    const own =
+      (this.xs.value + this.ys.value + this.fs.value).trim() !== '' &&
+      this.dataKey() !== this.exampleData
+    return !own || confirmLoss(question, 'lo que tienes en las columnas X, Y y Frec')
+  }
+
+  /** Pone los datos de un ejemplo; pregunta si hay datos propios. */
+  private useData(x: string[], y: string[] = []): boolean {
+    if (!this.confirmReplace('¿Reemplazar tus datos con los del ejemplo?')) return false
+    this.xs.value = x.join('\n')
+    this.ys.value = y.join('\n')
+    this.fs.value = ''
+    this.exampleData = this.dataKey()
+    this.updateCount()
+    return true
+  }
+
+  private help(): void {
+    openGuide('stats', [
+      {
+        title: 'Promedio y desviación de un grupo',
+        hint: 'Las calificaciones de 12 estudiantes: media, mediana, moda y más.',
+        run: () => {
+          if (!this.useData(['8', '7', '9', '6', '8', '10', '7', '8', '5', '9', '8', '7']))
+            return false
+          this.show('desc')
+          this.oneVarExample()
+          return true
+        },
+      },
+      {
+        title: 'Predecir con una regresión',
+        hint: 'Horas de estudio (X) y calificación (Y): ¿cuánto sacaría con 9 horas?',
+        run: () => {
+          if (
+            !this.useData(
+              ['1', '2', '3', '4', '5', '6', '7', '8'],
+              ['5.1', '5.6', '6.4', '6.9', '7.3', '8.2', '8.6', '9.1'],
+            )
+          )
+            return false
+          this.show('reg')
+          this.regExample()
+          return true
+        },
+      },
+      {
+        title: 'Probabilidad con la normal',
+        hint: 'Estaturas con media 170 cm y desviación 10: ¿cuántas hay entre 160 y 180?',
+        run: () => {
+          this.show('dist')
+          this.normalExample()
+          return true
+        },
+      },
+    ])
   }
 
   show(s: Section): void {
@@ -211,6 +297,8 @@ export class StatsView {
           label,
         ),
       ),
+      h('span', { class: 'spacer' }),
+      helpButton('stats', () => this.help()),
     )
     this.body.replaceChildren(this.panels[s])
     this.out.replaceChildren()
@@ -313,6 +401,7 @@ export class StatsView {
             {
               class: 'btn primary',
               onclick: () => {
+                if (!this.confirmReplace('¿Reemplazar tus datos con los del archivo?')) return
                 const col = (s: HTMLSelectElement) =>
                   s.value === '' ? '' : t.rows.map((r) => r[Number(s.value)] ?? '').join('\n')
                 this.xs.value = col(sx)
@@ -655,6 +744,7 @@ export class StatsView {
         this.fail(err)
       }
     }
+    this.oneVarExample = one
     return h(
       'div',
       { class: 'alg-options' },
@@ -741,6 +831,13 @@ export class StatsView {
       () => (degree.style.display = kind.value === 'poly' ? '' : 'none'),
     )
     degree.style.display = 'none'
+    this.regExample = () => {
+      kind.value = 'linear'
+      degree.style.display = 'none'
+      run()
+      xPred.value = '9'
+      predict()
+    }
     return h(
       'div',
       { class: 'alg-panel' },
@@ -1034,6 +1131,15 @@ export class StatsView {
       } catch (err) {
         this.fail(err)
       }
+    }
+    this.normalExample = () => {
+      sel.value = 'normal'
+      syncParams()
+      paramInputs[0]!.value = '170'
+      paramInputs[1]!.value = '10'
+      a.value = '160'
+      b.value = '180'
+      run()
     }
     return h(
       'div',

@@ -37,11 +37,8 @@ import type {
 import { indexToCol } from '../engine/tools/sheet'
 import { normalizeLatex } from './latex'
 
-/** Tamaños de página en twips (1/1440 in) y ancho útil en píxeles a 96 ppp. */
-const PAGES = {
-  Letter: { width: 12240, height: 15840 },
-  A4: { width: 11906, height: 16838 },
-} as const
+/** Tamaño de página en twips (1/1440 in) y ancho útil en píxeles a 96 ppp. */
+const PAGE = { width: 11906, height: 16838 } // A4
 const MARGIN = 1440 // 1 pulgada
 
 function equation(latex: string): DocxMath {
@@ -321,7 +318,7 @@ export function imageSize(data: Buffer, type: 'png' | 'jpg'): { width: number; h
 }
 
 export async function buildDocx(nb: Notebook): Promise<Buffer> {
-  const page = PAGES[nb.meta.pageSize] ?? PAGES.Letter
+  const page = PAGE
   const contentWidthPx = Math.floor(((page.width - 2 * MARGIN) / 1440) * 96)
   const metaLine = [nb.meta.author, formatDate(nb.meta.date)].filter(Boolean).join(' · ')
 

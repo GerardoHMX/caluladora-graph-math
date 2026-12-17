@@ -25,7 +25,8 @@ import {
   type ResultLine,
   type TableBlock,
 } from '../../../notebook/model'
-import { h, svgToPng, tex, toast } from '../dom'
+import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
+import { helpButton, openGuide } from '../guide-ui'
 import { setupMathfield } from '../keypad'
 import {
   InteractivePlot,
@@ -99,6 +100,8 @@ export class GraphView {
   }
   private readonly tableBody: HTMLElement
   private timer = 0
+  /** Funciones del último ejemplo: si no han cambiado, se reemplazan sin preguntar. */
+  private exampleKey = ''
   private readonly params = new Map<string, Param>()
   private readonly paramBox: HTMLElement
 
@@ -256,7 +259,11 @@ export class GraphView {
         ),
       ),
       this.resultList,
-      h('button', { class: 'btn ghost', onclick: () => this.clearResults() }, 'Borrar resultados'),
+      h(
+        'button',
+        { class: 'btn ghost', onclick: () => this.askClearResults() },
+        'Borrar resultados',
+      ),
     )
 
     const toolbar = h(
@@ -277,14 +284,23 @@ export class GraphView {
         '3D',
       ),
       h('span', { class: 'spacer' }),
-      h('button', { class: 'btn', onclick: () => void this.copyImage() }, 'Copiar imagen'),
+      h(
+        'button',
+        { class: 'btn', 'data-tour': 'graph-save', onclick: () => void this.copyImage() },
+        'Copiar imagen',
+      ),
       h('button', { class: 'btn', onclick: () => void this.saveImage('png') }, 'PNG'),
       h('button', { class: 'btn', onclick: () => void this.saveImage('svg') }, 'SVG'),
       h(
         'button',
-        { class: 'btn primary', onclick: () => void this.graphToNotebook() },
+        {
+          class: 'btn primary',
+          'data-tour': 'graph-save',
+          onclick: () => void this.graphToNotebook(),
+        },
         '+ Cuaderno',
       ),
+      helpButton('graph', () => this.help()),
     )
 
     this.el = h(
@@ -297,11 +313,58 @@ export class GraphView {
     // Ejemplo de la especificación: y = x² − 4 e y = x + 2.
     this.addRow('x^{2}-4')
     this.addRow('x+2')
+    this.exampleKey = this.rowsKey()
     this.syncWindowInputs()
     state.on('angle', () => this.recompileAll())
   }
 
   // ---------------------------------------------------------------- funciones
+
+  private rowsKey(): string {
+    return JSON.stringify(this.rows.map((r) => [r.kind, r.field.value, r.field2.value]))
+  }
+
+  private help(): void {
+    openGuide('graph', [
+      {
+        title: 'Dónde se cortan dos funciones',
+        hint: 'Una parábola y una recta, con sus intersecciones marcadas.',
+        run: () => this.loadExample(['x^{2}-4', 'x+2'], () => this.run('intersect')),
+      },
+      {
+        title: 'Cómo cambia una parábola: a·x² + b·x + c',
+        hint: 'Mueve los deslizadores a, b y c, y mira qué hace cada uno.',
+        run: () => this.loadExample(['a x^{2}+b x+c']),
+      },
+      {
+        title: 'Área bajo la curva y = x² de 0 a 3',
+        hint: 'La integral sombrea el área. Cambia los límites y pulsa ∫ dx.',
+        run: () =>
+          this.loadExample(['x^{2}'], () => {
+            this.ia.value = '0'
+            this.ib.value = '3'
+            this.run('integral')
+          }),
+      },
+    ])
+  }
+
+  private loadExample(functions: string[], then?: () => void): boolean {
+    if (
+      this.rows.some((r) => r.field.value.trim()) &&
+      this.rowsKey() !== this.exampleKey &&
+      !confirmLoss('¿Reemplazar tus funciones con las del ejemplo?', 'lo que tienes en Gráficas')
+    )
+      return false
+    this.rows = []
+    this.results = []
+    for (const f of functions) this.addRow(f)
+    this.exampleKey = this.rowsKey()
+    this.setWindow({ xmin: -10, xmax: 10, ymin: -10, ymax: 10 })
+    this.renderResults()
+    then?.()
+    return true
+  }
 
   private addRow(latex: string, kind: FnKind = 'y'): void {
     if (this.rows.length >= MAX_FUNCTIONS) {
@@ -911,6 +974,15 @@ export class GraphView {
         ),
       ),
     )
+  }
+
+  private askClearResults(): void {
+    if (
+      this.results.length &&
+      !confirmLoss('¿Borrar los resultados?', 'la lista de resultados y sus marcas en la gráfica')
+    )
+      return
+    this.clearResults()
   }
 
   private clearResults(): void {

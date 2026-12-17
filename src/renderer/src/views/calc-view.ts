@@ -4,7 +4,8 @@
 import { MathfieldElement } from 'mathlive'
 import { CalcError, expandConstants, type CalcResult } from '@engine/index'
 import { newId, type CalcBlock } from '../../../notebook/model'
-import { h, tex, toast } from '../dom'
+import { confirmLoss, h, tex, toast } from '../dom'
+import { helpButton, openGuide } from '../guide-ui'
 import { setupMathfield } from '../keypad'
 import { state } from '../state'
 
@@ -85,7 +86,7 @@ export class CalcView {
         h('h2', {}, 'Historial'),
         this.panelCount,
         h('span', { class: 'spacer' }),
-        h('button', { class: 'btn small', onclick: () => this.clear() }, 'Borrar'),
+        h('button', { class: 'btn small', onclick: () => this.askClear() }, 'Borrar'),
       ),
       this.panelList,
       h('p', { class: 'hist-empty muted' }, 'No hay operaciones en el historial.'),
@@ -100,6 +101,7 @@ export class CalcView {
         { class: 'calc-entry' },
         h('div', { class: 'calc-field-wrap' }, this.field, this.error),
         h('button', { class: 'btn primary exe', onclick: () => this.execute() }, 'EXE'),
+        helpButton('calc', () => this.help()),
       ),
     )
     state.on('angle', () => this.field.focus())
@@ -108,6 +110,38 @@ export class CalcView {
 
   focus(): void {
     requestAnimationFrame(() => this.field.focus())
+  }
+
+  private help(): void {
+    const example = (title: string, hint: string, latex: string) => ({
+      title,
+      hint,
+      run: () => {
+        // Se conserva lo que se estuviera escribiendo.
+        const draft = this.field.value
+        this.field.value = latex
+        this.execute()
+        this.field.value = draft
+        return true
+      },
+    })
+    openGuide('calc', [
+      example(
+        'Suma de fracciones: 1/3 + 1/6',
+        'El resultado sale como fracción; «S⇔D» lo pasa a decimal.',
+        '\\frac{1}{3}+\\frac{1}{6}',
+      ),
+      example(
+        'Seno de 30°',
+        'Con el signo de grados da 1/2, tanto en DEG como en RAD.',
+        '\\operatorname{sen}\\left(30^{\\circ}\\right)',
+      ),
+      example(
+        'Integral de x² entre 0 y 3',
+        'Es el área bajo la curva. La plantilla ∫ está en la pestaña f(x).',
+        '\\int_{0}^{3}x^{2}\\,dx',
+      ),
+    ])
   }
 
   execute(): void {
@@ -138,7 +172,14 @@ export class CalcView {
     return this.entries.length
   }
 
-  /** Vacía el historial (botón «Borrar» del panel). */
+  /** Botón «Borrar» del panel. */
+  private askClear(): void {
+    if (this.entries.length && !confirmLoss('¿Borrar el historial?', 'la lista de operaciones'))
+      return
+    this.clear()
+  }
+
+  /** Vacía el historial. */
   clear(): void {
     this.entries = []
     this.recall = null

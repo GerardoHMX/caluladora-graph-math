@@ -563,6 +563,9 @@ math-field::part(virtual-keyboard-toggle) {
   min-height: 52px;
   padding: 8px 10px;
 }
+.calc-entry .help-q {
+  height: 52px;
+}
 .exe {
   height: 52px;
   padding: 0 22px;
@@ -1643,8 +1646,7 @@ input.num.wide-num {
   gap: 8px;
   margin-top: 8px;
 }
-.nb-meta input,
-.nb-meta select {
+.nb-meta input {
   background: var(--paper-field);
   color: var(--paper-ink);
   border-color: var(--paper-line);
@@ -1689,6 +1691,8 @@ input.num.wide-num {
 }
 .blk-note {
   width: 100%;
+  /* El alto sigue al texto, también al cambiar el ancho de la ventana. */
+  field-sizing: content;
   font-family: inherit;
   font-size: 14px;
   line-height: 1.5;
@@ -1796,8 +1800,24 @@ body.no-keypad .keypad {
 }
 .keypad-status {
   display: flex;
+  align-items: center;
   gap: 6px;
-  height: 18px;
+}
+.demo-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.key.demo {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  transform: scale(0.96);
+  z-index: 1;
 }
 .ind {
   font-size: 11px;
@@ -2107,6 +2127,7 @@ body[data-keypad='large'] .k-op {
 }
 .modal.guide {
   position: relative;
+  min-width: 0;
   width: min(620px, 90vw);
   max-height: 88vh;
   overflow-y: auto;
@@ -2190,7 +2211,7 @@ body[data-keypad='large'] .k-op {
 }
 .tour-card {
   position: fixed;
-  width: 320px;
+  width: min(320px, calc(100vw - 24px));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2202,10 +2223,24 @@ body[data-keypad='large'] .k-op {
     0 0 0 0.5px var(--border),
     0 12px 40px rgb(0 0 0 / 0.3);
 }
+/* Arriba en Cálculo, para no tapar la entrada; abajo en las demás. Deja libre el teclado. */
 .tour-offer {
-  right: 20px;
+  right: 400px;
   bottom: 20px;
   z-index: 40;
+}
+body[data-keypad='small'] .tour-offer {
+  right: 350px;
+}
+body[data-keypad='large'] .tour-offer {
+  right: 470px;
+}
+body.no-keypad .tour-offer {
+  right: 20px;
+}
+body[data-view='calc'] .tour-offer {
+  top: 72px;
+  bottom: auto;
 }
 
 /* ------------------------------------------------------------------ ventana estrecha */
@@ -2245,6 +2280,19 @@ body[data-keypad='large'] .k-op {
     overflow: visible;
     border: 0;
     border-top: 1px solid var(--border);
+  }
+  /* Cuaderno: menos margen; el autor ocupa su línea y debajo va la fecha. */
+  .nb-scroll {
+    padding: 12px;
+  }
+  .nb-page {
+    padding: 24px 20px;
+  }
+  .nb-meta {
+    flex-wrap: wrap;
+  }
+  .nb-meta input[type='text'] {
+    flex: 1 1 100%;
   }
   /* Constantes: los botones de cada fila pasan a otra línea. */
   .const-table {
@@ -2357,7 +2405,6 @@ body[data-keypad='large'] .k-op {
     padding: 0;
     border-radius: 0;
   }
-  .nb-meta select,
   .logo-add,
   .logo-remove {
     display: none;
@@ -2387,9 +2434,6 @@ body[data-keypad='large'] .k-op {
   }
   .blk-note {
     border: 0;
-    /* El alto se midió con el ancho de la pantalla; en papel se ajusta al texto. */
-    field-sizing: content;
-    height: auto !important;
   }
   .blk-heading {
     break-after: avoid;
@@ -2519,6 +2563,10 @@ body.compact .calc-error:empty {
   display: none;
 }
 body.compact .exe {
+  display: none;
+}
+
+body.compact .help-q {
   display: none;
 }
 

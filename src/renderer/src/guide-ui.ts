@@ -15,6 +15,12 @@ export interface GuideExample {
 /** Cómo abrir los apartados de una sección durante su recorrido (lo registra cada vista). */
 export const tourViews: Partial<Record<GuideId, (view: string) => void>> = {}
 
+/** Botón «?» de una sección. */
+export function helpButton(id: GuideId, open: () => void): HTMLButtonElement {
+  const title = GUIDES[id].title
+  return h('button', { class: 'btn help-q', title, 'aria-label': title, onclick: open }, '?')
+}
+
 let closeOpen: (() => void) | null = null
 
 /** Cierra el panel, el recorrido o el aviso que esté abierto. */
