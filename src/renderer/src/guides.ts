@@ -90,13 +90,13 @@ export const GUIDES: Record<GuideId, Guide> = {
         target: '.keypad [data-key="SHIFT"]',
         view: 'calc',
         title: 'SHIFT: la función naranja',
-        text: 'Púlsala y suéltala; se enciende la «S». La siguiente tecla hará lo naranja, arriba a la izquierda. Para cancelar, púlsala otra vez.',
+        text: 'Púlsala y suéltala: la tecla se enciende. La siguiente tecla hará lo naranja, arriba a la izquierda. Para cancelar, púlsala otra vez.',
       },
       {
         target: '.keypad [data-key="ALPHA"]',
         view: 'calc',
         title: 'ALPHA: las letras rojas',
-        text: 'Se enciende la «A» y la siguiente tecla escribe su letra, arriba a la derecha. Sirven para guardar números.',
+        text: 'La tecla se enciende y la siguiente tecla escribe su letra, arriba a la derecha. Sirven para guardar números.',
       },
       {
         target: '.keypad [data-key="◀"], .keypad [data-key="▶"]',

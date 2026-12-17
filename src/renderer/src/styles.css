@@ -49,7 +49,7 @@
   --key-del-fg: #c4000f;
   --key-shadow: rgb(0 0 0 / 0.13);
   --key-hover: 0.965;
-  --shift: #c93400;
+  --shift: #b85c00;
   --alpha: #d70015;
   /* Pantalla LCD del modo calculadora */
   --lcd-bg: #dfe6d4;
@@ -1824,23 +1824,18 @@ body.no-keypad .keypad {
   transform: scale(0.96);
   z-index: 1;
 }
-.ind {
-  font-size: 11px;
+/* SHIFT o ALPHA activas: aviso arriba y la propia tecla encendida. */
+.mode-text {
+  font-size: 12px;
   font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 4px;
-  opacity: 0.2;
-  color: #ffffff;
+  white-space: nowrap;
+  color: var(--shift);
 }
-.ind-shift {
-  background: var(--shift);
+.keypad.alpha-on .mode-text {
+  color: var(--alpha);
 }
-.ind-alpha {
-  background: var(--alpha);
-}
-.keypad.shift-on .ind-shift,
-.keypad.alpha-on .ind-alpha {
-  opacity: 1;
+.keypad-status:has(.demo-text:not(:empty)) .mode-text {
+  display: none;
 }
 .keypad-tabs {
   display: flex;
@@ -1956,6 +1951,14 @@ body.no-keypad .keypad {
   font-weight: 700;
   font-size: 13.5px;
 }
+.keypad.shift-on .k-shift,
+.keypad.alpha-on .k-alpha {
+  color: #ffffff;
+  background: var(--shift);
+}
+.keypad.alpha-on .k-alpha {
+  background: var(--alpha);
+}
 .k-del {
   background: var(--key-del);
   color: var(--key-del-fg);
@@ -2037,8 +2040,8 @@ body[data-keypad='large'] .k-op {
   position: relative;
   width: min(620px, 92vw);
   max-height: 88vh;
-  overflow-y: auto;
-  padding: 22px 28px 26px;
+  overflow: hidden auto;
+  padding: 22px 44px 26px 28px;
   gap: 4px;
 }
 .modal.settings h2 {
@@ -2092,13 +2095,21 @@ body[data-keypad='large'] .k-op {
   position: relative;
   width: min(820px, 90vw);
   max-height: 86vh;
-  overflow-y: auto;
-  padding: 26px 34px;
+  overflow: hidden auto;
+  padding: 26px 44px 26px 34px;
 }
+/* Cerrar: se queda fijo arriba al desplazarse. No ocupa alto en la columna y tiene su propio
+   margen a la derecha (44 px en cada ventana), para no tapar el contenido. */
 .manual-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  flex: none;
+  align-self: flex-end;
+  margin: -12px -34px -22px 0;
+}
+.modal.settings .manual-close {
+  margin-bottom: -16px;
 }
 .manual-body h1 {
   font-size: 24px;
@@ -2154,12 +2165,12 @@ body[data-keypad='large'] .k-op {
   min-width: 0;
   width: min(620px, 90vw);
   max-height: 88vh;
-  overflow-y: auto;
-  padding: 24px 28px;
+  overflow: hidden auto;
+  padding: 24px 44px 24px 28px;
 }
 .guide h2 {
   font-size: 20px;
-  margin: 0 32px 0 0;
+  margin: 0;
 }
 .guide h3 {
   margin-top: 6px;

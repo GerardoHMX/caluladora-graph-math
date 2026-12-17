@@ -375,6 +375,8 @@ export class Keypad {
   private active: MathfieldElement | null = null
   private grid!: HTMLElement
   private tabs!: HTMLElement
+  /** Aviso de que SHIFT o ALPHA esperan la siguiente tecla; vacío si no están activas. */
+  private readonly modeText = h('span', { class: 'mode-text', role: 'status' })
   /** Teclas pulsadas hasta ahora en una demostración. */
   private readonly demoText = h('span', { class: 'demo-text', role: 'status' })
   /** Cambia al empezar otra demostración o al pulsar una tecla: la anterior se detiene. */
@@ -422,8 +424,7 @@ export class Keypad {
       h(
         'div',
         { class: 'keypad-status' },
-        h('span', { class: 'ind ind-shift' }, 'S'),
-        h('span', { class: 'ind ind-alpha' }, 'A'),
+        this.modeText,
         this.demoText,
         h('button', { class: 'chip', onclick: () => this.help() }, '¿Cómo se usa?'),
       ),
@@ -431,6 +432,22 @@ export class Keypad {
       this.grid,
     )
     this.renderKeys()
+  }
+
+  /** Muestra si SHIFT o ALPHA están activas: en la propia tecla y con un aviso de qué sigue. */
+  private showMode(): void {
+    this.el.classList.toggle('shift-on', this.shift)
+    this.el.classList.toggle('alpha-on', this.alpha)
+    this.modeText.textContent = this.shift
+      ? 'SHIFT: elige lo naranja'
+      : this.alpha
+        ? 'ALPHA: elige una letra roja'
+        : ''
+    for (const [cls, on] of [
+      ['k-shift', this.shift],
+      ['k-alpha', this.alpha],
+    ] as const)
+      this.grid.querySelector(`.${cls}`)?.setAttribute('aria-pressed', String(on))
   }
 
   private showTab(id: TabId): void {
@@ -550,8 +567,7 @@ export class Keypad {
         return btn
       }),
     )
-    this.el.classList.toggle('shift-on', this.shift)
-    this.el.classList.toggle('alpha-on', this.alpha)
+    this.showMode()
     this.fitLabels()
   }
 
@@ -589,8 +605,7 @@ export class Keypad {
       this.alpha = false
     }
     this.run(action)
-    this.el.classList.toggle('shift-on', this.shift)
-    this.el.classList.toggle('alpha-on', this.alpha)
+    this.showMode()
   }
 
   private run(action: Action): void {

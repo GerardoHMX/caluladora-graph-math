@@ -283,6 +283,8 @@ Orden: 7.1–7.4 y 7.6 (lo más útil), luego 7.5, luego 7.7 y 7.8.
 - [x] 7.23 Tecla **S⇔D** junto a EXE en el teclado (antes solo con SHIFT o al pasar el ratón); avisa si el resultado no se puede cambiar
 - [x] 7.24 Tabla de valores de Gráficas y sistemas de 3 incógnitas completos en ventanas pequeñas; al abrir la tabla se lleva a la vista
 - [x] 7.25 Ajustes → **Decimales** (automático o 0–9) para toda la app: `formatNumber` redondea lo que se muestra y `exactNumber` se usa para datos escritos, constantes y campos
+- [x] 7.26 La ✕ de Ajustes, del manual y de las ayudas queda fija al desplazarse
+- [x] 7.27 Sin los indicadores «S» y «A» apagados: al activar SHIFT o ALPHA se enciende la tecla y un aviso dice qué pulsar
 - [ ] 7.14 Antes de publicar: volver a generar las capturas de `site/img/` con el estilo nuevo
 
 **Criterio de cierre:** alguien que nunca usó la app logra, sin ayuda externa, girar una superficie 3D propia y exportar a Word un cuaderno con un cálculo y una gráfica. Pendiente de comprobar con estudiantes.
@@ -390,3 +392,5 @@ Las apps instaladas la detectan al abrirse (una vez al día) o con «Buscar actu
 | 2026-12-17 | Tecla S⇔D junto a EXE en todas las pestañas del teclado (sin commit ni publicar)                                                                                                                                                                                          | —                                                                      |
 | 2026-12-17 | Tabla de valores y sistemas sin opciones cortadas en ventana pequeña; revisados todos los subapartados a 1000 × 640 (sin commit ni publicar)                                                                                                                              | —                                                                      |
 | 2026-12-17 | Ajustes → Decimales (automático o de 0 a 9) para toda la app (sin commit ni publicar)                                                                                                                                                                                     | —                                                                      |
+| 2026-12-17 | Botón de cerrar siempre visible en Ajustes, manual y ayudas (sin commit ni publicar)                                                                                                                                                                                      | —                                                                      |
+| 2026-12-17 | SHIFT y ALPHA: aviso claro en lugar de los indicadores S y A (sin commit ni publicar)                                                                                                                                                                                     | —                                                                      |

@@ -28,7 +28,7 @@ Puedes usar el teclado en pantalla o el de la Mac:
 | Enter                           | EXE (calcular)                          |
 | Esc                             | AC (borrar)                             |
 
-En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en naranja) y **ALPHA** escribe las variables A–F, M, X, Y (en rojo). Las pestañas **f(x)**, **Matriz**, **ℂ** y **Estad.** tienen más funciones.
+En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en naranja) y **ALPHA** escribe las variables A–F, M, X, Y (en rojo). La tecla se enciende y arriba aparece un aviso mientras espera la siguiente; púlsala otra vez para cancelar. Las pestañas **f(x)**, **Matriz**, **ℂ** y **Estad.** tienen más funciones.
 
 **¿Primera calculadora científica?** Pulsa **¿Cómo se usa?**, arriba del teclado (también en el modo calculadora): explica SHIFT, ALPHA, ◀ ▶, DEL y AC, y hace demostraciones pulsando las teclas una a una.
 
