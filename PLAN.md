@@ -13,7 +13,7 @@
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
 | Fase en curso           | Fase 7 implementada (0.4.0), sin publicar → revisión del usuario               |
-| Última tarea completada | Fase 7 (7.1–7.11): ayuda para estudiantes                                      |
+| Última tarea completada | Fase 7 (7.1–7.12): ayuda para estudiantes                                      |
 | Siguiente tarea         | Revisión del usuario; publicar juntas la versión 0.4.0 y la página             |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
@@ -270,6 +270,9 @@ Orden: 7.1–7.4 y 7.6 (lo más útil), luego 7.5, luego 7.7 y 7.8.
 - [x] 7.9 Guía **?** en Herramientas (Finanzas, Constantes y Unidades), con ejemplos, recorrido y sección en la página web
 - [x] 7.10 Constantes: insertar como **Valor** o como **Símbolo**. El símbolo usa un comando LaTeX propio (`\ctec`) y un nombre interno (`cte_c`) para no chocar con variables ni con el número e; en el cuaderno se guarda con LaTeX estándar
 - [x] 7.11 Icono de descarga en el botón Excel de la Hoja
+- [x] 7.12 Ventana pequeña: las opciones de Estadística, Álgebra y demás secciones pasan a otra línea y el panel lateral se coloca debajo (consultas de contenedor sobre `.views`)
+- [x] 7.13 Un solo estilo de botón para todas las opciones elegibles y acciones (`.btn`, `.chip`, `.alg-tab`, `.seg`, `.keypad-tab`); la opción elegida usa `.active`
+- [ ] 7.14 Antes de publicar: volver a generar las capturas de `site/img/` con el estilo nuevo
 
 **Criterio de cierre:** alguien que nunca usó la app logra, sin ayuda externa, girar una superficie 3D propia y exportar a Word un cuaderno con un cálculo y una gráfica. Pendiente de comprobar con estudiantes.
 
@@ -367,3 +370,4 @@ Las apps instaladas la detectan al abrirse (una vez al día) o con «Buscar actu
 | 2026-12-17 | Plan de la Fase 7: ayuda para estudiantes en Cuaderno y Espacio 3D (sin código todavía)                                                                                                                                                                                   | —                                                                      |
 | 2026-12-17 | Fase 7: botón ? con ejemplos y recorrido en Cuaderno y Espacio 3D, botón 3D en Gráficas, `site/aprende.html`, manual y versión 0.4.0 (sin publicar); las barras de botones ya no se cortan                                                                                | —                                                                      |
 | 2026-12-17 | Guía en Herramientas, constantes como valor o símbolo, icono de descarga en el botón Excel de la Hoja (sin publicar)                                                                                                                                                      | —                                                                      |
+| 2026-12-17 | Ventana pequeña sin opciones cortadas y un solo estilo de botón en toda la app (rama `ayuda-estudiantes`, sin publicar)                                                                                                                                                   | —                                                                      |

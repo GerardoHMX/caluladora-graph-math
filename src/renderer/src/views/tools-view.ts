@@ -206,7 +206,7 @@ export class ToolsView {
         ...(Object.keys(labels) as FinSection[]).map((id) =>
           h(
             'button',
-            { class: `chip ${id === s ? 'active' : ''}`, onclick: () => show(id) },
+            { class: `alg-tab ${id === s ? 'active' : ''}`, onclick: () => show(id) },
             labels[id],
           ),
         ),

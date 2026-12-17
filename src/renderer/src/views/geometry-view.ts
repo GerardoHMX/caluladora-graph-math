@@ -647,7 +647,7 @@ export class GeometryView {
         h(
           'button',
           {
-            class: `chip ${id === t ? 'active' : ''}`,
+            class: `alg-tab ${id === t ? 'active' : ''}`,
             title: tip,
             onclick: () => this.setTool(id),
           },

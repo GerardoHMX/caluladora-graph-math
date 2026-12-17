@@ -182,6 +182,8 @@ export function startTour(id: GuideId): void {
         next,
       ),
     )
+    // En ventanas pequeñas el elemento puede estar más abajo.
+    document.querySelector(s.target)?.scrollIntoView({ block: 'nearest' })
     place()
     next.focus()
   }

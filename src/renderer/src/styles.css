@@ -23,8 +23,6 @@
   --side-hover: rgb(0 0 0 / 0.05);
   --side-active: rgb(0 0 0 / 0.08);
   --control: #ffffff;
-  --seg-track: rgb(118 118 128 / 0.13);
-  --seg-active: #ffffff;
   --control-hover: #f7f7f8;
   --control-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.07);
   --card-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 1px 3px rgb(0 0 0 / 0.05);
@@ -49,10 +47,6 @@
   --key-nav: #f0f0f2;
   --key-del: #ffe0de;
   --key-del-fg: #c4000f;
-  --key-tab: transparent;
-  --key-tab-fg: #55555a;
-  --key-tab-active: #ffffff;
-  --key-tab-active-fg: #1d1d1f;
   --key-shadow: rgb(0 0 0 / 0.13);
   --key-hover: 0.965;
   --shift: #c93400;
@@ -84,8 +78,6 @@
     --side-hover: rgb(255 255 255 / 0.06);
     --side-active: rgb(255 255 255 / 0.11);
     --control: rgb(255 255 255 / 0.1);
-    --seg-track: rgb(118 118 128 / 0.24);
-    --seg-active: #636366;
     --control-hover: rgb(255 255 255 / 0.15);
     --control-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
     --card-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.07), 0 1px 3px rgb(0 0 0 / 0.25);
@@ -108,10 +100,6 @@
     --key-nav: #2e2e31;
     --key-del: #5c2622;
     --key-del-fg: #ffd9d6;
-    --key-tab: transparent;
-    --key-tab-fg: #a1a1a8;
-    --key-tab-active: #3c3c40;
-    --key-tab-active-fg: #ffffff;
     --key-shadow: rgb(0 0 0 / 0.45);
     --key-hover: 1.14;
     --shift: #ff9f0a;
@@ -353,6 +341,8 @@ body.side-collapsed .tab .badge {
   flex: 1;
   min-width: 0;
   display: flex;
+  /* Las secciones se adaptan a su ancho real (ventana, teclado y barra lateral). */
+  container: vistas / inline-size;
 }
 .view {
   flex: 1;
@@ -361,7 +351,13 @@ body.side-collapsed .tab .badge {
 }
 
 /* ------------------------------------------------------------------ botones */
-.btn {
+/* Un solo estilo para todo lo que se puede pulsar o elegir: acciones (.btn, .chip) y opciones
+   (.alg-tab, .seg, .keypad-tab, .chip). La opción elegida lleva .active. */
+.btn,
+.chip,
+.alg-tab,
+.seg,
+.keypad-tab {
   border: 0;
   background: var(--control);
   color: var(--fg);
@@ -373,11 +369,27 @@ body.side-collapsed .tab .badge {
   cursor: default;
   white-space: nowrap;
 }
-.btn:hover {
+.btn:hover,
+.chip:hover,
+.alg-tab:hover,
+.seg:hover,
+.keypad-tab:hover {
   background: var(--control-hover);
 }
-.btn:active {
+.btn:active,
+.chip:active,
+.alg-tab:active,
+.seg:active,
+.keypad-tab:active {
   filter: brightness(0.94);
+}
+.chip.active,
+.alg-tab.active,
+.seg.active,
+.keypad-tab.active {
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  color: color-mix(in srgb, var(--accent) 82%, var(--fg));
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -406,32 +418,13 @@ body.side-collapsed .tab .badge {
   height: 15px;
 }
 .btn.ghost {
-  border: 1px dashed var(--border);
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
   width: 100%;
   margin-top: 6px;
 }
-.btn.ghost:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
-}
+/* Botón pequeño, para filas y listas. */
 .chip {
-  border: 0;
-  background: var(--soft);
-  color: var(--muted);
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 500;
-  padding: 3px 9px;
-  border-radius: 999px;
-  cursor: default;
-}
-.chip:hover {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 12px;
+  padding: 3px 10px;
 }
 .icon-btn {
   border: 0;
@@ -856,27 +849,11 @@ table.values th {
 }
 .alg-nav {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--panel);
-}
-.alg-tab {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-weight: 500;
-  padding: 5px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.alg-tab:hover {
-  background: var(--soft);
-}
-.alg-tab.active {
-  background: var(--soft);
-  border-color: var(--border);
 }
 .alg-body {
   flex: 1;
@@ -1362,11 +1339,6 @@ table.stat-table td:nth-child(2) {
   flex-wrap: wrap;
   gap: 6px;
 }
-.chip.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
-}
 .tvm-grid {
   display: grid;
   gap: 6px;
@@ -1654,8 +1626,6 @@ input.num.wide-num {
 .btn.ghost.logo-add {
   width: auto;
   margin: 0;
-  color: var(--paper-muted);
-  background: transparent;
 }
 .meta-title {
   width: 100%;
@@ -1849,29 +1819,12 @@ body.no-keypad .keypad {
 }
 .keypad-tabs {
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: rgb(127 127 127 / 0.14);
+  gap: 4px;
 }
 .keypad-tab {
-  flex: 1;
-  border: 0;
-  border-radius: 7px;
-  padding: 5px 2px;
-  font: inherit;
+  flex: 1 1 auto;
+  padding: 5px 4px;
   font-size: 12.5px;
-  font-weight: 600;
-  background: var(--key-tab);
-  color: var(--key-tab-fg);
-  cursor: pointer;
-}
-.keypad-tab.active {
-  background: var(--key-tab-active);
-  color: var(--key-tab-active-fg);
-  box-shadow:
-    0 0 0 0.5px var(--key-edge),
-    0 1px 2px var(--key-shadow);
 }
 .keypad-grid {
   display: grid;
@@ -2088,29 +2041,9 @@ body[data-keypad='large'] .k-op {
 }
 .segmented {
   display: inline-flex;
-  background: var(--seg-track);
-  border-radius: 8px;
-  padding: 2px;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 4px;
   flex: none;
-}
-.seg {
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  padding: 4px 12px;
-  border-radius: 6px;
-  cursor: default;
-  white-space: nowrap;
-}
-.seg:hover:not(.active) {
-  background: var(--soft);
-}
-.seg.active {
-  background: var(--seg-active);
-  box-shadow: var(--control-shadow);
-  font-weight: 600;
 }
 .btn.danger {
   color: var(--danger);
@@ -2275,6 +2208,70 @@ body[data-keypad='large'] .k-op {
   z-index: 40;
 }
 
+/* ------------------------------------------------------------------ ventana estrecha */
+@container vistas (max-width: 1000px) {
+  .stats-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Sin ancho para dos columnas: primero el área principal y debajo el panel lateral. */
+@container vistas (max-width: 700px) {
+  .stats-view,
+  .graph-view,
+  .geo3d,
+  .geo-plane {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .stats-main,
+  .graph-main,
+  .geo-main {
+    flex: none;
+    order: -1;
+  }
+  .stats-scroll {
+    overflow: visible;
+  }
+  .graph-main > .plot,
+  .geo-main > .plot {
+    flex: none;
+    height: 340px;
+  }
+  .data-panel,
+  .graph-side,
+  .geo-side,
+  .geo-side.right {
+    width: auto;
+    overflow: visible;
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+  /* Constantes: los botones de cada fila pasan a otra línea. */
+  .const-table {
+    display: block;
+  }
+  .const-table thead {
+    display: none;
+  }
+  .const-table tbody {
+    display: block;
+  }
+  .const-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  table.values.const-table td {
+    border: 0;
+    padding: 4px 6px;
+  }
+  .const-table td:empty {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------------------ avisos */
 .toast {
   position: fixed;
@@ -2303,6 +2300,9 @@ body[data-keypad='large'] .k-op {
 
 /* ------------------------------------------------------------------ impresión / PDF */
 @media print {
+  .views {
+    container-type: normal;
+  }
   html,
   body,
   #app {
@@ -2387,6 +2387,9 @@ body[data-keypad='large'] .k-op {
   }
   .blk-note {
     border: 0;
+    /* El alto se midió con el ancho de la pantalla; en papel se ajusta al texto. */
+    field-sizing: content;
+    height: auto !important;
   }
   .blk-heading {
     break-after: avoid;
