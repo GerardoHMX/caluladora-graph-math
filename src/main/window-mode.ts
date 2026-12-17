@@ -9,7 +9,8 @@ import { join } from 'node:path'
 import { fitToScreens, parseWindowState, type Rect, type WindowState } from './window-state'
 
 export const NORMAL_MIN = { width: 1000, height: 640 }
-const COMPACT_MIN_HEIGHT = 560
+/** Altura con la que caben la pantalla y todas las teclas, hasta EXE, en cualquier tamaño. */
+const COMPACT_MIN_HEIGHT = 690
 
 interface Saved extends WindowState {
   mode?: 'normal' | 'compact'

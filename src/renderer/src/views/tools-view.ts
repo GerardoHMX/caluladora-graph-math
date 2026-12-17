@@ -11,8 +11,9 @@ import {
   UNIT_CATEGORIES,
 } from '@engine/index'
 import { newId, type MathLine, type SolutionBlock, type TableBlock } from '../../../notebook/model'
+import type { ToolsLoad } from '../cases'
 import { h, tex, toast } from '../dom'
-import { helpButton, openGuide, tourViews } from '../guide-ui'
+import { casesButton, helpButton, openGuide, tourViews } from '../guide-ui'
 import { fmt } from '../pretty'
 import { state } from '../state'
 
@@ -32,7 +33,9 @@ export class ToolsView {
   private readonly panels: Record<Section, HTMLElement>
   /** Ejemplos de la ayuda (los definen los paneles). */
   private interestExample = () => {}
-  private unitsExample = () => {}
+  private loanExample: (c: { n: string; rate: string; amount: string }) => void = () => {}
+  private unitsExample: (c: { category: string; value: string; from: string; to: string }) => void =
+    () => {}
 
   constructor() {
     this.nav = h('nav', { class: 'alg-nav', role: 'tablist' })
@@ -45,6 +48,20 @@ export class ToolsView {
     this.el = h('section', { class: 'view algebra-view tools-view' }, this.nav, this.body)
     this.show('fin')
     tourViews.tools = (view) => this.show(view as Section)
+  }
+
+  private loadCase(c: ToolsLoad): boolean {
+    if (c.kind === 'loan') {
+      this.show('fin')
+      this.loanExample(c)
+    } else if (c.kind === 'units') {
+      this.show('units')
+      this.unitsExample(c)
+    } else {
+      const light = constCommand(CONSTANTS.find((k) => k.id === 'c')!)
+      state.insertIntoCalc?.(`\\frac{${c.meters}}{\\${light}}`, true)
+    }
+    return true
   }
 
   private help(): void {
@@ -72,7 +89,7 @@ export class ToolsView {
         hint: 'La conversión más común en física.',
         run: () => {
           this.show('units')
-          this.unitsExample()
+          this.unitsExample({ category: 'speed', value: '100', from: 'kmh', to: 'ms' })
           return true
         },
       },
@@ -98,7 +115,12 @@ export class ToolsView {
         ),
       ),
       h('span', { class: 'spacer' }),
-      helpButton('tools', () => this.help()),
+      h(
+        'span',
+        { class: 'help-group' },
+        casesButton('tools', (c) => this.loadCase(c)),
+        helpButton('tools', () => this.help()),
+      ),
     )
     this.body.replaceChildren(this.panels[s])
   }
@@ -207,6 +229,11 @@ export class ToolsView {
     }
     show('interest')
     const example = this.interestExample
+    const loan = this.loanExample
+    this.loanExample = (c) => {
+      show('tvm')
+      loan(c)
+    }
     this.interestExample = () => {
       show('interest')
       example()
@@ -367,6 +394,16 @@ export class ToolsView {
       } catch (err) {
         this.fail(out, err)
       }
+    }
+    this.loanExample = ({ n, rate, amount }) => {
+      unknown = 'pmt'
+      due.value = '0'
+      render()
+      inputs.get('n')!.value = n
+      inputs.get('i')!.value = rate
+      inputs.get('pv')!.value = amount
+      inputs.get('fv')!.value = '0'
+      run()
     }
     return h(
       'div',
@@ -796,12 +833,12 @@ export class ToolsView {
       toast('Añadido al cuaderno')
     }
     fill()
-    this.unitsExample = () => {
-      cat.value = 'speed'
+    this.unitsExample = (c) => {
+      cat.value = c.category
       fill()
-      value.value = '100'
-      from.value = 'kmh'
-      to.value = 'ms'
+      value.value = c.value
+      from.value = c.from
+      to.value = c.to
       run()
     }
     return h(

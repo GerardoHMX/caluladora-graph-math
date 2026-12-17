@@ -2,8 +2,10 @@
  * Interfaz de las guías: panel «?», recorrido que señala los botones reales y el aviso que lo
  * ofrece la primera vez que se entra a una sección. Los textos están en guides.ts.
  */
+import { CASES, type Cases, type RealCase } from './cases'
 import { h } from './dom'
 import { GUIDES, type GuideId } from './guides'
+import { ICONS } from './icons'
 
 export interface GuideExample {
   title: string
@@ -52,60 +54,135 @@ function present(el: HTMLElement, onClose?: () => void): () => void {
   return close
 }
 
-export function openGuide(id: GuideId, examples: GuideExample[]): void {
-  const g = GUIDES[id]
+/** Ventana con título y botón de cerrar, común a la ayuda y a los casos reales. */
+function openPanel(title: string, build: (close: () => void) => (Node | null)[]): void {
   const closeBtn = h(
     'button',
     { class: 'icon-btn manual-close', title: 'Cerrar (Esc)', 'aria-label': 'Cerrar' },
     '✕',
   )
-  const backdrop = h(
+  const panel = h(
     'div',
-    { class: 'modal-backdrop guide-backdrop' },
-    h(
-      'div',
-      { class: 'modal guide', role: 'dialog', 'aria-modal': 'true', 'aria-label': g.title },
-      closeBtn,
-      h('h2', {}, g.title),
-      h('p', {}, g.purpose),
-      h('ol', {}, ...g.steps.map((s) => h('li', {}, s))),
-      h('p', { class: 'guide-tip' }, g.tip),
-      h('h3', {}, examples.length > 1 ? 'Prueba con un ejemplo' : 'Prueba con el ejemplo'),
-      h(
-        'ul',
-        { class: 'guide-examples' },
-        ...examples.map((ex) =>
-          h(
-            'li',
-            {},
-            h('div', {}, h('strong', {}, ex.title), h('span', { class: 'muted' }, ex.hint)),
-            h(
-              'button',
-              {
-                class: 'btn',
-                'aria-label': `Probar: ${ex.title}`,
-                onclick: async () => {
-                  if (await ex.run()) close()
-                },
-              },
-              'Probar',
-            ),
-          ),
-        ),
-      ),
-      h(
-        'div',
-        { class: 'guide-foot' },
-        h('a', { href: g.web, target: '_blank', rel: 'noreferrer' }, 'Ver la guía con imágenes'),
-        h('span', { class: 'spacer' }),
-        h('button', { class: 'btn primary', onclick: () => startTour(id) }, 'Ver el recorrido'),
-      ),
-    ),
+    { class: 'modal guide', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    closeBtn,
+    h('h2', {}, title),
   )
+  const backdrop = h('div', { class: 'modal-backdrop guide-backdrop' }, panel)
   const close = present(backdrop)
+  panel.append(...build(close).filter((n) => n !== null))
   closeBtn.addEventListener('click', close)
   backdrop.addEventListener('click', (e) => e.target === backdrop && close())
   closeBtn.focus()
+}
+
+export function openGuide(id: GuideId, examples: GuideExample[]): void {
+  const g = GUIDES[id]
+  openPanel(g.title, (close) => [
+    h('p', {}, g.purpose),
+    h('ol', {}, ...g.steps.map((s) => h('li', {}, s))),
+    h('p', { class: 'guide-tip' }, g.tip),
+    h('h3', {}, examples.length > 1 ? 'Prueba con un ejemplo' : 'Prueba con el ejemplo'),
+    h(
+      'ul',
+      { class: 'guide-examples' },
+      ...examples.map((ex) =>
+        h(
+          'li',
+          {},
+          h('div', {}, h('strong', {}, ex.title), h('span', { class: 'muted' }, ex.hint)),
+          h(
+            'button',
+            {
+              class: 'btn',
+              'aria-label': `Probar: ${ex.title}`,
+              onclick: async () => {
+                if (await ex.run()) close()
+              },
+            },
+            'Probar',
+          ),
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'guide-foot' },
+      h('a', { href: g.web, target: '_blank', rel: 'noreferrer' }, 'Ver la guía con imágenes'),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn primary', onclick: () => startTour(id) }, 'Ver el recorrido'),
+    ),
+  ])
+}
+
+type LoadOf<K extends keyof Cases> = Cases[K][number]['load']
+
+/** Botón «En la vida real»: casos de distintas profesiones que se cargan en la sección. */
+export function casesButton<K extends keyof Cases>(
+  id: K,
+  load: (data: LoadOf<K>) => boolean,
+): HTMLButtonElement {
+  return h(
+    'button',
+    {
+      class: 'btn with-icon real-life',
+      title: 'Cómo se usa esta sección en distintas profesiones',
+      onclick: () => openCases(CASES[id] as RealCase<LoadOf<K>>[], load),
+    },
+    h('span', { class: 'btn-icon', html: ICONS.work }),
+    'En la vida real',
+  )
+}
+
+function openCases<L>(cases: RealCase<L>[], load: (data: L) => boolean): void {
+  openPanel('En la vida real', (close) => [
+    h('p', {}, 'Así usan esta sección en distintas profesiones. Los datos son ilustrativos.'),
+    h(
+      'ul',
+      { class: 'guide-examples' },
+      ...cases.map((c) =>
+        h(
+          'li',
+          {},
+          h(
+            'div',
+            {},
+            h('span', { class: 'case-who' }, c.who),
+            h('strong', {}, c.title),
+            h('span', { class: 'muted' }, c.problem),
+          ),
+          h(
+            'button',
+            {
+              class: 'btn',
+              'aria-label': `Resolver: ${c.title}`,
+              onclick: () => {
+                if (!load(c.load)) return
+                close()
+                showMeaning(c)
+              },
+            },
+            'Resolver',
+          ),
+        ),
+      ),
+    ),
+  ])
+}
+
+/** Tarjeta con la explicación del resultado; se queda a la vista sin bloquear la sección. */
+function showMeaning(c: RealCase<unknown>): void {
+  const closeBtn = h('button', { class: 'btn primary' }, 'Entendido')
+  const close = present(
+    h(
+      'div',
+      { class: 'tour-card tour-offer', role: 'status' },
+      h('span', { class: 'case-who' }, c.who),
+      h('strong', {}, c.title),
+      h('p', {}, c.meaning),
+      h('div', { class: 'guide-foot' }, h('span', { class: 'spacer' }), closeBtn),
+    ),
+  )
+  closeBtn.addEventListener('click', close)
 }
 
 /** Rectángulo que abarca todos los elementos visibles del selector. */

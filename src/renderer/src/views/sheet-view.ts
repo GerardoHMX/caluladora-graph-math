@@ -5,7 +5,7 @@
 import { addr, displayValue, isError, parseAddr, Sheet, type Computed } from '@engine/index'
 import { newId, serializeNotebook, emptyNotebook, type SheetBlock } from '../../../notebook/model'
 import { confirmLoss, h, toast } from '../dom'
-import { helpButton, openGuide } from '../guide-ui'
+import { casesButton, helpButton, openGuide } from '../guide-ui'
 import { SHEET_EXAMPLES, type SheetExample } from '../guides'
 import { ICONS } from '../icons'
 import { state } from '../state'
@@ -167,7 +167,12 @@ export class SheetView {
         },
         '+ Cuaderno',
       ),
-      helpButton('sheet', () => this.help()),
+      h(
+        'span',
+        { class: 'help-group' },
+        casesButton('sheet', (c) => this.loadExample(c)),
+        helpButton('sheet', () => this.help()),
+      ),
     )
 
     this.el = h(
@@ -335,7 +340,7 @@ export class SheetView {
     )
   }
 
-  private loadExample(ex: SheetExample): boolean {
+  private loadExample(ex: Omit<SheetExample, 'title' | 'hint'>): boolean {
     if (
       this.sheet.inputs.size &&
       !confirmLoss('¿Reemplazar la hoja con el ejemplo?', 'todo el contenido de la hoja')

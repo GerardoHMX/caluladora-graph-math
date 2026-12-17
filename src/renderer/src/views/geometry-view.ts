@@ -14,7 +14,7 @@ import {
 } from '@engine/index'
 import { newId, type GraphBlock, type ResultLine } from '../../../notebook/model'
 import { confirmLoss, h, svgToPng, toast } from '../dom'
-import { helpButton, openGuide } from '../guide-ui'
+import { casesButton, helpButton, openGuide } from '../guide-ui'
 import { EXAMPLES_3D, type Example3D, type Kind3D } from '../guides'
 import { setupMathfield } from '../keypad'
 import { Interactive3D, render3d } from '../plot/plot3d'
@@ -355,8 +355,15 @@ export class GeometryView {
         'Geometría en el plano',
       ),
       h('span', { class: 'spacer' }),
-      helpButton(s === '3d' ? 'space3d' : 'plane', () =>
-        s === '3d' ? this.help3d() : this.helpPlane(),
+      h(
+        'span',
+        { class: 'help-group' },
+        s === '3d'
+          ? casesButton('space3d', (c) => this.loadExample3d(c))
+          : casesButton('plane', (c) => this.loadExample2d(c)),
+        helpButton(s === '3d' ? 'space3d' : 'plane', () =>
+          s === '3d' ? this.help3d() : this.helpPlane(),
+        ),
       ),
     )
     this.body.replaceChildren(s === '3d' ? this.panel3d : this.panelPlane)
@@ -377,7 +384,7 @@ export class GeometryView {
     )
   }
 
-  loadExample3d(ex: Example3D): boolean {
+  loadExample3d(ex: Omit<Example3D, 'title' | 'hint'>): boolean {
     if (
       this.edited3d &&
       this.rows.length &&

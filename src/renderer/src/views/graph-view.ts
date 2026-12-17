@@ -26,7 +26,7 @@ import {
   type TableBlock,
 } from '../../../notebook/model'
 import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
-import { helpButton, openGuide } from '../guide-ui'
+import { casesButton, helpButton, openGuide } from '../guide-ui'
 import { setupMathfield } from '../keypad'
 import {
   InteractivePlot,
@@ -300,7 +300,12 @@ export class GraphView {
         },
         '+ Cuaderno',
       ),
-      helpButton('graph', () => this.help()),
+      h(
+        'span',
+        { class: 'help-group' },
+        casesButton('graph', (c) => this.loadExample(c.functions, () => this.run(c.run), c.window)),
+        helpButton('graph', () => this.help()),
+      ),
     )
 
     this.el = h(
@@ -349,7 +354,11 @@ export class GraphView {
     ])
   }
 
-  private loadExample(functions: string[], then?: () => void): boolean {
+  private loadExample(
+    functions: string[],
+    then?: () => void,
+    window: PlotWindow = { xmin: -10, xmax: 10, ymin: -10, ymax: 10 },
+  ): boolean {
     if (
       this.rows.some((r) => r.field.value.trim()) &&
       this.rowsKey() !== this.exampleKey &&
@@ -360,7 +369,7 @@ export class GraphView {
     this.results = []
     for (const f of functions) this.addRow(f)
     this.exampleKey = this.rowsKey()
-    this.setWindow({ xmin: -10, xmax: 10, ymin: -10, ymax: 10 })
+    this.setWindow({ ...window })
     this.renderResults()
     then?.()
     return true

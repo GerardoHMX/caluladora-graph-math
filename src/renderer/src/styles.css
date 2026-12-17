@@ -1850,6 +1850,10 @@ body.no-keypad .keypad {
   display: grid;
   /* minmax(0, 1fr): las etiquetas largas nunca ensanchan las columnas ni se salen. */
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* Las teclas se encogen si la ventana es baja, para que EXE siempre quede a la vista. */
+  grid-auto-rows: minmax(34px, var(--key-h, 54px));
+  flex: 0 1 auto;
+  min-height: 0;
   gap: 7px;
 }
 .key {
@@ -1858,7 +1862,8 @@ body.no-keypad .keypad {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  height: 54px;
+  height: auto;
+  min-height: 0;
   border: 0;
   border-radius: 11px;
   background: var(--key-bg);
@@ -1971,8 +1976,10 @@ body.no-keypad .keypad {
 body[data-keypad='small'] .keypad {
   width: 330px;
 }
+body[data-keypad='small'] .keypad {
+  --key-h: 44px;
+}
 body[data-keypad='small'] .key {
-  height: 44px;
   font-size: 14px;
 }
 body[data-keypad='small'] .key .kl.tex {
@@ -1997,8 +2004,10 @@ body[data-keypad='small'] .k-op {
 body[data-keypad='large'] .keypad {
   width: 450px;
 }
+body[data-keypad='large'] .keypad {
+  --key-h: 64px;
+}
 body[data-keypad='large'] .key {
-  height: 64px;
   font-size: 18.5px;
 }
 body[data-keypad='large'] .key .kl.tex {
@@ -2121,6 +2130,16 @@ body[data-keypad='large'] .k-op {
 }
 
 /* ------------------------------------------------------------------ guías */
+.help-group {
+  display: inline-flex;
+  gap: 6px;
+}
+.case-who {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
 .help-q {
   font-weight: 700;
   color: var(--accent);
@@ -2480,7 +2499,8 @@ body.compact .shell {
 body.compact .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* La pantalla conserva al menos 140 px; el teclado ocupa lo suyo o se encoge. */
+  grid-template-rows: minmax(140px, 1fr) fit-content(calc(100% - 140px));
 }
 body.compact.hist-open .workspace {
   grid-template-columns: minmax(0, 1fr) 300px;
@@ -2497,6 +2517,7 @@ body.compact.no-keypad .keypad {
   grid-row: 2;
   display: flex;
   width: auto;
+  min-height: 0;
   border-left: 0;
   overflow: visible;
 }
@@ -2626,14 +2647,30 @@ body.compact.hist-open .hist-panel {
   display: block;
 }
 /* Teclas un poco más bajas para dejar más líneas a la pantalla. */
-body.compact .key {
-  height: 48px;
+body.compact .keypad {
+  --key-h: 48px;
 }
-body.compact[data-keypad='small'] .key {
-  height: 42px;
+body.compact[data-keypad='small'] .keypad {
+  --key-h: 42px;
 }
-body.compact[data-keypad='large'] .key {
-  height: 58px;
+body.compact[data-keypad='large'] .keypad {
+  --key-h: 58px;
+}
+/* Ventana baja: las teclas grandes se encogen y su letra también, para que no se encime. */
+@media (max-height: 720px) {
+  body.compact[data-keypad='large'] .key {
+    font-size: 16px;
+  }
+  body.compact[data-keypad='large'] .key .kl.tex {
+    font-size: 15.5px;
+  }
+  body.compact[data-keypad='large'] .key-aux {
+    font-size: 10.5px;
+  }
+  body.compact[data-keypad='large'] .k-num,
+  body.compact[data-keypad='large'] .k-op {
+    font-size: 21px;
+  }
 }
 body.compact .keypad {
   gap: 7px;

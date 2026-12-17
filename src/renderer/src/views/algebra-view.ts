@@ -37,7 +37,7 @@ import {
   type TableBlock,
 } from '../../../notebook/model'
 import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
-import { helpButton, openGuide, tourViews } from '../guide-ui'
+import { casesButton, helpButton, openGuide, tourViews } from '../guide-ui'
 import { InteractivePlot, renderSvg, type Scene } from '../plot/plotter'
 import { fmt } from '../pretty'
 import { setupMathfield } from '../keypad'
@@ -121,8 +121,8 @@ export class AlgebraView {
   private readonly nav: HTMLElement
   private readonly panels: Record<Section, HTMLElement>
   /** Ejemplos de la ayuda (los definen los paneles). Devuelven false si se cancela. */
-  private eqExample = () => true
-  private sysExample = () => true
+  private loadEquation: (latex: string) => boolean = () => true
+  private loadSystem: (rows: string[][]) => boolean = () => true
   private derivExample = () => true
   private lastSolution: Partial<Record<Section, SolutionBlock>> = {}
 
@@ -155,17 +155,18 @@ export class AlgebraView {
       },
     })
     openGuide('algebra', [
-      example(
-        'Ecuación de segundo grado',
-        'x² − 5x + 6 = 0 tiene dos soluciones.',
-        'eq',
-        this.eqExample,
+      example('Ecuación de segundo grado', 'x² − 5x + 6 = 0 tiene dos soluciones.', 'eq', () =>
+        this.loadEquation('x^{2}-5x+6=0'),
       ),
       example(
         'Sistema de dos ecuaciones',
         'x + y = 3, x − y = 1. Abre «Ver pasos» para ver el procedimiento.',
         'sys',
-        this.sysExample,
+        () =>
+          this.loadSystem([
+            ['1', '1', '3'],
+            ['1', '-1', '1'],
+          ]),
       ),
       example(
         'Derivada de x³ − 4x',
@@ -191,7 +192,19 @@ export class AlgebraView {
         ),
       ),
       h('span', { class: 'spacer' }),
-      helpButton('algebra', () => this.help()),
+      h(
+        'span',
+        { class: 'help-group' },
+        casesButton('algebra', (c) => {
+          if ('system' in c) {
+            this.show('sys')
+            return this.loadSystem(c.system)
+          }
+          this.show('eq')
+          return this.loadEquation(c.equation)
+        }),
+        helpButton('algebra', () => this.help()),
+      ),
     )
     this.body.replaceChildren(this.panels[s])
     requestAnimationFrame(() =>
@@ -363,8 +376,8 @@ export class AlgebraView {
     mf.addEventListener('input', (e) => {
       if ((e as InputEvent).inputType === 'insertLineBreak') run()
     })
-    this.eqExample = () => {
-      mf.value = 'x^{2}-5x+6=0'
+    this.loadEquation = (latex) => {
+      mf.value = latex
       variable.value = 'x'
       run()
       return true
@@ -453,12 +466,13 @@ export class AlgebraView {
       build()
     })
     build()
-    this.sysExample = () => {
+    this.loadSystem = (rows) => {
       if (!confirmReset('¿Reemplazar tu sistema con el del ejemplo?')) return false
-      n = 2
-      sizeSel.value = '2'
+      n = rows.length
+      sizeSel.value = String(n)
       edited = false
       build()
+      rows.forEach((r, i) => r.forEach((v, j) => (cells[i]![j]!.value = v)))
       run()
       return true
     }

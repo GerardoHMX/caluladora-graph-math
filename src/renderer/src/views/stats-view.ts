@@ -11,7 +11,8 @@ import {
   type TableBlock,
 } from '../../../notebook/model'
 import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
-import { helpButton, openGuide, tourViews } from '../guide-ui'
+import { casesButton, helpButton, openGuide, tourViews } from '../guide-ui'
+import type { StatsLoad } from '../cases'
 import { InteractivePlot, renderSvg, type Scene } from '../plot/plotter'
 import { fmt } from '../pretty'
 import { state } from '../state'
@@ -89,8 +90,9 @@ export class StatsView {
   private exampleData = ''
   /** Ejemplos de la ayuda (los definen los paneles). */
   private oneVarExample = () => {}
-  private regExample = () => {}
-  private normalExample = () => {}
+  private regExample: (predict: string) => void = () => {}
+  private normalExample: (c: { mean: string; sd: string; from?: string; to: string }) => void =
+    () => {}
 
   constructor() {
     const ta = (label: string, value: string) => {
@@ -242,6 +244,23 @@ export class StatsView {
     return true
   }
 
+  private loadCase(c: StatsLoad): boolean {
+    if (c.kind === 'normal') {
+      this.show('dist')
+      this.normalExample({ mean: c.mean, sd: c.sd, to: c.below })
+      return true
+    }
+    if (!this.useData(c.x, c.kind === 'regression' ? c.y : [])) return false
+    if (c.kind === 'regression') {
+      this.show('reg')
+      this.regExample(c.predict)
+    } else {
+      this.show('desc')
+      this.oneVarExample()
+    }
+    return true
+  }
+
   private help(): void {
     openGuide('stats', [
       {
@@ -267,7 +286,7 @@ export class StatsView {
           )
             return false
           this.show('reg')
-          this.regExample()
+          this.regExample('9')
           return true
         },
       },
@@ -276,7 +295,7 @@ export class StatsView {
         hint: 'Estaturas con media 170 cm y desviación 10: ¿cuántas hay entre 160 y 180?',
         run: () => {
           this.show('dist')
-          this.normalExample()
+          this.normalExample({ mean: '170', sd: '10', from: '160', to: '180' })
           return true
         },
       },
@@ -298,7 +317,12 @@ export class StatsView {
         ),
       ),
       h('span', { class: 'spacer' }),
-      helpButton('stats', () => this.help()),
+      h(
+        'span',
+        { class: 'help-group' },
+        casesButton('stats', (c) => this.loadCase(c)),
+        helpButton('stats', () => this.help()),
+      ),
     )
     this.body.replaceChildren(this.panels[s])
     this.out.replaceChildren()
@@ -831,11 +855,11 @@ export class StatsView {
       () => (degree.style.display = kind.value === 'poly' ? '' : 'none'),
     )
     degree.style.display = 'none'
-    this.regExample = () => {
+    this.regExample = (predictAt) => {
       kind.value = 'linear'
       degree.style.display = 'none'
       run()
-      xPred.value = '9'
+      xPred.value = predictAt
       predict()
     }
     return h(
@@ -1132,13 +1156,16 @@ export class StatsView {
         this.fail(err)
       }
     }
-    this.normalExample = () => {
+    this.normalExample = ({ mean, sd, from, to }) => {
       sel.value = 'normal'
       syncParams()
-      paramInputs[0]!.value = '170'
-      paramInputs[1]!.value = '10'
-      a.value = '160'
-      b.value = '180'
+      paramInputs[0]!.value = mean
+      paramInputs[1]!.value = sd
+      // Sin «from»: P(X ≤ to).
+      op.value = from === undefined ? 'le' : 'between'
+      a.value = from ?? to
+      b.value = to
+      syncOp()
       run()
     }
     return h(
