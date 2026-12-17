@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
-import { Calculator, CONSTANTS, constCommand, expandConstants } from '../src/engine'
+import { Calculator, CONSTANTS, constCommand, MATH_CONSTANTS, expandConstants } from '../src/engine'
 import { prettyExpr } from '../src/engine/core/pretty'
 import { symDerivative } from '../src/engine/core/symbolic'
 import { buildDocx } from '../src/export/docx-export'
@@ -71,5 +71,16 @@ describe('Constantes insertadas como símbolo', () => {
     const calc = new Calculator()
     const d = symDerivative(calc.translate(`${cmd('g')} x^{2}`), 'x')
     expect(d.latex + d.text).not.toContain('cte')
+  })
+})
+
+describe('Constantes matemáticas', () => {
+  it.each(MATH_CONSTANTS.filter((c) => c.value !== null))('$symbol vale lo que indica', (c) => {
+    expect(Number(new Calculator().evaluate(c.latex).value)).toBeCloseTo(c.value!, 14)
+  })
+  it('i² = −1 y φ² = φ + 1', () => {
+    const calc = new Calculator()
+    expect(calc.evaluate('i^{2}').display.text).toBe('-1')
+    expect(calc.evaluate(`${cmd('phi')}^{2}-${cmd('phi')}`).display.text).toBe('1')
   })
 })

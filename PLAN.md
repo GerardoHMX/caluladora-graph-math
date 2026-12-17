@@ -288,6 +288,7 @@ Orden: 7.1–7.4 y 7.6 (lo más útil), luego 7.5, luego 7.7 y 7.8.
 - [x] 7.28 Teclado **Primaria** en Cálculo: calculadora simple de cuatro columnas, con su propia ayuda y demostraciones; se elige arriba del teclado o en Ajustes
 - [x] 7.29 Los errores dicen «Error:» con una explicación sencilla, en un recuadro con símbolo (`error-text.ts`), en todas las secciones; el mensaje ya no desaparece al teclear rápido
 - [x] 7.30 Herramientas: **Constantes** es la primera opción y la que se abre por defecto
+- [x] 7.31 Constantes matemáticas en Herramientas: π, e, i, √2, φ y γ, en el primer grupo
 - [ ] 7.14 Antes de publicar: volver a generar las capturas de `site/img/` con el estilo nuevo
 
 **Criterio de cierre:** alguien que nunca usó la app logra, sin ayuda externa, girar una superficie 3D propia y exportar a Word un cuaderno con un cálculo y una gráfica. Pendiente de comprobar con estudiantes.
@@ -400,3 +401,4 @@ Las apps instaladas la detectan al abrirse (una vez al día) o con «Buscar actu
 | 2026-12-17 | Teclado de primaria en Cálculo (sin commit ni publicar)                                                                                                                                                                                                                   | —                                                                      |
 | 2026-12-17 | Mensajes de error explícitos y explicados (sin commit ni publicar)                                                                                                                                                                                                        | —                                                                      |
 | 2026-12-17 | Constantes primero en Herramientas (sin commit ni publicar)                                                                                                                                                                                                               | —                                                                      |
+| 2026-12-17 | Constantes matemáticas en Herramientas (sin commit ni publicar)                                                                                                                                                                                                           | —                                                                      |

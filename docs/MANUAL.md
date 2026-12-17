@@ -81,8 +81,8 @@ Hoja de cálculo con fórmulas como en Excel: `=SUMA(A2:A6)`, `=PROMEDIO(…)`, 
 
 ## Herramientas
 
+- **Constantes** matemáticas (π, e, i, √2, φ, γ), físicas y químicas: insértalas en la calculadora como **Valor** (el número) o como **Símbolo** (`c`, `G`, `h`…). El resultado es el mismo. El símbolo insertado siempre es la constante, aunque tengas una variable con la misma letra; si escribes la letra a mano, es una variable (y `e` es el número 2.718…).
 - **Finanzas**: interés simple y compuesto, valor del dinero en el tiempo (N, I%, VP, PAGO, VF), tabla de amortización, VPN y TIR, conversión de tasas. Lo que recibes va positivo y lo que pagas, negativo.
-- **Constantes** físicas: insértalas en la calculadora como **Valor** (el número) o como **Símbolo** (`c`, `G`, `h`…). El resultado es el mismo. El símbolo insertado siempre es la constante, aunque tengas una variable con la misma letra; si escribes la letra a mano, es una variable (y `e` es el número 2.718…).
 - **Unidades**: conversión en 12 magnitudes.
 
 ## Cuaderno y entrega

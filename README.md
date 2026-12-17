@@ -40,7 +40,7 @@ listo para entregar.
 | **Estadística**      | Descriptiva, regresiones, gráficos, distribuciones, intervalos de confianza, contrastes, simulación e importación de CSV/Excel.                              |
 | **Geometría**        | Superficies y curvas en 3D, y construcciones interactivas en el plano.                                                                                       |
 | **Hoja de cálculo**  | Celdas con fórmulas que se exportan a Excel como fórmulas reales.                                                                                            |
-| **Herramientas**     | Finanzas, constantes físicas y conversión de unidades.                                                                                                       |
+| **Herramientas**     | Constantes matemáticas, físicas y químicas, finanzas y conversión de unidades.                                                                               |
 | **Cuaderno**         | Reúne cálculos, gráficas, tablas y notas; se guarda como `.calcnb` y se exporta a **Word** (ecuaciones editables), **Excel** (fórmulas reales) y **PDF**.    |
 
 También tiene tema claro, oscuro o automático, tres tamaños de teclado, barra lateral contraíble,

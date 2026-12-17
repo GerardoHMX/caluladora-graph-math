@@ -84,6 +84,7 @@ export * as stats from './stats'
 export * as finance from './tools/finance'
 export {
   CONSTANTS,
+  MATH_CONSTANTS,
   constByName,
   constCommand,
   expandConstants,

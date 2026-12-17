@@ -1,6 +1,6 @@
 /**
  * Constantes físicas y químicas (spec §22). Valores CODATA 2018 (los marcados «exacta» son
- * definiciones del SI desde 2019).
+ * definiciones del SI desde 2019). También las matemáticas más usadas (π, e, i, φ…).
  */
 
 export interface PhysConstant {
@@ -12,10 +12,31 @@ export interface PhysConstant {
   value: number
   unit: string
   exact: boolean
-  group: 'universal' | 'electromagnética' | 'atómica' | 'fisicoquímica' | 'convencional'
+  group:
+    'matemática' | 'universal' | 'electromagnética' | 'atómica' | 'fisicoquímica' | 'convencional'
 }
 
 export const CONSTANTS: PhysConstant[] = [
+  {
+    id: 'phi',
+    name: 'Número áureo o proporción áurea',
+    latex: '\\varphi',
+    symbol: 'φ',
+    value: (1 + Math.sqrt(5)) / 2,
+    unit: '',
+    exact: false,
+    group: 'matemática',
+  },
+  {
+    id: 'gamma',
+    name: 'Constante de Euler–Mascheroni',
+    latex: '\\gamma',
+    symbol: 'γ',
+    value: 0.5772156649015329,
+    unit: '',
+    exact: false,
+    group: 'matemática',
+  },
   {
     id: 'c',
     name: 'Velocidad de la luz en el vacío',
@@ -235,6 +256,39 @@ export const CONSTANTS: PhysConstant[] = [
     unit: 'Pa',
     exact: true,
     group: 'convencional',
+  },
+]
+
+/**
+ * Constantes matemáticas que la calculadora ya conoce: su símbolo se inserta tal cual, y así
+ * conserva los resultados exactos (sen π = 0).
+ */
+export interface MathConstant {
+  id: string
+  name: string
+  /** LaTeX para mostrar e insertar. */
+  latex: string
+  symbol: string
+  /** null: no es un número real (la unidad imaginaria). */
+  value: number | null
+}
+
+export const MATH_CONSTANTS: MathConstant[] = [
+  { id: 'pi', name: 'Número pi', latex: '\\pi', symbol: 'π', value: Math.PI },
+  {
+    id: 'euler',
+    name: 'Número de Euler o constante de Napier',
+    latex: 'e',
+    symbol: 'e',
+    value: Math.E,
+  },
+  { id: 'i', name: 'Unidad imaginaria', latex: 'i', symbol: 'i', value: null },
+  {
+    id: 'sqrt2',
+    name: 'Raíz de 2 o constante de Pitágoras',
+    latex: '\\sqrt{2}',
+    symbol: '√2',
+    value: Math.SQRT2,
   },
 ]
 

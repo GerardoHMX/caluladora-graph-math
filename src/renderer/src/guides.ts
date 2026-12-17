@@ -329,9 +329,9 @@ export const GUIDES: Record<GuideId, Guide> = {
   tools: {
     title: 'Cómo usar las herramientas',
     purpose:
-      'Tres ayudas para tus cálculos: constantes de física y química, matemáticas financieras y conversión de unidades.',
+      'Tres ayudas para tus cálculos: constantes de matemáticas, física y química, matemáticas financieras y conversión de unidades.',
     steps: [
-      'Constantes: insértalas en la calculadora como valor (299792458) o como símbolo (c).',
+      'Constantes: insértalas en la calculadora como valor (3.1416…) o como símbolo (π).',
       'Finanzas: elige el tema, escribe tus datos y pulsa «Calcular».',
       'Unidades: elige la magnitud, escribe la cantidad y las unidades. El resultado sale al momento.',
       'Con «+ Cuaderno» llevas los resultados de Finanzas y Unidades a tu reporte.',

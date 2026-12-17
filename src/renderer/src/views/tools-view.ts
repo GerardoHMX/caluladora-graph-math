@@ -9,6 +9,8 @@ import {
   exactNumber,
   finance,
   UNIT_CATEGORIES,
+  MATH_CONSTANTS,
+  type PhysConstant,
 } from '@engine/index'
 import { newId, type MathLine, type SolutionBlock, type TableBlock } from '../../../notebook/model'
 import type { ToolsLoad } from '../cases'
@@ -659,16 +661,82 @@ export class ToolsView {
   // ---------------------------------------------------------------- constantes
 
   private constantsPanel(): HTMLElement {
-    const groups = [...new Set(CONSTANTS.map((c) => c.group))]
+    interface Row {
+      name: string
+      latex: string
+      symbol: string
+      /** null: sin valor real (i). */
+      value: number | null
+      unit: string
+      note: string
+      /** LaTeX que inserta «Símbolo». */
+      insert: string
+    }
+    const known = (c: PhysConstant): Row => ({
+      ...c,
+      note: c.exact ? 'exacta' : '',
+      insert: `\\${constCommand(c)}`,
+    })
+    const math = MATH_CONSTANTS.map((c): Row => ({ ...c, unit: '', note: '', insert: c.latex }))
+    const groups = new Map<string, Row[]>([['matemáticas', math]])
+    for (const c of CONSTANTS) {
+      const g = c.group === 'matemática' ? 'matemáticas' : c.group
+      groups.set(g, [...(groups.get(g) ?? []), known(c)])
+    }
+    const first = math[0]
+    const chip = (c: Row, label: string, aria: string, onclick: () => void) =>
+      h(
+        'button',
+        {
+          class: 'chip',
+          'data-tour': c === first && label !== 'Copiar' ? 'const-insert' : null,
+          'aria-label': `${aria}: ${c.name}`,
+          onclick,
+        },
+        label,
+      )
+    const row = (c: Row) =>
+      h(
+        'tr',
+        {},
+        h('td', { class: 'sym', html: tex(c.latex) }),
+        h('td', { class: 'name' }, c.name),
+        h('td', { html: tex(c.value === null ? '\\sqrt{-1}' : exactNumber(c.value, 11).latex) }),
+        h('td', { class: 'unit' }, c.unit),
+        h('td', { class: 'muted' }, c.note),
+        h(
+          'td',
+          {},
+          c.value === null
+            ? null
+            : chip(c, 'Valor', 'Insertar el valor', () => {
+                // Con 15 cifras, para que dé lo mismo que el símbolo.
+                state.insertIntoCalc?.(`\\left(${exactNumber(c.value!, 15).latex}\\right)`)
+                toast(`Valor de ${c.symbol} insertado en la calculadora`)
+              }),
+          chip(c, 'Símbolo', 'Insertar el símbolo', () => {
+            state.insertIntoCalc?.(c.insert)
+            toast(`Símbolo ${c.symbol} insertado en la calculadora`)
+          }),
+        ),
+        h(
+          'td',
+          {},
+          chip(c, 'Copiar', 'Copiar', () => {
+            void navigator.clipboard.writeText(c.value === null ? c.symbol : String(c.value))
+            toast('Valor copiado')
+          }),
+        ),
+      )
     return h(
       'div',
       { class: 'alg-panel wide' },
       h(
         'p',
         { class: 'muted' },
-        'Valores CODATA 2018. Inserta cada constante en la calculadora como «Valor» (el número) o como «Símbolo» (la letra): el resultado es el mismo. «exacta» indica que es un valor definido por el SI.',
+        'Inserta cada constante en la calculadora como «Valor» (el número) o como «Símbolo» (la letra): el resultado es el mismo. Para π, e y φ es mejor el símbolo, porque tienen infinitas cifras. Las físicas y químicas son valores CODATA 2018; «exacta» indica que el SI define su valor.',
       ),
-      ...groups.map((g) =>
+      ...[...groups].map(([g, rows]) =>
         h(
           'div',
           {},
@@ -681,67 +749,7 @@ export class ToolsView {
               {},
               h('tr', {}, h('th', { colspan: 5 }), h('th', {}, 'Insertar como'), h('th', {})),
             ),
-            h(
-              'tbody',
-              {},
-              ...CONSTANTS.filter((c) => c.group === g).map((c) => {
-                const f = exactNumber(c.value, 11)
-                return h(
-                  'tr',
-                  {},
-                  h('td', { class: 'sym', html: tex(c.latex) }),
-                  h('td', { class: 'name' }, c.name),
-                  h('td', { html: tex(f.latex) }),
-                  h('td', { class: 'unit' }, c.unit),
-                  h('td', { class: 'muted' }, c.exact ? 'exacta' : ''),
-                  h(
-                    'td',
-                    {},
-                    h(
-                      'button',
-                      {
-                        class: 'chip',
-                        'data-tour': c === CONSTANTS[0] ? 'const-insert' : null,
-                        'aria-label': `Insertar el valor: ${c.name}`,
-                        onclick: () => {
-                          state.insertIntoCalc?.(`\\left(${f.latex}\\right)`)
-                          toast(`Valor de ${c.symbol} insertado en la calculadora`)
-                        },
-                      },
-                      'Valor',
-                    ),
-                    h(
-                      'button',
-                      {
-                        class: 'chip',
-                        'data-tour': c === CONSTANTS[0] ? 'const-insert' : null,
-                        'aria-label': `Insertar el símbolo: ${c.name}`,
-                        onclick: () => {
-                          state.insertIntoCalc?.(`\\${constCommand(c)}`)
-                          toast(`Símbolo ${c.symbol} insertado en la calculadora`)
-                        },
-                      },
-                      'Símbolo',
-                    ),
-                  ),
-                  h(
-                    'td',
-                    {},
-                    h(
-                      'button',
-                      {
-                        class: 'chip',
-                        onclick: () => {
-                          void navigator.clipboard.writeText(String(c.value))
-                          toast('Valor copiado')
-                        },
-                      },
-                      'Copiar',
-                    ),
-                  ),
-                )
-              }),
-            ),
+            h('tbody', {}, ...rows.map(row)),
           ),
         ),
       ),
