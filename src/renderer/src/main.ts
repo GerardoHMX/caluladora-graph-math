@@ -2,6 +2,7 @@ import 'mathlive/fonts.css'
 import 'katex/dist/katex.min.css'
 import './styles.css'
 import { MathfieldElement } from 'mathlive'
+import { setDecimals } from '@engine/index'
 import { h, toast } from './dom'
 import { Keypad } from './keypad'
 import { state } from './state'
@@ -56,7 +57,10 @@ const keypad = new Keypad({
     if (mf === calcView.field) calcView.execute()
     else mf.blur()
   },
-  sd: () => calcView.toggleLast(),
+  sd: () => {
+    if (current === 'calc') calcView.toggleLast()
+    else toast('S⇔D cambia el último resultado de Cálculo')
+  },
   calculator: () => {
     show('calc')
     return calcView.field
@@ -336,6 +340,8 @@ interface Settings {
   autoUpdates: boolean
   /** Barra lateral contraída (solo iconos). */
   sidebarCollapsed: boolean
+  /** Decimales que se muestran (0 a 9); null = automático, hasta 10 cifras. */
+  decimals: number | null
   /** Última búsqueda automática de actualizaciones (ms). */
   lastUpdateCheck: number
   /** Recorridos ya vistos o descartados. */
@@ -350,6 +356,7 @@ function loadSettings(): Settings {
     theme: 'system',
     autoUpdates: true,
     sidebarCollapsed: false,
+    decimals: null,
     lastUpdateCheck: 0,
     guidesSeen: [],
   }
@@ -374,6 +381,7 @@ function applySettings(): void {
   document.body.classList.toggle('no-keypad', !settings.keypad)
   document.body.classList.toggle('side-collapsed', settings.sidebarCollapsed)
   document.body.dataset['keypad'] = settings.keypadSize
+  setDecimals(settings.decimals)
   currentTheme = settings.theme
   void applyTheme(settings.theme)
   renderHeader()
@@ -397,7 +405,14 @@ const settingsController = {
     keypad: !document.body.classList.contains('no-keypad'),
     keypadSize: settings.keypadSize,
     autoUpdates: settings.autoUpdates,
+    decimals: settings.decimals,
   }),
+  setDecimals: (d: number | null) => {
+    settings.decimals = d
+    saveSettings()
+    setDecimals(d)
+    state.emit('format')
+  },
   setTheme,
   setAngle: (a: 'deg' | 'rad') => {
     state.angle = a

@@ -13,6 +13,7 @@ import {
 import { readFileSync, writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { setDecimals } from '../engine/core/format'
 import { buildDocx } from '../export/docx-export'
 import { buildXlsx } from '../export/xlsx-export'
 import { importCsv, importXlsx } from '../export/import-table'
@@ -107,7 +108,9 @@ function registerIpc(): void {
     return { path, json: await readFile(path, 'utf8') }
   })
 
-  ipcMain.handle('nb:export', async (e, kind: 'docx' | 'xlsx', json: string) => {
+  ipcMain.handle('nb:export', async (e, kind: 'docx' | 'xlsx', json: string, decimals) => {
+    // Las tablas de Word se escriben con los decimales elegidos en Ajustes.
+    setDecimals(typeof decimals === 'number' ? decimals : null)
     const nb = parseNotebook(json)
     const label = kind === 'docx' ? 'Documento de Word' : 'Libro de Excel'
     const target = await askSavePath(winOf(e), nb.meta.title, kind, label)

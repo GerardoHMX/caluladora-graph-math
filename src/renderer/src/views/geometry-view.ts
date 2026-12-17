@@ -19,6 +19,7 @@ import { EXAMPLES_3D, type Example3D, type Kind3D } from '../guides'
 import { setupMathfield } from '../keypad'
 import { Interactive3D, render3d } from '../plot/plot3d'
 import { renderSvg, type Scene } from '../plot/plotter'
+import { fmt } from '../pretty'
 import { onThemeChange, screenPalette } from '../theme'
 import { state } from '../state'
 
@@ -262,6 +263,10 @@ export class GeometryView {
     this.add3d('surface', 'x^{2}-y^{2}')
     // sen y cos dependen de DEG/RAD.
     state.on('angle', () => this.recompute3d())
+    state.on('format', () => {
+      this.recompute3d()
+      this.draw()
+    })
 
     // ----- Plano
     this.toolBar = h('div', { class: 'geo-tools' })
@@ -933,7 +938,7 @@ export class GeometryView {
           scene.markers.push({
             x: v.v.x + r * 1.6 * Math.cos(mid),
             y: v.v.y + r * 1.6 * Math.sin(mid),
-            label: `${o.label} = ${Number(v.deg.toPrecision(5))}°`,
+            label: `${o.label} = ${fmt(v.deg, 5)}°`,
             color: '#8250df',
           })
           break

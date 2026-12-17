@@ -36,7 +36,7 @@ import {
   type Scene,
   type Shade,
 } from '../plot/plotter'
-import { fmt, fmtLine, fmtPoint, prettyExpr } from '../pretty'
+import { fmt, fmtExact, fmtLine, fmtPoint, prettyExpr } from '../pretty'
 import { state } from '../state'
 
 const COLORS = ['#0969da', '#cf222e', '#1a7f37', '#bc4c00', '#8250df', '#0a7d8c']
@@ -269,11 +269,7 @@ export class GraphView {
     const toolbar = h(
       'div',
       { class: 'graph-toolbar' },
-      h(
-        'button',
-        { class: 'btn', onclick: () => this.tablePanel.classList.toggle('hidden') },
-        'Tabla',
-      ),
+      h('button', { class: 'btn', onclick: () => this.toggleTable() }, 'Tabla'),
       h(
         'button',
         {
@@ -321,6 +317,9 @@ export class GraphView {
     this.exampleKey = this.rowsKey()
     this.syncWindowInputs()
     state.on('angle', () => this.recompileAll())
+    state.on('format', () => {
+      if (!this.tablePanel.classList.contains('hidden')) this.renderTable()
+    })
   }
 
   // ---------------------------------------------------------------- funciones
@@ -479,7 +478,7 @@ export class GraphView {
     this.paramBox.replaceChildren(
       h('h3', {}, 'Parámetros'),
       ...[...this.params].map(([name, p]) => {
-        const valueEl = h('span', { class: 'param-value' }, fmt(p.value, 4))
+        const valueEl = h('span', { class: 'param-value' }, fmtExact(p.value, 4))
         const slider = h('input', {
           type: 'range',
           min: String(p.min),
@@ -489,7 +488,7 @@ export class GraphView {
           'aria-label': `Parámetro ${name}`,
           oninput: (e: Event) => {
             p.value = Number((e.target as HTMLInputElement).value)
-            valueEl.textContent = fmt(p.value, 4)
+            valueEl.textContent = fmtExact(p.value, 4)
             this.results = []
             this.renderResults()
             this.compileRows()
@@ -658,7 +657,7 @@ export class GraphView {
 
   private syncWindowInputs(): void {
     for (const k of Object.keys(this.winInputs) as (keyof PlotWindow)[]) {
-      this.winInputs[k].value = fmt(this.win[k], 6).replace('−', '-')
+      this.winInputs[k].value = fmtExact(this.win[k], 6).replace('−', '-')
     }
   }
 
@@ -874,7 +873,7 @@ export class GraphView {
           const x0 = state.calc.evaluateNumber(this.x0.value)
           const d = derivative(f, x0, 1)
           add({
-            label: `Derivada de ${name} en x = ${fmt(x0)}`,
+            label: `Derivada de ${name} en x = ${fmtExact(x0)}`,
             text: `dy/dx = ${fmt(d)}`,
             markers: [{ x: x0, y: f(x0), label: `m = ${fmt(d, 6)}`, color: row.color }],
           })
@@ -884,14 +883,14 @@ export class GraphView {
           const x0 = state.calc.evaluateNumber(this.x0.value)
           const t = tangentAt(f, x0)
           add({
-            label: `Tangente a ${name} en x = ${fmt(x0)}`,
+            label: `Tangente a ${name} en x = ${fmtExact(x0)}`,
             text: fmtLine(t.slope, t.intercept),
             markers: [{ x: x0, y: t.y0, label: fmtPoint(x0, t.y0), color: row.color }],
             lines: [{ slope: t.slope, intercept: t.intercept, color: '#57606a', dashed: false }],
           })
           add({
-            label: `Normal a ${name} en x = ${fmt(x0)}`,
-            text: t.normal ? fmtLine(t.normal.slope, t.normal.intercept) : `x = ${fmt(x0)}`,
+            label: `Normal a ${name} en x = ${fmtExact(x0)}`,
+            text: t.normal ? fmtLine(t.normal.slope, t.normal.intercept) : `x = ${fmtExact(x0)}`,
             lines: [
               t.normal
                 ? {
@@ -917,7 +916,7 @@ export class GraphView {
                   ? `no existe: por la izquierda ${fmt(L.left)}, por la derecha ${fmt(L.right)}`
                   : 'no se pudo estimar'
           add({
-            label: `lím ${name} cuando x → ${fmt(a)} (tabla de valores)`,
+            label: `lím ${name} cuando x → ${fmtExact(a)} (tabla de valores)`,
             text,
             markers:
               L.status === 'exists'
@@ -932,16 +931,16 @@ export class GraphView {
           if (!(b > a)) throw new CalcError('El intervalo debe cumplir a < b')
           const r = absoluteExtrema(f, a, b)
           if (!r.max || !r.min)
-            throw new CalcError(`${name} no está definida en [${fmt(a)}, ${fmt(b)}]`)
+            throw new CalcError(`${name} no está definida en [${fmtExact(a)}, ${fmtExact(b)}]`)
           add({
-            label: `Máximo absoluto de ${name} en [${fmt(a)}, ${fmt(b)}]`,
+            label: `Máximo absoluto de ${name} en [${fmtExact(a)}, ${fmtExact(b)}]`,
             text: fmtPoint(r.max.x, r.max.y),
             markers: [
               { ...r.max, label: `Máx abs ${fmtPoint(r.max.x, r.max.y)}`, color: row.color },
             ],
           })
           add({
-            label: `Mínimo absoluto de ${name} en [${fmt(a)}, ${fmt(b)}]`,
+            label: `Mínimo absoluto de ${name} en [${fmtExact(a)}, ${fmtExact(b)}]`,
             text: fmtPoint(r.min.x, r.min.y),
             markers: [
               { ...r.min, label: `Mín abs ${fmtPoint(r.min.x, r.min.y)}`, color: row.color },
@@ -954,7 +953,7 @@ export class GraphView {
           const b = state.calc.evaluateNumber(this.ib.value)
           const v = integrate(f, a, b)
           add({
-            label: `∫ de ${name} entre ${fmt(a)} y ${fmt(b)}`,
+            label: `∫ de ${name} entre ${fmtExact(a)} y ${fmtExact(b)}`,
             text: `= ${fmt(v)}`,
             shade: { f, a: Math.min(a, b), b: Math.max(a, b), color: row.color },
           })
@@ -992,6 +991,12 @@ export class GraphView {
     )
       return
     this.clearResults()
+  }
+
+  private toggleTable(): void {
+    const hidden = this.tablePanel.classList.toggle('hidden')
+    // En ventanas pequeñas la tabla queda más abajo: se lleva a la vista al abrirla.
+    if (!hidden) this.tablePanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
   private clearResults(): void {
@@ -1039,7 +1044,7 @@ export class GraphView {
               h(
                 'tr',
                 {},
-                h('td', {}, fmt(d.x)),
+                h('td', {}, fmtExact(d.x)),
                 ...d.y.map((y) => h('td', {}, Number.isFinite(y) ? fmt(y) : 'ERROR')),
               ),
             ),
@@ -1124,7 +1129,7 @@ export class GraphView {
         const v = r.kind === 'param' ? 't' : 'θ'
         return {
           label: r.kind === 'param' ? 'Curva paramétrica' : 'Curva polar',
-          text: `${this.describe(r)}, ${v} ∈ [${fmt(t0)}, ${fmt(t1)}]`,
+          text: `${this.describe(r)}, ${v} ∈ [${fmtExact(t0)}, ${fmtExact(t1)}]`,
         }
       }),
       ...(Object.keys(params).length
@@ -1132,7 +1137,7 @@ export class GraphView {
             {
               label: 'Parámetros',
               text: Object.entries(params)
-                .map(([k, v]) => `${k} = ${fmt(v)}`)
+                .map(([k, v]) => `${k} = ${fmtExact(v)}`)
                 .join(', '),
             },
           ]

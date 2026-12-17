@@ -1,10 +1,22 @@
 /**
  * Formato de resultados para pantalla (LaTeX) y para texto plano (copiar, Excel, Word).
- * Regla general: 10 cifras significativas, notación científica fuera de [1e-9, 1e10).
+ * Regla general (como el modo «Norm» de las calculadoras): 10 cifras significativas, notación
+ * científica fuera de [1e-9, 1e10). En Ajustes se puede fijar el número de decimales («Fix»).
  */
 import type { Complex, Fraction, Matrix } from 'mathjs'
 
 export const SIG_DIGITS = 10
+
+/** Decimales elegidos en Ajustes (0 a 9) o null = automático. Solo afecta a lo que se muestra. */
+let decimals: number | null = null
+
+export function setDecimals(d: number | null): void {
+  decimals = d === null ? null : Math.max(0, Math.min(9, Math.round(d)))
+}
+
+export function getDecimals(): number | null {
+  return decimals
+}
 
 export class FactorResult {
   constructor(
@@ -39,11 +51,41 @@ function stripZeros(s: string): string {
   return s.replace(/\.?0+$/, '')
 }
 
+/**
+ * Con `d` decimales fijos. Los enteros quedan igual (5, no 5.00), y un número que se vería como
+ * 0.00 sin serlo pasa a notación científica.
+ */
+function fixedNumber(x: number, d: number): { mantissa: string; exp: number | null } {
+  const abs = Math.abs(x)
+  // Redondeo decimal (1.005 → 1.01): se desplaza el exponente del texto, no se multiplica.
+  const round = (v: number) => {
+    const [m, e] = v.toExponential(14).split('e') as [string, string]
+    return Number(`${Math.round(Number(`${m}e${Number(e) + d}`))}e-${d}`)
+  }
+  const rounded = round(abs)
+  if (abs >= 1e10 || (rounded === 0 && d > 0)) {
+    const [m, e] = x.toExponential(d).split('e') as [string, string]
+    return { mantissa: m, exp: Number(e) }
+  }
+  return { mantissa: `${x < 0 && rounded !== 0 ? '-' : ''}${rounded.toFixed(d)}`, exp: null }
+}
+
+/** Número para mostrar, con los decimales elegidos en Ajustes. */
 export function formatNumber(x: number, digits = SIG_DIGITS): Formatted {
+  return format(x, digits, decimals)
+}
+
+/** Número sin el redondeo de Ajustes: datos que escribió la persona, constantes y campos. */
+export function exactNumber(x: number, digits = SIG_DIGITS): Formatted {
+  return format(x, digits, null)
+}
+
+function format(x: number, digits: number, fixed: number | null): Formatted {
   if (Number.isNaN(x)) return { latex: '\\text{indefinido}', text: 'indefinido' }
   if (!Number.isFinite(x))
     return { latex: x > 0 ? '\\infty' : '-\\infty', text: x > 0 ? '∞' : '-∞' }
-  const { mantissa, exp } = splitNumber(x, digits)
+  const { mantissa, exp } =
+    fixed === null || Number.isInteger(x) ? splitNumber(x, digits) : fixedNumber(x, fixed)
   if (exp === null) return { latex: mantissa, text: mantissa }
   return {
     latex: `${mantissa}\\times10^{${exp}}`,

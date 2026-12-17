@@ -3,6 +3,7 @@
  * Puntos libres, punto medio, intersección; segmentos, rectas, paralelas, perpendiculares,
  * circunferencias y polígonos; medidas de distancias, ángulos, áreas y relaciones.
  */
+import { formatNumber, getDecimals } from '../core/format'
 
 export interface P2 {
   x: number
@@ -53,6 +54,7 @@ export const dist = (a: P2, b: P2) => len(sub(a, b))
 
 const n = (v: number, d = 6) => {
   const r = Math.abs(v) < 1e-10 ? 0 : v
+  if (getDecimals() !== null) return formatNumber(r, d).text.replace(/^-/, '−')
   return String(Number(r.toPrecision(d))).replace('-', '−')
 }
 

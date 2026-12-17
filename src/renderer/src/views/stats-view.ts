@@ -14,7 +14,7 @@ import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
 import { casesButton, helpButton, openGuide, tourViews } from '../guide-ui'
 import type { StatsLoad } from '../cases'
 import { InteractivePlot, renderSvg, type Scene } from '../plot/plotter'
-import { fmt } from '../pretty'
+import { fmt, fmtExact } from '../pretty'
 import { state } from '../state'
 
 type Section = 'desc' | 'reg' | 'charts' | 'dist' | 'inf' | 'sim'
@@ -845,7 +845,7 @@ export class StatsView {
       if (!model) return toast('Calcula primero la regresión', 'error')
       try {
         const xv = this.val(xPred)
-        predOut.textContent = `ŷ(${fmt(xv)}) = ${fmt(model.predict(xv))}`
+        predOut.textContent = `ŷ(${fmtExact(xv)}) = ${fmt(model.predict(xv))}`
       } catch (err) {
         toast(err instanceof Error ? err.message : 'Error', 'error')
       }
@@ -1062,33 +1062,33 @@ export class StatsView {
         switch (o) {
           case 'pdf':
             value = d.pdf(av, p)
-            label = d.discrete ? `P(X = ${fmt(av)})` : `f(${fmt(av)})`
+            label = d.discrete ? `P(X = ${fmtExact(av)})` : `f(${fmtExact(av)})`
             lo = hi = av
             break
           case 'le':
             value = cdfLE(av)
-            label = `P(X ≤ ${fmt(av)})`
+            label = `P(X ≤ ${fmtExact(av)})`
             hi = av
             break
           case 'ge':
             value = 1 - pLess(av)
-            label = `P(X ≥ ${fmt(av)})`
+            label = `P(X ≥ ${fmtExact(av)})`
             lo = av
             break
           case 'between':
             if (bv < av) throw new stats.StatsError('Debe cumplirse a ≤ b')
             value = cdfLE(bv) - pLess(av)
-            label = `P(${fmt(av)} ≤ X ≤ ${fmt(bv)})`
+            label = `P(${fmtExact(av)} ≤ X ≤ ${fmtExact(bv)})`
             lo = av
             hi = bv
             break
           default:
             value = d.inv(av, p)
-            label = `x tal que P(X ≤ x) = ${fmt(av)}`
+            label = `x tal que P(X ≤ x) = ${fmtExact(av)}`
             hi = value
         }
         const params = d.params
-          .map((pp, i) => `${pp.label.split(' ')[0]} = ${fmt(p[i]!)}`)
+          .map((pp, i) => `${pp.label.split(' ')[0]} = ${fmtExact(p[i]!)}`)
           .join(', ')
         this.lastTable = null
         this.show_result({

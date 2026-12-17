@@ -31,6 +31,9 @@ const sp = (s: 'exe' | 'ac' | 'del' | 'left' | 'right' | 'sd' | 'shift' | 'alpha
 const letter = (l: string) => ({ label: l, action: ins(l) })
 const fn = (name: string) => `\\operatorname{${name}}\\left(#0\\right)`
 
+/** Cambia el último resultado entre fracción y decimal; siempre visible, junto a EXE. */
+const FRAC_DEC: KeyDef = { label: 'S⇔D', action: sp('sd'), cls: 'k-sd' }
+
 const CALC_KEYS: KeyDef[] = [
   { label: 'SHIFT', action: sp('shift'), cls: 'k-shift' },
   { label: 'ALPHA', action: sp('alpha'), cls: 'k-alpha' },
@@ -153,7 +156,8 @@ const CALC_KEYS: KeyDef[] = [
   { label: '.', action: ins('.'), cls: 'k-num' },
   { label: '×10ˣ', action: ins('\\times10^{#?}') },
 
-  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 6 },
+  FRAC_DEC,
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 5 },
 ]
 
 const FUNC_KEYS: KeyDef[] = [
@@ -210,6 +214,9 @@ const FUNC_KEYS: KeyDef[] = [
   { label: '$n', action: ins('n') },
   { label: '$k', action: ins('k') },
   { label: '=', action: ins('=') },
+
+  FRAC_DEC,
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 5 },
 ]
 
 const NAV: KeyDef[] = [
@@ -253,14 +260,15 @@ const MATRIX_KEYS: KeyDef[] = [
   { label: 'unit.', action: ins('\\operatorname{unitario}\\left(#0\\right)') },
   { label: '→', action: ins('\\to ') },
 
-  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 6 },
+  FRAC_DEC,
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 5 },
 ]
 
 const COMPLEX_KEYS: KeyDef[] = [
   ...NAV,
   { label: '$i', action: ins('i') },
   { label: '$\\angle', action: ins('\\angle ') },
-  { label: 'S⇔D', action: sp('sd') },
+  { label: 'r∠θ', action: sp('sd') }, // forma binómica ↔ polar
   { label: '|z|', action: ins('\\left|#0\\right|') },
   { label: 'arg', action: ins('\\arg\\left(#0\\right)') },
   { label: '$\\bar{z}', action: ins('\\operatorname{conj}\\left(#0\\right)') },
@@ -293,7 +301,8 @@ const COMPLEX_KEYS: KeyDef[] = [
   { label: '.', action: ins('.'), cls: 'k-num' },
   { label: '$\\pi', action: ins('\\pi') },
 
-  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 6 },
+  FRAC_DEC,
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 5 },
 ]
 
 const fn2 = (name: string, args: number) =>
@@ -339,7 +348,8 @@ const STATS_KEYS: KeyDef[] = [
   { label: '3', action: ins('3'), cls: 'k-num' },
 
   { label: '0', action: ins('0'), cls: 'k-num' },
-  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 5 },
+  FRAC_DEC,
+  { label: 'EXE', action: sp('exe'), cls: 'k-exe', span: 4 },
 ]
 
 type TabId = 'calc' | 'func' | 'mat' | 'cplx' | 'stat'
@@ -516,7 +526,12 @@ export class Keypad {
             class: `key ${k.cls ?? ''}`,
             'data-key': k.label,
             style: k.span ? `grid-column: span ${k.span}` : undefined,
-            title: k.shift ? `SHIFT: ${k.shift.label.replace(/^\$/, '')}` : undefined,
+            title:
+              k === FRAC_DEC
+                ? 'Cambiar el resultado entre fracción y decimal'
+                : k.shift
+                  ? `SHIFT: ${k.shift.label.replace(/^\$/, '')}`
+                  : undefined,
             onmousedown: (e: Event) => e.preventDefault(), // no robar el foco del editor
             onclick: () => {
               this.demoRun++

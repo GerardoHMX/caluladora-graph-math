@@ -10,8 +10,11 @@ const api = {
   saveNotebook: (json: string, path: string | null, title: string): Promise<string | null> =>
     ipcRenderer.invoke('nb:save', json, path, title),
   openNotebook: (): Promise<{ path: string; json: string } | null> => ipcRenderer.invoke('nb:open'),
-  exportNotebook: (kind: 'docx' | 'xlsx', json: string): Promise<string | null> =>
-    ipcRenderer.invoke('nb:export', kind, json),
+  exportNotebook: (
+    kind: 'docx' | 'xlsx',
+    json: string,
+    decimals: number | null = null,
+  ): Promise<string | null> => ipcRenderer.invoke('nb:export', kind, json, decimals),
   exportPdf: (title: string): Promise<string | null> => ipcRenderer.invoke('nb:pdf', title),
   print: (): Promise<void> => ipcRenderer.invoke('nb:print'),
   /** Abre un CSV/Excel y devuelve sus filas como texto. */

@@ -17,7 +17,10 @@ export { latexToMath, LatexError } from './parser/latex'
 export { Calculator, CalcError, spanishError, primeFactors } from './core/calculator'
 export type { AngleMode, CalcResult } from './core/calculator'
 export {
+  exactNumber,
   formatNumber,
+  getDecimals,
+  setDecimals,
   formatValue,
   numberToPlain,
   toFractionApprox,

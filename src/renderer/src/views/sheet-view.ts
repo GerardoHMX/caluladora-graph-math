@@ -188,6 +188,7 @@ export class SheetView {
       ),
     )
     state.on('sheet', () => this.loadFromState())
+    state.on('format', () => this.render())
     this.render()
     this.select(0, 0)
   }
@@ -249,7 +250,7 @@ export class SheetView {
   private onGridKey(e: KeyboardEvent): void {
     if (e.metaKey || e.ctrlKey) {
       if (e.key.toLowerCase() === 'c') {
-        void navigator.clipboard.writeText(displayValue(this.sheet.get(this.current())))
+        void navigator.clipboard.writeText(displayValue(this.sheet.get(this.current()), true))
         e.preventDefault()
       }
       return

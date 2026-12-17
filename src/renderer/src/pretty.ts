@@ -1,8 +1,13 @@
-import { formatNumber } from '@engine/index'
+import { exactNumber, formatNumber } from '@engine/index'
 
 /** Número para mostrar en texto (signo menos tipográfico). */
 export function fmt(n: number, digits = 10): string {
   return formatNumber(n, digits).text.replace(/^-/, '−').replace('^-', '^−')
+}
+
+/** Igual, pero sin el redondeo de Ajustes: datos escritos por la persona y campos. */
+export function fmtExact(n: number, digits = 10): string {
+  return exactNumber(n, digits).text.replace(/^-/, '−').replace('^-', '^−')
 }
 
 export function fmtPoint(x: number, y: number): string {

@@ -2,7 +2,7 @@
  * Graficador SVG. La misma función genera la vista en pantalla y el SVG para exportar,
  * así lo que se ve es exactamente lo que va al cuaderno, Word o Excel.
  */
-import { formatNumber, sampleForPlot, type RealFn } from '@engine/index'
+import { exactNumber, sampleForPlot, type RealFn } from '@engine/index'
 import type { PlotWindow } from '../../../notebook/model'
 import { LIGHT_PALETTE, onThemeChange, screenPalette, type PlotPalette } from '../theme'
 
@@ -104,7 +104,7 @@ function tickLabel(v: number, step: number): string {
       (step / Math.pow(10, Math.floor(Math.log10(step))) === 2.5 ? 1 : 0),
   )
   const r = Number(v.toFixed(Math.min(10, decimals)))
-  if (Math.abs(r) >= 1e6 || (Math.abs(r) < 1e-4 && r !== 0)) return formatNumber(r, 3).text
+  if (Math.abs(r) >= 1e6 || (Math.abs(r) < 1e-4 && r !== 0)) return exactNumber(r, 3).text
   return r.toString().replace('-', '−')
 }
 
@@ -387,7 +387,7 @@ export class InteractivePlot {
       const w = this.scene.window
       const x = w.xmin + ((e.clientX - r.left) / r.width) * (w.xmax - w.xmin)
       const y = w.ymax - ((e.clientY - r.top) / r.height) * (w.ymax - w.ymin)
-      this.readout.textContent = `x = ${formatNumber(x, 4).text}   y = ${formatNumber(y, 4).text}`
+      this.readout.textContent = `x = ${exactNumber(x, 4).text}   y = ${exactNumber(y, 4).text}`
     })
     this.el.addEventListener('pointerleave', () => {
       this.readout.textContent = ''

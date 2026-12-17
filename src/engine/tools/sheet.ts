@@ -6,6 +6,7 @@
  * - Referencias relativas (A1) y absolutas ($A$1) al copiar o rellenar.
  * - Errores como en Excel: #REF!, #DIV/0!, #NOMBRE?, #VALOR!, #CICLO!
  */
+import { formatNumber, getDecimals } from '../core/format'
 import { all, create, type EvalFunction, type MathJsInstance } from 'mathjs'
 
 export type CellValue = number | string | boolean | null
@@ -509,13 +510,14 @@ export function shiftFormula(formula: string, dRow: number, dCol: number): strin
   )
 }
 
-/** Texto para mostrar un valor de celda. */
-export function displayValue(v: Computed): string {
+/** Texto para mostrar un valor de celda; `exact` ignora los decimales elegidos en Ajustes. */
+export function displayValue(v: Computed, exact = false): string {
   if (v === null) return ''
   if (isError(v)) return v.error
   if (typeof v === 'boolean') return v ? 'VERDADERO' : 'FALSO'
   if (typeof v === 'number') {
     if (Number.isInteger(v) && Math.abs(v) < 1e15) return String(v)
+    if (!exact && getDecimals() !== null) return formatNumber(v).text
     const abs = Math.abs(v)
     if (abs !== 0 && (abs >= 1e10 || abs < 1e-6)) return v.toExponential(6).replace(/\.?0+e/, 'e')
     return String(Number(v.toPrecision(10)))

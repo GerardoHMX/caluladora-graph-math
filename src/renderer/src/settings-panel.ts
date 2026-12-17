@@ -10,6 +10,7 @@ export interface SettingsValues {
   keypad: boolean
   keypadSize: 'small' | 'normal' | 'large'
   autoUpdates: boolean
+  decimals: number | null
 }
 
 export interface SettingsController {
@@ -19,6 +20,7 @@ export interface SettingsController {
   setKeypad(visible: boolean): void
   setKeypadSize(s: SettingsValues['keypadSize']): void
   setAutoUpdates(on: boolean): void
+  setDecimals(d: number | null): void
 }
 
 /** Grupo de botones excluyentes (como un control segmentado de macOS). */
@@ -57,6 +59,22 @@ export async function openSettings(ctrl: SettingsController): Promise<void> {
   const v = ctrl.get()
   const info = await window.calc.appInfo()
   const login = await window.calc.getLoginItem()
+  const decimalsSel = h(
+    'select',
+    {
+      'aria-label': 'Número de decimales',
+      onchange: () => ctrl.setDecimals(decimalsSel.value ? Number(decimalsSel.value) : null),
+    },
+    h('option', { value: '' }, 'Automático'),
+    ...Array.from({ length: 10 }, (_, d) =>
+      h(
+        'option',
+        { value: String(d) },
+        `${d} ${d === 1 ? 'decimal' : 'decimales'} (${(2 / 3).toFixed(d)})`,
+      ),
+    ),
+  )
+  decimalsSel.value = v.decimals === null ? '' : String(v.decimals)
   const close = () => {
     backdrop.remove()
     document.removeEventListener('keydown', onKey)
@@ -168,6 +186,11 @@ export async function openSettings(ctrl: SettingsController): Promise<void> {
           v.angle,
           (a) => ctrl.setAngle(a),
         ),
+      ),
+      row(
+        'Decimales',
+        decimalsSel,
+        'Solo cambia cómo se ven los resultados: los cálculos siguen con toda la precisión. Automático muestra hasta 10 cifras, como las calculadoras científicas.',
       ),
 
       h('h3', {}, 'Teclado en pantalla'),

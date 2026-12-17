@@ -477,6 +477,22 @@ export class Calculator {
     return null
   }
 
+  /** Vuelve a dar formato a un resultado ya calculado (al cambiar los decimales en Ajustes). */
+  reformat(r: CalcResult): CalcResult {
+    if (isComplex(r.value))
+      return {
+        ...r,
+        display: formatComplex(r.value),
+        alternate:
+          r.alternate && formatPolar(r.value, r.alternate.text.includes('°') ? 'deg' : 'rad'),
+      }
+    if (typeof r.value !== 'number') return { ...r, display: formatValue(r.value) }
+    const decimal = formatNumber(r.value)
+    return r.display.latex.includes('\\frac')
+      ? { ...r, alternate: decimal }
+      : { ...r, display: decimal }
+  }
+
   /** Evalúa y da formato sin modificar Ans ni las variables (matrices, complejos, números). */
   evaluateValue(latex: string): Formatted {
     let expr: string

@@ -541,6 +541,7 @@ math-field::part(virtual-keyboard-toggle) {
   transition: opacity 0.12s;
 }
 .entry:hover .entry-actions,
+.entry:last-child .entry-actions,
 .entry:focus-within .entry-actions {
   opacity: 1;
 }
@@ -810,10 +811,14 @@ input.num.tiny {
 }
 .table-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
+}
+.table-controls strong {
+  white-space: nowrap;
 }
 .table-controls label {
   display: flex;
@@ -2290,6 +2295,19 @@ body[data-view='calc'] .tour-offer {
   .geo-main > .plot {
     flex: none;
     height: 340px;
+  }
+  .table-panel {
+    max-height: 380px;
+  }
+  .sys-grid {
+    grid-template-columns: repeat(var(--n), 56px auto) 56px;
+    gap: 6px 4px;
+  }
+  .table-controls strong {
+    flex: 1 0 100%;
+  }
+  .table-controls input.num {
+    width: 56px;
   }
   .data-panel,
   .graph-side,

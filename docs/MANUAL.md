@@ -34,7 +34,8 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 
 ## Cálculo
 
-- Operaciones con fracciones exactas: **S⇔D** cambia entre fracción y decimal.
+- Operaciones con fracciones exactas: la tecla **S⇔D**, junto a EXE, cambia el último resultado entre fracción y decimal.
+- **Decimales** (en **Ajustes**): de 0 a 9, o **Automático**, que muestra hasta 10 cifras como las calculadoras científicas. Solo redondea lo que se ve; los cálculos, Ans y el Excel exportado conservan toda la precisión. Los enteros no llevan decimales y el dinero siempre lleva dos.
 - Variables (`5 → A`), **Ans** (último resultado), factorial, nCr, nPr, MCD, MCM, factorización (FACT).
 - Integrales definidas, derivadas en un punto y sumatorios desde la pestaña **f(x)** del teclado.
 - Matrices (`MatA`…`MatF`), vectores `[1,2,3]`, números complejos (`3+4i`, forma polar `5∠30`).

@@ -11,6 +11,7 @@ import {
   geometric,
   recursiveSequence,
   type SequenceTerm,
+  exactNumber,
   formatNumber,
   prettyExpr,
   rref,
@@ -61,10 +62,10 @@ const VARS = ['x', 'y', 'z', 'w', 'u', 'v']
 const MATS = ['MatA', 'MatB', 'MatC', 'MatD', 'MatE', 'MatF']
 
 /** Número en LaTeX/texto: fracción si es exacta y sencilla. */
-function num(v: number): MathLine {
+function num(v: number, show = formatNumber): MathLine {
   if (!Number.isInteger(v)) {
     const f = toFractionApprox(v, 1000)
-    if (f && f[1] === 1) return formatNumber(f[0])
+    if (f && f[1] === 1) return show(f[0])
     if (f) {
       const sign = f[0] < 0 ? '-' : ''
       return {
@@ -73,7 +74,7 @@ function num(v: number): MathLine {
       }
     }
   }
-  return formatNumber(v)
+  return show(v)
 }
 
 function cx(z: Cx): MathLine {
@@ -486,16 +487,16 @@ export class AlgebraView {
           const terms = row
             .map((a, j) => {
               if (a === 0) return ''
-              const v = num(a)
+              const v = num(a, exactNumber)
               const coef = v.latex === '1' ? '' : v.latex === '-1' ? '-' : v.latex
               return `${coef}${VARS[j]}`
             })
             .filter(Boolean)
           const lhs = terms.join('+').replace(/\+-/g, '-') || '0'
-          const rhs = num(b[i]!).latex
+          const rhs = num(b[i]!, exactNumber).latex
           return {
             latex: `${lhs}=${rhs}`,
-            text: `${lhs.replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '$1/$2')} = ${num(b[i]!).text}`,
+            text: `${lhs.replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '$1/$2')} = ${num(b[i]!, exactNumber).text}`,
           }
         })
         const steps = (s.steps as RrefStep[]).map((st) => ({
@@ -674,7 +675,7 @@ export class AlgebraView {
         const roots = solveFormula(state.calc, mf.value, unknown, known, g)
         const uL = unknown.replace(/_(\w+)/, '_{$1}')
         const data = Object.entries(known).map(
-          ([k, v]) => `${k.replace(/_(\w+)/, '_{$1}')}=${formatNumber(v).latex}`,
+          ([k, v]) => `${k.replace(/_(\w+)/, '_{$1}')}=${exactNumber(v).latex}`,
         )
         this.result('solver', out, {
           title: `Solver: ${unknown}`,
@@ -685,7 +686,7 @@ export class AlgebraView {
                   {
                     latex: data.join(',\\ '),
                     text: Object.entries(known)
-                      .map(([k, v]) => `${k} = ${formatNumber(v).text}`)
+                      .map(([k, v]) => `${k} = ${exactNumber(v).text}`)
                       .join(', '),
                   },
                 ]
@@ -769,7 +770,7 @@ export class AlgebraView {
         Array.from({ length: cols }, (_, j) => {
           const v = data?.[i]?.[j]
           return this.numberInput(
-            v === undefined ? '0' : num(v).text,
+            v === undefined ? '0' : num(v, exactNumber).text,
             `${current} fila ${i + 1} columna ${j + 1}`,
             'num cell',
           )

@@ -105,6 +105,12 @@ export class CalcView {
       ),
     )
     state.on('angle', () => this.field.focus())
+    state.on('format', () => {
+      this.entries.forEach((e, i) => {
+        e.result = state.calc.reformat(e.result)
+        this.rerender(i)
+      })
+    })
     this.updateCount()
   }
 
@@ -162,7 +168,15 @@ export class CalcView {
   /** S⇔D sobre el último resultado. */
   toggleLast(): void {
     const last = this.entries[this.entries.length - 1]
-    if (!last?.result.alternate) return
+    if (!last) return toast('Primero calcula algo con EXE')
+    if (!last.result.alternate) {
+      const v = last.result.value
+      return toast(
+        Number.isInteger(v)
+          ? 'El resultado es un número entero: no cambia'
+          : 'Este resultado no se puede escribir como una fracción sencilla',
+      )
+    }
     last.showAlternate = !last.showAlternate
     this.rerender(this.entries.length - 1)
   }

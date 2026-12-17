@@ -13,7 +13,7 @@ import { confirmLoss, h, svgToPng, tex, toast } from '../dom'
 import { EXAMPLE_TITLE, exampleBlocks } from '../example-notebook'
 import { helpButton, openGuide } from '../guide-ui'
 import { fmt } from '../pretty'
-import { indexToCol } from '@engine/index'
+import { getDecimals, indexToCol } from '@engine/index'
 import { state } from '../state'
 
 export class NotebookView {
@@ -131,6 +131,7 @@ export class NotebookView {
       ),
     )
     state.on('notebook', () => this.render())
+    state.on('format', () => this.render())
     this.render()
   }
 
@@ -528,7 +529,11 @@ export class NotebookView {
           document.body.classList.remove('printing')
         }
       } else {
-        path = await window.calc.exportNotebook(kind, serializeNotebook(state.notebook))
+        path = await window.calc.exportNotebook(
+          kind,
+          serializeNotebook(state.notebook),
+          getDecimals(),
+        )
       }
       if (path) toast(`Exportado: ${path}`)
     } catch (err) {

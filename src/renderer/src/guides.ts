@@ -46,7 +46,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     steps: [
       'Escribe con el teclado de la pantalla o con el de tu Mac: «/» hace una fracción y «^», un exponente.',
       'Para salir de la fracción o del exponente, pulsa la flecha derecha de tu Mac o ▶ en la pantalla.',
-      'Pulsa EXE (o Enter). «S⇔D» cambia el resultado entre fracción y decimal.',
+      'Pulsa EXE (o Enter). La tecla S⇔D, a su lado, cambia el resultado entre fracción y decimal.',
       'SHIFT activa las funciones en naranja de cada tecla y ALPHA, las letras en rojo.',
     ],
     tip: '¿El seno o el coseno no te dan lo esperado? Revisa DEG/RAD arriba: grados o radianes.',
@@ -546,6 +546,11 @@ export const KEYPAD_EXAMPLES: KeypadExample[] = [
     title: 'SHIFT: ¿qué ángulo tiene seno 0.5?',
     hint: 'SHIFT y sen dan sen⁻¹. En grados (DEG) el resultado es 30.',
     keys: ['SHIFT', 'sen', '0', '.', '5', 'EXE'],
+  },
+  {
+    title: 'S⇔D: pasar de fracción a decimal',
+    hint: 'Calcula 3/4 y lo cambia a 0.75. Vuelve a pulsarla para regresar a la fracción.',
+    keys: [FRACTION, '3', '▶', '4', 'EXE', 'S⇔D'],
   },
   {
     title: 'ALPHA: guardar 5 en la letra A',

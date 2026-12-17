@@ -6,15 +6,15 @@ import {
   CONSTANTS,
   constCommand,
   convertUnit,
+  exactNumber,
   finance,
-  formatNumber,
   UNIT_CATEGORIES,
 } from '@engine/index'
 import { newId, type MathLine, type SolutionBlock, type TableBlock } from '../../../notebook/model'
 import type { ToolsLoad } from '../cases'
 import { h, tex, toast } from '../dom'
 import { casesButton, helpButton, openGuide, tourViews } from '../guide-ui'
-import { fmt } from '../pretty'
+import { fmt, fmtExact } from '../pretty'
 import { state } from '../state'
 
 type Section = 'fin' | 'const' | 'units'
@@ -271,7 +271,7 @@ export class ToolsView {
           problem: [
             {
               latex: '',
-              text: `Capital ${money(p)}, tasa ${fmt(rate * 100)}% anual, ${fmt(years)} años, capitalización ${capLabel}`,
+              text: `Capital ${money(p)}, tasa ${fmt(rate * 100)}% anual, ${fmtExact(years)} años, capitalización ${capLabel}`,
             },
           ],
           lines: [
@@ -499,7 +499,7 @@ export class ToolsView {
             problem: [
               {
                 latex: '',
-                text: `Monto ${money(p)}, tasa ${fmt(this.val(rate))}% anual, ${n} pagos ${freq.selectedOptions[0]?.textContent} (tasa por periodo ${pct(i)})`,
+                text: `Monto ${money(p)}, tasa ${fmtExact(this.val(rate))}% anual, ${n} pagos ${freq.selectedOptions[0]?.textContent} (tasa por periodo ${pct(i)})`,
               },
             ],
             lines: [
@@ -627,11 +627,11 @@ export class ToolsView {
           problem: [],
           lines: [
             {
-              latex: `\\text{Nominal }${fmt(n * 100)}\\%\\text{ capitalizable }${fmt(mm)}\\text{ veces}`,
-              text: `Tasa nominal ${fmt(n * 100)}% capitalizable ${fmt(mm)} veces al año`,
+              latex: `\\text{Nominal }${fmt(n * 100)}\\%\\text{ capitalizable }${fmtExact(mm)}\\text{ veces}`,
+              text: `Tasa nominal ${fmt(n * 100)}% capitalizable ${fmtExact(mm)} veces al año`,
             },
             {
-              latex: `\\text{Efectiva anual}=\\left(1+\\tfrac{${fmt(n)}}{${fmt(mm)}}\\right)^{${fmt(mm)}}-1=${L(pct(e))}`,
+              latex: `\\text{Efectiva anual}=\\left(1+\\tfrac{${fmt(n)}}{${fmtExact(mm)}}\\right)^{${fmtExact(mm)}}-1=${L(pct(e))}`,
               text: `Tasa efectiva anual = ${pct(e)}`,
             },
             {
@@ -684,7 +684,7 @@ export class ToolsView {
               'tbody',
               {},
               ...CONSTANTS.filter((c) => c.group === g).map((c) => {
-                const f = formatNumber(c.value, 11)
+                const f = exactNumber(c.value, 11)
                 return h(
                   'tr',
                   {},
@@ -781,7 +781,11 @@ export class ToolsView {
         const uf = c.units.find((u) => u.id === from.value)!
         const ut = c.units.find((u) => u.id === to.value)!
         result.replaceChildren(
-          h('span', { class: 'res-value big' }, `${fmt(v)} ${uf.symbol} = ${fmt(r)} ${ut.symbol}`),
+          h(
+            'span',
+            { class: 'res-value big' },
+            `${fmtExact(v)} ${uf.symbol} = ${fmt(r)} ${ut.symbol}`,
+          ),
         )
         all.replaceChildren(
           h(
@@ -802,7 +806,7 @@ export class ToolsView {
             ),
           ),
         )
-        out.dataset['line'] = `${fmt(v)} ${uf.symbol} = ${fmt(r)} ${ut.symbol}`
+        out.dataset['line'] = `${fmtExact(v)} ${uf.symbol} = ${fmt(r)} ${ut.symbol}`
       } catch (err) {
         result.replaceChildren(
           h('span', { class: 'calc-error' }, err instanceof Error ? err.message : 'Error'),
