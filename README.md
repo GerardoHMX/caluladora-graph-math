@@ -43,6 +43,11 @@ listo para entregar.
 | **Herramientas**     | Constantes matemáticas, físicas y químicas, finanzas y conversión de unidades.                                                                               |
 | **Cuaderno**         | Reúne cálculos, gráficas, tablas y notas; se guarda como `.calcnb` y se exporta a **Word** (ecuaciones editables), **Excel** (fórmulas reales) y **PDF**.    |
 
+**Para aprender**: cada sección tiene un botón **?** con pasos, ejemplos y un recorrido; **En la vida
+real** resuelve 21 casos de distintas profesiones, y el teclado **Primaria** la convierte en una
+calculadora simple. Hay una guía con imágenes en la
+[página del proyecto](https://gerardohmx.github.io/caluladora-graph-math/aprende.html).
+
 También tiene tema claro, oscuro o automático, tres tamaños de teclado, barra lateral contraíble,
 aviso de actualizaciones y desinstalación desde la propia app.
 
