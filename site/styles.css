@@ -880,7 +880,8 @@ kbd {
 
 /* Pie */
 .foot {
-  padding: 28px max(5vw, 16px);
+  /* Abajo deja sitio al botón «Opinar» */
+  padding: 28px max(5vw, 16px) calc(88px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 14px;
