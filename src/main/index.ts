@@ -28,7 +28,7 @@ app.setName('Calculadora Gráfica')
 app.setAboutPanelOptions({
   applicationName: 'Calculadora Gráfica',
   applicationVersion: app.getVersion(),
-  copyright: '© 2026 GerardoHuizar — Licencia MIT',
+  copyright: '© 2026 Tu web a precio de estudiante — Licencia MIT',
   credits: 'Calculadora científica y graficadora para macOS.',
 })
 
