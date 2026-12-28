@@ -135,7 +135,11 @@ export class ToolsView {
   }
 
   private val(inp: HTMLInputElement): number {
-    return state.calc.evaluateNumber(inp.value.replace(/,/g, '') || '0')
+    // Solo se quitan las comas de miles (10,000). «2,5» da error en vez de calcularse como 25.
+    const text = inp.value.replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/g, (m) =>
+      m.replace(/,/g, ''),
+    )
+    return state.calc.evaluateNumber(text || '0')
   }
 
   private resultCard(
