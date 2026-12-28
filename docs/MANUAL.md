@@ -38,6 +38,7 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 
 - Operaciones con fracciones exactas: la tecla **S⇔D**, junto a EXE, cambia el último resultado entre fracción y decimal.
 - **Decimales** (en **Ajustes**): de 0 a 9, o **Automático**, que muestra hasta 10 cifras como las calculadoras científicas. Solo redondea lo que se ve; los cálculos, Ans y el Excel exportado conservan toda la precisión. Los enteros no llevan decimales y el dinero siempre lleva dos.
+- **Separador decimal** (en **Ajustes**): punto (por defecto) o coma. La coma se usa solo en el **modo calculadora**, donde aparece el aviso **0,0** junto a DEG/RAD y los argumentos se separan con punto y coma: `mcd(12; 18)`, `[1,5; 2]`. La vista completa y el cuaderno usan siempre punto, también con los cálculos que añadas desde el modo calculadora.
 - Variables (`5 → A`), **Ans** (último resultado), factorial, nCr, nPr, MCD, MCM, factorización (FACT).
 - Integrales definidas, derivadas en un punto y sumatorios desde la pestaña **f(x)** del teclado.
 - Matrices (`MatA`…`MatF`), vectores `[1,2,3]`, números complejos (`3+4i`, forma polar `5∠30`).

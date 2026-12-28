@@ -2,7 +2,14 @@
  * Aplicación «Cálculo»: historial de operaciones y editor de entrada.
  */
 import { MathfieldElement } from 'mathlive'
-import { CalcError, expandConstants, type CalcResult } from '@engine/index'
+import {
+  CalcError,
+  expandConstants,
+  fromCommaLatex,
+  toCommaLatex,
+  toCommaText,
+  type CalcResult,
+} from '@engine/index'
 import { newId, type CalcBlock } from '../../../notebook/model'
 import { confirmLoss, h, tex, toast } from '../dom'
 import { errorText } from '../error-text'
@@ -44,6 +51,17 @@ export class CalcView {
         this.recall = null
       }
     })
+    // Con coma decimal, el punto (también el del teclado numérico) escribe una coma.
+    this.field.addEventListener(
+      'keydown',
+      (e) => {
+        if (!state.comma || e.key !== '.' || e.metaKey || e.ctrlKey || e.altKey) return
+        e.preventDefault()
+        e.stopPropagation()
+        this.field.executeCommand(['insert', '{,}', { format: 'latex' }])
+      },
+      { capture: true },
+    )
     // ▲▼ recorren las operaciones anteriores cuando la entrada está vacía o es una recuperada.
     // En captura, para adelantarse a MathLive (que usa las flechas para moverse en fracciones).
     this.field.addEventListener(
@@ -131,6 +149,32 @@ export class CalcView {
     ]
   }
 
+  /** Lo escrito en la entrada, siempre con punto decimal. */
+  private get input(): string {
+    const v = this.field.value
+    return state.comma ? fromCommaLatex(v) : v
+  }
+
+  private set input(latex: string) {
+    this.field.value = this.latex(latex)
+  }
+
+  /** LaTeX tal como se muestra (con coma decimal si está activa). */
+  private latex(s: string): string {
+    return state.comma ? toCommaLatex(s) : s
+  }
+
+  /** Activa o quita la coma decimal, conservando lo que se estuviera escribiendo. */
+  setComma(on: boolean): void {
+    if (on === state.comma) return
+    const draft = this.input
+    state.comma = on
+    MathfieldElement.decimalSeparator = on ? ',' : '.'
+    this.input = draft
+    this.clearError()
+    this.entries.forEach((_, i) => this.rerender(i))
+  }
+
   private clearError(): void {
     this.failed = null
     this.error.textContent = ''
@@ -173,7 +217,7 @@ export class CalcView {
   }
 
   execute(): void {
-    const latex = this.field.value.trim()
+    const latex = this.input.trim()
     if (!latex) return
     try {
       const result = state.calc.evaluate(latex)
@@ -190,7 +234,7 @@ export class CalcView {
       this.recall = null
     } catch (err) {
       this.failed = this.field.value
-      this.error.textContent = errorText(err instanceof CalcError ? err.message : '')
+      this.error.textContent = errorText(err instanceof CalcError ? err.message : '', state.comma)
     }
   }
 
@@ -236,7 +280,7 @@ export class CalcView {
   private recallStep(dir: -1 | 1): boolean {
     const n = this.entries.length
     if (!n) return false
-    const value = this.field.value.trim()
+    const value = this.input.trim()
     const recalled = this.recall !== null && value === this.entries[this.recall]!.result.input
     if (value && !recalled) return false
     if (this.recall === null || !recalled) {
@@ -251,7 +295,7 @@ export class CalcView {
       }
       this.recall = Math.max(0, next)
     }
-    this.field.value = this.entries[this.recall]!.result.input
+    this.input = this.entries[this.recall]!.result.input
     this.field.executeCommand('moveToMathfieldEnd')
     return true
   }
@@ -293,9 +337,9 @@ export class CalcView {
       h('div', {
         class: 'entry-input',
         title: 'Clic para reutilizar',
-        html: tex(r.input),
+        html: tex(this.latex(r.input)),
         onclick: () => {
-          this.field.value = r.input
+          this.input = r.input
           this.field.focus()
         },
       }),
@@ -303,7 +347,7 @@ export class CalcView {
         'div',
         { class: 'entry-result' },
         r.assigned ? h('span', { class: 'assigned' }, `${r.assigned} =`) : null,
-        h('span', { html: tex(shown.latex) }),
+        h('span', { html: tex(this.latex(shown.latex)) }),
       ),
       h(
         'div',
@@ -319,7 +363,7 @@ export class CalcView {
                   this.rerender(this.entries.indexOf(entry))
                 },
               },
-              ...this.byKind('S⇔D', '½⇔0.5'),
+              ...this.byKind('S⇔D', state.comma ? '½⇔0,5' : '½⇔0.5'),
             )
           : null,
         h(
@@ -328,7 +372,7 @@ export class CalcView {
             class: 'chip',
             title: 'Copiar resultado',
             onclick: () => {
-              void navigator.clipboard.writeText(shown.text)
+              void navigator.clipboard.writeText(state.comma ? toCommaText(shown.text) : shown.text)
               toast('Resultado copiado')
             },
           },

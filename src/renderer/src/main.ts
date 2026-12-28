@@ -116,6 +116,17 @@ const angleBtn = h(
   { class: 'segmented angle-seg', role: 'radiogroup', 'aria-label': 'Modo angular' },
   ...angleBtns,
 )
+/** Aviso fijo, junto a DEG | RAD, de que se trabaja con coma decimal (se cambia en Ajustes). */
+const commaTag = h(
+  'span',
+  {
+    class: 'comma-tag',
+    role: 'img',
+    title: 'Coma decimal activa: se cambia en Ajustes (⌘,)',
+    'aria-label': 'Coma decimal activa',
+  },
+  '0,0',
+)
 const THEME_LABELS: Record<ThemePref, string> = {
   system: 'Tema: automático (como el sistema)',
   light: 'Tema: claro',
@@ -261,6 +272,15 @@ function syncBasic(): void {
   keypad.refresh()
 }
 
+/** La coma decimal solo se usa en el modo calculadora; la vista completa vuelve al punto. */
+function syncComma(): void {
+  const on = compact && settings.decimalSeparator === 'comma'
+  if (on === state.comma) return
+  calcView.setComma(on)
+  document.body.classList.toggle('comma', on)
+  keypad.refresh()
+}
+
 function setBasic(on: boolean): void {
   state.basic = on
   settings.keypadKind = on ? 'basic' : 'scientific'
@@ -328,6 +348,7 @@ app.append(
       h('span', { class: 'spacer' }),
       angleBtn,
       h('span', { class: 'tool-sep' }),
+      commaTag,
       historyBtn,
       pinBtn,
       compactBtn,
@@ -375,6 +396,8 @@ interface Settings {
   sidebarCollapsed: boolean
   /** Decimales que se muestran (0 a 9); null = automático, hasta 10 cifras. */
   decimals: number | null
+  /** Separador decimal del modo calculadora (el resto de la app usa siempre punto). */
+  decimalSeparator: 'point' | 'comma'
   /** Última búsqueda automática de actualizaciones (ms). */
   lastUpdateCheck: number
   /** Recorridos ya vistos o descartados. */
@@ -391,6 +414,7 @@ function loadSettings(): Settings {
     autoUpdates: true,
     sidebarCollapsed: false,
     decimals: null,
+    decimalSeparator: 'point',
     lastUpdateCheck: 0,
     guidesSeen: [],
   }
@@ -418,6 +442,7 @@ function applySettings(): void {
   setDecimals(settings.decimals)
   state.basic = settings.keypadKind === 'basic'
   syncBasic()
+  syncComma()
   currentTheme = settings.theme
   void applyTheme(settings.theme)
   renderHeader()
@@ -443,7 +468,14 @@ const settingsController = {
     keypadKind: settings.keypadKind,
     autoUpdates: settings.autoUpdates,
     decimals: settings.decimals,
+    decimalSeparator: settings.decimalSeparator,
   }),
+  setDecimalSeparator: (s: Settings['decimalSeparator']) => {
+    settings.decimalSeparator = s
+    saveSettings()
+    syncComma()
+    if (s === 'comma' && !compact) toast('La coma se aplica en el modo calculadora (⇧⌘K)')
+  },
   setDecimals: (d: number | null) => {
     settings.decimals = d
     saveSettings()
@@ -488,6 +520,7 @@ async function setCompact(on: boolean): Promise<void> {
   historyOpen = false
   document.body.classList.remove('hist-open')
   document.body.classList.toggle('compact', on)
+  syncComma()
   if (on) show('calc')
   renderHeader()
   const r = await window.calc.setWindowMode(on, compactMinWidth())
@@ -526,6 +559,7 @@ void window.calc.getWindowMode().then((r) => {
   if (r.compact !== compact) {
     compact = r.compact
     document.body.classList.toggle('compact', compact)
+    syncComma()
   }
   if (compact) {
     show('calc')
@@ -616,4 +650,5 @@ window.calc.onOpenFile(({ path, json }) => {
   show,
   setCompact,
   toggleHistory,
+  settingsController,
 }

@@ -9,13 +9,14 @@ export interface EngineInfo {
 }
 
 export function engineInfo(): EngineInfo {
-  // D12: punto decimal (preferencia confirmada por el usuario).
+  // D12: el motor usa siempre punto; la coma del modo calculadora se traduce en la interfaz.
   return { version: ENGINE_VERSION, decimalSeparator: '.' }
 }
 
 export { latexToMath, LatexError } from './parser/latex'
 export { Calculator, CalcError, spanishError, primeFactors } from './core/calculator'
 export type { AngleMode, CalcResult } from './core/calculator'
+export { fromCommaLatex, toCommaLatex, toCommaText } from './core/decimal-comma'
 export {
   exactNumber,
   formatNumber,

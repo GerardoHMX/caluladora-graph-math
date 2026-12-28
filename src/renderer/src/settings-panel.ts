@@ -12,6 +12,7 @@ export interface SettingsValues {
   keypadKind: 'scientific' | 'basic'
   autoUpdates: boolean
   decimals: number | null
+  decimalSeparator: 'point' | 'comma'
 }
 
 export interface SettingsController {
@@ -23,6 +24,7 @@ export interface SettingsController {
   setKeypadKind(k: SettingsValues['keypadKind']): void
   setAutoUpdates(on: boolean): void
   setDecimals(d: number | null): void
+  setDecimalSeparator(s: SettingsValues['decimalSeparator']): void
 }
 
 /** Grupo de botones excluyentes (como un control segmentado de macOS). */
@@ -193,6 +195,19 @@ export async function openSettings(ctrl: SettingsController): Promise<void> {
         'Decimales',
         decimalsSel,
         'Solo cambia cómo se ven los resultados: los cálculos siguen con toda la precisión. Automático muestra hasta 10 cifras, como las calculadoras científicas.',
+      ),
+      row(
+        'Separador decimal',
+        segmented<SettingsValues['decimalSeparator']>(
+          'Separador decimal',
+          [
+            ['point', 'Punto'],
+            ['comma', 'Coma'],
+          ],
+          v.decimalSeparator,
+          (s) => ctrl.setDecimalSeparator(s),
+        ),
+        'La coma se usa solo en el modo calculadora (⇧⌘K); ahí los argumentos se separan con punto y coma: mcd(12; 18). La vista completa y el cuaderno usan siempre punto.',
       ),
 
       h('h3', {}, 'Teclado en pantalla'),

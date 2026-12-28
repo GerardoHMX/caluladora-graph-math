@@ -2556,8 +2556,28 @@ body.compact .topbar {
   background: var(--key-body);
   border-bottom: 0;
 }
-body.compact .angle-seg {
+body.compact .angle-seg,
+body.compact .comma-tag {
   order: -1;
+}
+/* Aviso de coma decimal: informa, no es un botón. */
+.comma-tag {
+  display: none;
+  padding: 3px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: default;
+}
+body.comma .comma-tag {
+  display: inline-block;
+}
+/* Con el aviso, la barra se aprieta para que Salir quepa con el teclado pequeño (330 px). */
+body.comma .topbar {
+  gap: 0;
+}
+body.comma .angle-seg .seg {
+  padding-inline: 7px;
 }
 body.compact .shell {
   background: var(--key-body);

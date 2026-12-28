@@ -13,6 +13,8 @@ class AppState {
   insertIntoCalc: ((latex: string, replace?: boolean) => void) | null = null
   /** Teclado de primaria elegido (solo afecta a Cálculo). */
   basic = false
+  /** Se escribe y se muestra con coma decimal: solo en el modo calculadora (lo fija main.ts). */
+  comma = false
   /** Abre la ayuda del teclado de primaria (lo define main.ts). */
   basicHelp: (() => void) | null = null
   /** Abre Geometría → Espacio 3D (lo define main.ts). */

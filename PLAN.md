@@ -12,8 +12,8 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 7 terminada: versión 0.4.0                                                |
-| Última tarea completada | Fase 7 (7.1–7.31): ayuda para estudiantes y mejoras de uso                     |
+| Fase en curso           | Fase 7 terminada: versión 0.4.1                                                |
+| Última tarea completada | Fase 7 (7.1–7.33): coma decimal en el modo calculadora                         |
 | Siguiente tarea         | Observaciones de quienes la usen; comprobar con estudiantes                    |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
@@ -21,20 +21,20 @@
 
 ## 1. Decisiones tomadas
 
-| #   | Decisión                                                                                                 | Motivo                                                                                                                                                                       |
-| --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | **Electron + TypeScript** (no SwiftUI, no Tauri)                                                         | Ecosistema de librerías matemáticas maduro; Electron tiene `printToPDF` e impresión fiables. Tauri es menos fiable imprimiendo en macOS.                                     |
-| D2  | **Concepto de "cuaderno de trabajo"**                                                                    | Cálculos, gráficas, tablas y notas como bloques ordenados, guardables y exportables como reporte.                                                                            |
-| D3  | **Exportación prioritaria: Word (.docx) y Excel (.xlsx)**                                                | El usuario entrega su trabajo en Word/Excel. PDF queda como extra.                                                                                                           |
-| D4  | Ecuaciones en Word como **ecuaciones nativas (OMML)**, editables                                         | Presentación profesional y editable después.                                                                                                                                 |
-| D5  | Excel con **fórmulas reales**, no solo valores                                                           | Que las tablas se recalculen al modificarlas en Excel.                                                                                                                       |
-| D6  | Gráficas en Excel como **imagen** + datos listos                                                         | Gráficos nativos de Excel no tienen buen soporte en librerías JS.                                                                                                            |
-| D7  | Tamaño de página: siempre **A4**, sin opción visible                                                     | Decisión del usuario (2026-12-17); antes era Carta, configurable a A4                                                                                                        |
-| D8  | **Costo $0**: solo librerías MIT / Apache-2.0                                                            | Uso personal; sin firma de Apple (99 USD/año) salvo que se distribuya a terceros.                                                                                            |
-| D9  | Sección 23 (sensores externos) → **importar CSV** en su lugar                                            | Requiere hardware específico.                                                                                                                                                |
-| D10 | Motor matemático **separado de la interfaz** y con pruebas                                               | Proyecto grande; facilita mantenimiento y verificación.                                                                                                                      |
-| D11 | **Teclado en pantalla propio** + teclado físico de la Mac, usables a la vez                              | El usuario viene de una calculadora gráfica de bolsillo; flujo familiar (SHIFT/ALPHA, plantillas) con diseño propio, sin copiar la marca ni el aspecto de ningún fabricante. |
-| D12 | **Interfaz en español**; acepta `sen` y `sin`, `tg` y `tan`; separador decimal configurable (punto/coma) | Costumbre del usuario con calculadora en español.                                                                                                                            |
+| #   | Decisión                                                                                                                                | Motivo                                                                                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | **Electron + TypeScript** (no SwiftUI, no Tauri)                                                                                        | Ecosistema de librerías matemáticas maduro; Electron tiene `printToPDF` e impresión fiables. Tauri es menos fiable imprimiendo en macOS.                                     |
+| D2  | **Concepto de "cuaderno de trabajo"**                                                                                                   | Cálculos, gráficas, tablas y notas como bloques ordenados, guardables y exportables como reporte.                                                                            |
+| D3  | **Exportación prioritaria: Word (.docx) y Excel (.xlsx)**                                                                               | El usuario entrega su trabajo en Word/Excel. PDF queda como extra.                                                                                                           |
+| D4  | Ecuaciones en Word como **ecuaciones nativas (OMML)**, editables                                                                        | Presentación profesional y editable después.                                                                                                                                 |
+| D5  | Excel con **fórmulas reales**, no solo valores                                                                                          | Que las tablas se recalculen al modificarlas en Excel.                                                                                                                       |
+| D6  | Gráficas en Excel como **imagen** + datos listos                                                                                        | Gráficos nativos de Excel no tienen buen soporte en librerías JS.                                                                                                            |
+| D7  | Tamaño de página: siempre **A4**, sin opción visible                                                                                    | Decisión del usuario (2026-12-17); antes era Carta, configurable a A4                                                                                                        |
+| D8  | **Costo $0**: solo librerías MIT / Apache-2.0                                                                                           | Uso personal; sin firma de Apple (99 USD/año) salvo que se distribuya a terceros.                                                                                            |
+| D9  | Sección 23 (sensores externos) → **importar CSV** en su lugar                                                                           | Requiere hardware específico.                                                                                                                                                |
+| D10 | Motor matemático **separado de la interfaz** y con pruebas                                                                              | Proyecto grande; facilita mantenimiento y verificación.                                                                                                                      |
+| D11 | **Teclado en pantalla propio** + teclado físico de la Mac, usables a la vez                                                             | El usuario viene de una calculadora gráfica de bolsillo; flujo familiar (SHIFT/ALPHA, plantillas) con diseño propio, sin copiar la marca ni el aspecto de ningún fabricante. |
+| D12 | **Interfaz en español**; acepta `sen` y `sin`, `tg` y `tan`; separador decimal: punto; coma opcional solo en el modo calculadora (7.32) | Costumbre del usuario con calculadora en español.                                                                                                                            |
 
 ## 2. Stack tecnológico (versiones verificadas 2026-12-14)
 
@@ -138,7 +138,7 @@ Cálculo científico (spec §2)
 - [x] 1.6a Teclado en pantalla **propio** (no el de MathLive): capas SHIFT y ALPHA de un solo uso, EXE, DEL, AC, ◀ ▶
 - [x] 1.6b Pestañas del teclado: Cálculo · f(x) · Matriz · ℂ · Estad.
 - [x] 1.6c Teclado físico: `/` fracción, `^` potencia (sin salto automático: 2^10 = 1024), `sqrt`, `pi`, `sen`, `tg`, `log`, flechas, Enter = EXE, Esc = AC. ⌘Z es nativo de MathLive (no probado automáticamente)
-- [x] 1.6d Español: `sen`/`tg`/`mcd`/`mcm`, menús y mensajes en español. Separador decimal: **punto** (decisión del usuario); la coma configurable queda descartada por ahora
+- [x] 1.6d Español: `sen`/`tg`/`mcd`/`mcm`, menús y mensajes en español. Separador decimal: **punto** (decisión del usuario); la coma configurable se descartó entonces y se añadió en 7.32
 - [x] 1.6e Mostrar/ocultar teclado y tamaño pequeño/normal/grande (hecho en la Fase 6)
 
 Gráficas (spec §3, §7)
@@ -289,6 +289,8 @@ Orden: 7.1–7.4 y 7.6 (lo más útil), luego 7.5, luego 7.7 y 7.8.
 - [x] 7.29 Los errores dicen «Error:» con una explicación sencilla, en un recuadro con símbolo (`error-text.ts`), en todas las secciones; el mensaje ya no desaparece al teclear rápido
 - [x] 7.30 Herramientas: **Constantes** es la primera opción y la que se abre por defecto
 - [x] 7.31 Constantes matemáticas en Herramientas: π, e, i, √2, φ y γ, en el primer grupo
+- [x] 7.32 Ajustes → **Separador decimal** (punto por defecto, o coma) solo en el modo calculadora, con el aviso «0,0» junto a DEG/RAD. Al elegir la coma en la vista completa, un aviso recuerda dónde se aplica. `decimal-comma.ts` traduce lo escrito y lo mostrado; motor, historial y cuaderno siguen con punto. Con coma, los argumentos se separan con «;»
+- [x] 7.33 Herramientas: «2,5» ya no se calcula como 25; solo se quitan las comas de miles bien puestas (10,000)
 - [x] 7.14 Capturas de `site/img/` con el estilo nuevo y portada con la sección «Hecha para aprender»
 
 **Criterio de cierre:** alguien que nunca usó la app logra, sin ayuda externa, girar una superficie 3D propia y exportar a Word un cuaderno con un cálculo y una gráfica. Pendiente de comprobar con estudiantes.
@@ -403,3 +405,4 @@ Las apps instaladas la detectan al abrirse (una vez al día) o con «Buscar actu
 | 2026-12-17 | Constantes primero en Herramientas (sin commit ni publicar)                                                                                                                                                                                                               | —                                                                      |
 | 2026-12-17 | Constantes matemáticas en Herramientas (sin commit ni publicar)                                                                                                                                                                                                           | —                                                                      |
 | 2026-12-17 | Versión 0.4.0: sitio actualizado (portada, capturas y guía por sección) y publicación                                                                                                                                                                                     | —                                                                      |
+| 2026-12-28 | Coma decimal opcional en el modo calculadora (Ajustes) y corrección de «2,5» en Herramientas. 508 pruebas. Versión 0.4.1 publicada                                                                                                                                        | —                                                                      |

@@ -3,7 +3,7 @@
  * Escribe en el editor de fórmulas (math-field) que tenga el foco.
  */
 import type { MathfieldElement } from 'mathlive'
-import { CONSTANTS, constCommand } from '@engine/index'
+import { CONSTANTS, constCommand, toCommaLatex } from '@engine/index'
 import { confirmLoss, h, tex } from './dom'
 import { openGuide, tourViews } from './guide-ui'
 import { BASIC_EXAMPLES, FRACTION_KEY, KEYPAD_EXAMPLES } from './guides'
@@ -402,6 +402,13 @@ const KEY_NAMES: Record<string, string> = {
   '$\\text{sen}^{-1}': 'sen⁻¹',
 }
 
+/** Etiqueta de una tecla con coma decimal: «.» → «,» y el separador «,» → «;». */
+function shownLabel(s: string): string {
+  if (!state.comma) return s
+  if (s === '.') return ','
+  return s.startsWith('$') ? toCommaLatex(s) : s.replace(/,/g, ';').replace('0.5', '0,5')
+}
+
 export class Keypad {
   readonly el: HTMLElement
   private shift = false
@@ -569,7 +576,8 @@ export class Keypad {
       btn?.classList.add('demo')
       // Nombre de lo que hace la tecla en este momento (con SHIFT o ALPHA cambia).
       const used = this.shift ? key.shift : this.alpha ? key.alpha : undefined
-      done.push(KEY_NAMES[(used ?? key).label] ?? (used ?? key).label)
+      const name = (used ?? key).label
+      done.push(KEY_NAMES[name] ?? shownLabel(name))
       this.demoText.textContent = done.join('  ')
       this.press(key)
       await wait(650)
@@ -601,7 +609,8 @@ export class Keypad {
     )
   }
 
-  private label(s: string): HTMLElement {
+  private label(def: string): HTMLElement {
+    const s = shownLabel(def)
     return s.startsWith('$')
       ? h('span', { class: 'kl tex', html: tex(s.slice(1)) })
       : h('span', { class: s.length > 7 ? 'kl xlong' : s.length > 5 ? 'kl long' : 'kl' }, s)
@@ -703,7 +712,7 @@ export class Keypad {
     if ('insert' in action) {
       mf.executeCommand([
         'insert',
-        action.insert,
+        state.comma ? toCommaLatex(action.insert) : action.insert,
         { selectionMode: 'placeholder', format: 'latex' },
       ])
     } else if ('command' in action) {
