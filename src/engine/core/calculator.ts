@@ -597,15 +597,18 @@ export class Calculator {
         throw new CalcError(`No se puede asignar a «${assigned}»`)
     }
 
+    let toRun = expr
     const body = opts.symbolic ? this.parseBody(expr) : null
     const polynomial = body && this.factorArgument(body)
     if (polynomial) {
       const { exact: x, usesLetters: letters } = this.exactOf(polynomial)
       if (x && (letters || !asRational(x))) {
-        const factored = factorExact(x)
-        if (!factored || asRational(x))
-          throw new CalcError('Factorizar requiere un entero o un polinomio')
-        return this.finishLetters(latex, expr, x, assigned, formatFactored(factored))
+        const n = asRational(x)
+        const factored = n ? null : factorExact(x)
+        if (factored) return this.finishLetters(latex, expr, x, assigned, formatFactored(factored))
+        if (!n) throw new CalcError('Factorizar requiere un entero o un polinomio')
+        // Las letras se cancelaron y queda un número: k − k + 6.
+        toRun = `${assigned ? `${assigned} = ` : ''}factorizar(${n.n}/${n.d})`
       }
     }
     const { exact, usesLetters, approximate, zeroDivision } = this.exactOf(body)
@@ -615,7 +618,7 @@ export class Calculator {
     const scope = this.buildScope(resolved)
     let value: unknown
     try {
-      value = this.math.evaluate(expr, scope)
+      value = this.math.evaluate(toRun, scope)
     } catch (err) {
       // A = 2k: si falta k, el error nombra k. (math.js tomaría A por amperios.)
       const letter = this.symbols(expr).flatMap((s) =>
@@ -825,7 +828,12 @@ export class Calculator {
   /** Vuelve a dar formato a un resultado ya calculado (al cambiar los decimales en Ajustes). */
   reformat(r: CalcResult): CalcResult {
     if (r.exact)
-      return { ...r, alternate: typeof r.value === 'number' ? formatNumber(r.value) : null }
+      return {
+        ...r,
+        // Los factores son enteros: no dependen de los decimales.
+        display: r.expr.includes('factorizar(') ? r.display : (formatExact(r.exact) ?? r.display),
+        alternate: typeof r.value === 'number' ? formatNumber(r.value) : null,
+      }
     if (isComplex(r.value))
       return {
         ...r,

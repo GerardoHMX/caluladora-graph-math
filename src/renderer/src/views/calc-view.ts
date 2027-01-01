@@ -24,6 +24,8 @@ interface Entry {
   showAlternate: boolean
   /** Decimal de un resultado con letras, con los valores que tenían al convertirlo. */
   resolved: { value: unknown; formatted: Formatted } | null
+  /** Letras de la nota «… sin valor» tal como está dibujada. */
+  noted: string
 }
 
 export class CalcView {
@@ -239,9 +241,10 @@ export class CalcView {
         !latex.includes('\\frac')
       // Una letra puede haber recibido valor: se actualizan las notas «k sin valor».
       this.entries.forEach((e, i) => {
-        if (e.result.unset.length) this.rerender(i)
+        // Solo las que cambian: un lector de pantalla lee lo que se dibuja de nuevo.
+        if (this.missingNote(e) !== e.noted) this.rerender(i)
       })
-      this.entries.push({ result, showAlternate: asDecimal, resolved: null })
+      this.entries.push({ result, showAlternate: asDecimal, resolved: null, noted: '' })
       this.renderEntry(this.entries[this.entries.length - 1]!)
       this.field.value = ''
       this.clearError()
@@ -357,7 +360,8 @@ export class CalcView {
   private entryEl(entry: Entry): HTMLElement {
     const r = entry.result
     const shown = this.shown(entry)
-    const missing = entry.showAlternate ? [] : state.calc.missing(r)
+    const missing = this.missingNote(entry)
+    entry.noted = missing
     const el = h(
       'div',
       { class: 'entry' },
@@ -376,7 +380,7 @@ export class CalcView {
         r.assigned ? h('span', { class: 'assigned' }, `${r.assigned} =`) : null,
         this.resultEl(entry, shown),
       ),
-      missing.length ? h('div', { class: 'entry-unset' }, `${missing.join(', ')} sin valor`) : null,
+      missing ? h('div', { class: 'entry-unset' }, `${missing} sin valor`) : null,
       h(
         'div',
         { class: 'entry-actions' },
@@ -407,6 +411,11 @@ export class CalcView {
       ),
     )
     return el
+  }
+
+  /** Letras que le faltan a lo que se muestra: «k», «n, s» o nada. */
+  private missingNote(entry: Entry): string {
+    return entry.showAlternate ? '' : state.calc.missing(entry.result).join(', ')
   }
 
   /** El resultado; si tiene otra forma, es un botón que lo convierte. */

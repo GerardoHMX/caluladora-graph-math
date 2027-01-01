@@ -179,4 +179,29 @@ describe('Calculadora con símbolos', () => {
     expect(show('\\left(\\sqrt{2}+\\sqrt{3}\\right)^{2}-5-2\\sqrt{6}')).toBe('0')
     expect(() => ev('\\frac{1}{\\sqrt{3}\\cdot\\sqrt{3}-3}')).toThrow('división entre cero')
   })
+
+  it('k^(1/3) no cambia de valor según cuándo se guarde k', () => {
+    // math.js da un complejo para (−8)^(1/3); ∛ da siempre la raíz real.
+    expect(() => ev('k^{\\frac{1}{3}}')).toThrow('Variable sin valor: k')
+    expect(show('\\sqrt[3]{k}')).toBe('∛k')
+    expect(show('\\pi^{\\frac{1}{3}}')).toBe('∛π')
+  })
+
+  it('reformat actualiza los coeficientes decimales y conserva los factores', () => {
+    const r = ev('\\frac{k}{30000000}+\\frac{1}{2}')
+    const f = ev('\\operatorname{factorizar}\\left(k^2-1\\right)')
+    setDecimals(2)
+    const fresh = ev('\\frac{k}{30000000}+\\frac{1}{2}').display.text
+    const shown = [calc.reformat(r), calc.reformat(f)].map((x) => x.display.text)
+    setDecimals(null)
+    expect(shown).toEqual([fresh, '(k - 1)(k + 1)'])
+    expect(fresh).not.toBe(r.display.text)
+  })
+
+  it('factorizar un entero en el que las letras se cancelan', () => {
+    const F = (l: string) => `\\operatorname{factorizar}\\left(${l}\\right)`
+    expect(show(F('k-k+6'))).toBe(show(F('6')))
+    expect(ev(`${F('k-k+6')}\\to P`).assigned).toBe('P')
+    expect(() => ev(F('k-k'))).toThrow('Factorizar requiere un entero distinto de 0')
+  })
 })

@@ -574,8 +574,8 @@ export function toExact(node: MathNode, env: ExactEnv): Exact | null {
     case 'pow': {
       const e = asRational(b)
       if (!e || e.d > 3n) return null
-      // (−8)^(1/3) es complejo en math.js; ∛(−8), en cambio, da −2.
-      if (e.d === 3n && !freeLetters(a).length && !((approx(a) ?? -1) > 0)) return null
+      // (−8)^(1/3) es complejo en math.js y ∛(−8) da −2: una letra podría ser negativa.
+      if (e.d === 3n && (freeLetters(a).length || !((approx(a) ?? -1) > 0))) return null
       return pow(a, e)
     }
     default:
