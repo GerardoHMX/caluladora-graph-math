@@ -416,6 +416,8 @@ export class CalcView {
     return h('button', {
       class: 'entry-toggle',
       type: 'button',
+      // KaTeX oculta la fórmula a los lectores de pantalla: el nombre incluye el resultado.
+      'aria-label': `${state.comma ? toCommaText(shown.text) : shown.text}. Cambiar entre símbolo o fracción y decimal`,
       title: 'Clic para cambiar entre símbolo o fracción y decimal',
       html,
       onclick: (e) => {

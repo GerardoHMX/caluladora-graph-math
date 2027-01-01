@@ -7,6 +7,7 @@ import type { MathNode } from 'mathjs'
 import { CONST_PREFIX, constByName } from '../tools/constants'
 import { cancel } from './exact-poly'
 import {
+  DIVISION_BY_ZERO,
   ExactError,
   MAX_EXPONENT,
   MAX_BITS,
@@ -144,7 +145,7 @@ function commonFactors(ts: Term[]): Factor[] {
 export function make(top: Term[], bottom: Term[]): Exact {
   let n = collect(top)
   let d = collect(bottom)
-  if (!d.length) throw new ExactError('Error matemático: división entre cero o desbordamiento')
+  if (!d.length) throw new ExactError(DIVISION_BY_ZERO)
   if (!n.length) return { num: [], den: [num(ONE)] }
   // Un denominador de un solo término se pasa arriba: así se racionaliza (1/√2 = √2/2).
   if (d.length === 1) {

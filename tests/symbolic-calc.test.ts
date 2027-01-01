@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Calculator, setDecimals } from '../src/engine/index'
+import { CalcError, Calculator, setDecimals } from '../src/engine/index'
 
 let calc: Calculator
 const ev = (l: string) => calc.evaluate(l, { symbolic: true })
@@ -142,5 +142,41 @@ describe('Calculadora con símbolos', () => {
     calc.angle = 'rad'
     expect(show(sen60)).toBe('√3/2')
     expect(show('\\operatorname{sen}\\left(\\pi\\right)')).toBe('0')
+  })
+
+  it('una variable que no se puede calcular no bloquea las demás operaciones', () => {
+    ev('\\sqrt[3]{k}\\to A')
+    ev('\\sqrt{-4}\\to k')
+    expect(show('1+1')).toBe('2')
+    expect(() => ev('A+1')).toThrow(CalcError)
+    expect(ev('5\\to A').value).toBe(5)
+    ev('\\mathrm{Ans}+\\sqrt{2}\\to A')
+    expect(show('A')).toBe('√2 + 5')
+    calc.vars.delete('k')
+    ev('\\sqrt[3]{k}\\to A')
+    ev('8\\to k')
+    expect(show('A+1')).toBe('3')
+  })
+
+  it('las matrices sin valor no son letras', () => {
+    expect(() => ev('\\mathrm{MatB}\\times\\mathrm{MatA}')).toThrow('Variable sin valor: Mat')
+  })
+
+  it('una letra que pasa a ser una matriz no se reordena', () => {
+    const r = ev('nk')
+    ev('n k\\to P')
+    const matrix = (rows: string) => `\\begin{bmatrix}${rows}\\end{bmatrix}`
+    ev(`${matrix('1&2\\\\3&4')}\\to k`)
+    ev('2\\to n')
+    expect(() => calc.resolve(r)).toThrow('k es una matriz: vuelve a escribir la operación')
+    expect(() => ev('P+1')).toThrow('k es una matriz')
+    expect(show('1+1')).toBe('2')
+  })
+
+  it('un cero exacto es 0, no el error de redondeo', () => {
+    expect(show('\\sqrt{3}\\cdot\\sqrt{3}-3')).toBe('0')
+    expect(calc.ans).toBe(0)
+    expect(show('\\left(\\sqrt{2}+\\sqrt{3}\\right)^{2}-5-2\\sqrt{6}')).toBe('0')
+    expect(() => ev('\\frac{1}{\\sqrt{3}\\cdot\\sqrt{3}-3}')).toThrow('división entre cero')
   })
 })

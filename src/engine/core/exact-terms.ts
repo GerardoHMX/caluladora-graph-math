@@ -35,6 +35,8 @@ export interface Exact {
   den: Term[]
 }
 
+export const DIVISION_BY_ZERO = 'Error matemático: división entre cero o desbordamiento'
+
 /** Error con el mensaje ya en español. */
 export class ExactError extends Error {
   override name = 'ExactError'
