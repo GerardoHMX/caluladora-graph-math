@@ -70,6 +70,29 @@ function sample(): Notebook {
   return nb
 }
 
+describe('Cálculo con letras sin valor', () => {
+  it('Excel recibe texto y Word se genera', async () => {
+    const nb = emptyNotebook()
+    nb.blocks = [
+      {
+        id: '1',
+        type: 'calc',
+        latex: '2k+3k',
+        expr: '2 * k + 3 * k',
+        resultLatex: '5k',
+        resultText: '5k',
+        resultValue: null,
+        angle: 'deg',
+      },
+    ]
+    const wb = new ExcelJS.Workbook()
+    await wb.xlsx.load((await buildXlsx(nb)) as never)
+    expect(wb.getWorksheet('Cálculos')!.getCell('C2').value).toBe('5k')
+    const zip = await JSZip.loadAsync(await buildDocx(nb))
+    expect(await zip.file('word/document.xml')!.async('string')).toContain('5')
+  })
+})
+
 describe('toExcelFormula', () => {
   const ctx = { cells: { x: 'A2' }, values: { A: 5 }, angle: 'deg' as const }
   it.each([

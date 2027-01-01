@@ -17,7 +17,7 @@ import {
   type Exact,
   type Lookup,
 } from './exact'
-import { formatExact, toExpr } from './exact-format'
+import { formatExact, symbolText, toExpr } from './exact-format'
 import { primeFactors } from './primes'
 import { latexToMath, LatexError } from '../parser/latex'
 import { rref } from '../algebra/linear'
@@ -535,9 +535,9 @@ export class Calculator {
     return out
   }
 
-  /** Letras de un resultado que siguen sin valor. */
+  /** Letras de un resultado que siguen sin valor, como se muestran (θ, x_1). */
   missing(r: CalcResult): string[] {
-    return r.exact ? this.missingIn(r.exact) : []
+    return r.exact ? this.missingIn(r.exact).map((l) => symbolText(l).text) : []
   }
 
   /** Valor de un resultado con letras, con los valores que tienen ahora. */

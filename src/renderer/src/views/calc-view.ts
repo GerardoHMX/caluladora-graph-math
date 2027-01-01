@@ -8,7 +8,9 @@ import {
   fromCommaLatex,
   toCommaLatex,
   toCommaText,
+  formatValue,
   type CalcResult,
+  type Formatted,
 } from '@engine/index'
 import { newId, type CalcBlock } from '../../../notebook/model'
 import { confirmLoss, h, tex, toast } from '../dom'
@@ -20,6 +22,8 @@ import { state } from '../state'
 interface Entry {
   result: CalcResult
   showAlternate: boolean
+  /** Decimal de un resultado con letras, con los valores que tenían al convertirlo. */
+  resolved: { value: unknown; formatted: Formatted } | null
 }
 
 export class CalcView {
@@ -135,6 +139,7 @@ export class CalcView {
     state.on('format', () => {
       this.entries.forEach((e, i) => {
         e.result = state.calc.reformat(e.result)
+        if (e.resolved) e.resolved.formatted = formatValue(e.resolved.value)
         this.rerender(i)
       })
     })
@@ -220,14 +225,18 @@ export class CalcView {
     const latex = this.input.trim()
     if (!latex) return
     try {
-      const result = state.calc.evaluate(latex)
+      const result = state.calc.evaluate(latex, { symbolic: !state.basic })
       // En primaria, 7 ÷ 2 da 3.5; la fracción solo sale si se escribió con fracciones.
       const asDecimal =
         state.basic &&
         result.alternate !== null &&
         result.display.latex.includes('\\frac') &&
         !latex.includes('\\frac')
-      this.entries.push({ result, showAlternate: asDecimal })
+      // Una letra puede haber recibido valor: se actualizan las notas «k sin valor».
+      this.entries.forEach((e, i) => {
+        if (e.result.unset.length) this.rerender(i)
+      })
+      this.entries.push({ result, showAlternate: asDecimal, resolved: null })
       this.renderEntry(this.entries[this.entries.length - 1]!)
       this.field.value = ''
       this.clearError()
@@ -242,16 +251,29 @@ export class CalcView {
   toggleLast(): void {
     const last = this.entries[this.entries.length - 1]
     if (!last) return toast('Primero calcula algo con EXE')
-    if (!last.result.alternate) {
-      const v = last.result.value
+    this.toggle(last)
+  }
+
+  /** Cambia un resultado entre símbolo o fracción y decimal (tecla S⇔D o clic). */
+  private toggle(entry: Entry): void {
+    const r = entry.result
+    if (r.unset.length) {
+      if (!entry.showAlternate) {
+        try {
+          entry.resolved = state.calc.resolve(r)
+        } catch (err) {
+          return toast(err instanceof CalcError ? err.message : 'No se pudo calcular', 'error')
+        }
+      }
+    } else if (!r.alternate) {
       return toast(
-        Number.isInteger(v)
+        Number.isInteger(r.value)
           ? 'El resultado es un número entero: no cambia'
           : 'Este resultado no se puede escribir como una fracción sencilla',
       )
     }
-    last.showAlternate = !last.showAlternate
-    this.rerender(this.entries.length - 1)
+    entry.showAlternate = !entry.showAlternate
+    this.rerender(this.entries.indexOf(entry))
   }
 
   /** Número de operaciones del historial. */
@@ -323,14 +345,14 @@ export class CalcView {
   }
 
   private shown(entry: Entry) {
-    return entry.showAlternate && entry.result.alternate
-      ? entry.result.alternate
-      : entry.result.display
+    const other = entry.resolved?.formatted ?? entry.result.alternate
+    return entry.showAlternate && other ? other : entry.result.display
   }
 
   private entryEl(entry: Entry): HTMLElement {
     const r = entry.result
     const shown = this.shown(entry)
+    const missing = entry.showAlternate ? [] : state.calc.missing(r)
     const el = h(
       'div',
       { class: 'entry' },
@@ -347,25 +369,12 @@ export class CalcView {
         'div',
         { class: 'entry-result' },
         r.assigned ? h('span', { class: 'assigned' }, `${r.assigned} =`) : null,
-        h('span', { html: tex(this.latex(shown.latex)) }),
+        this.resultEl(entry, shown),
       ),
+      missing.length ? h('div', { class: 'entry-unset' }, `${missing.join(', ')} sin valor`) : null,
       h(
         'div',
         { class: 'entry-actions' },
-        r.alternate
-          ? h(
-              'button',
-              {
-                class: 'chip',
-                title: 'Cambiar entre fracción y decimal',
-                onclick: () => {
-                  entry.showAlternate = !entry.showAlternate
-                  this.rerender(this.entries.indexOf(entry))
-                },
-              },
-              ...this.byKind('S⇔D', state.comma ? '½⇔0,5' : '½⇔0.5'),
-            )
-          : null,
         h(
           'button',
           {
@@ -395,9 +404,29 @@ export class CalcView {
     return el
   }
 
+  /** El resultado; si tiene otra forma, es un botón que lo convierte. */
+  private resultEl(entry: Entry, shown: Formatted): HTMLElement {
+    const html = tex(this.latex(shown.latex))
+    if (!entry.result.alternate && !entry.result.unset.length) return h('span', { html })
+    return h('button', {
+      class: 'entry-toggle',
+      type: 'button',
+      title: 'Clic para cambiar entre símbolo o fracción y decimal',
+      html,
+      onclick: (e) => {
+        const list = (e.currentTarget as HTMLElement).closest('.entry')!.parentElement!
+        this.toggle(entry)
+        // La operación se dibuja de nuevo: el foco vuelve al mismo resultado.
+        const row = list.children[this.entries.indexOf(entry)]
+        row?.querySelector<HTMLElement>('.entry-toggle')?.focus({ preventScroll: true })
+      },
+    })
+  }
+
   private toBlock(entry: Entry): CalcBlock {
     const r = entry.result
     const shown = this.shown(entry)
+    const value = entry.showAlternate && entry.resolved ? entry.resolved.value : r.value
     return {
       id: newId(),
       type: 'calc',
@@ -405,7 +434,7 @@ export class CalcView {
       expr: r.expr,
       resultLatex: shown.latex,
       resultText: shown.text,
-      resultValue: typeof r.value === 'number' ? r.value : null,
+      resultValue: typeof value === 'number' ? value : null,
       angle: state.angle,
     }
   }

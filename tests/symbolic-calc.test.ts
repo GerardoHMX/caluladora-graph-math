@@ -54,6 +54,12 @@ describe('Calculadora con símbolos', () => {
       'n, s no tienen valor: guárdalos, por ejemplo con 4 → n',
     ))
 
+  it('las letras griegas se nombran con su símbolo', () => {
+    const r = ev('\\theta+x_1')
+    expect(calc.missing(r)).toEqual(['θ', 'x_1'])
+    expect(() => calc.resolve(r)).toThrow('θ, x_1 no tienen valor')
+  })
+
   it('letras que se cancelan', () => {
     expect([show('k-k'), show('\\frac{k}{k}')]).toEqual(['0', '1'])
     expect(calc.ans).toBe(1)

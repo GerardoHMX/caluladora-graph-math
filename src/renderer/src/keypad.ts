@@ -45,7 +45,6 @@ const CALC_KEYS: KeyDef[] = [
   {
     label: '$\\frac{\\blacksquare }{\\square }',
     action: ins('\\frac{#@}{#?}'),
-    shift: { label: 'S⇔D', action: sp('sd') },
     alpha: letter('A'),
   },
   {
@@ -546,7 +545,7 @@ export class Keypad {
           // El ejemplo de ALPHA guarda un número en A.
           if (
             ex.keys.includes('ALPHA') &&
-            state.calc.vars.has('A') &&
+            state.calc.hasVar('A') &&
             !confirmLoss('¿Guardar 5 en la letra A?', 'el valor que tienes guardado en A')
           )
             return false
