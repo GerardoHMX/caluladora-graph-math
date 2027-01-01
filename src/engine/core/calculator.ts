@@ -613,7 +613,10 @@ export class Calculator {
           symbolic = true
           shown = { display, alternate: formatNumber(value) }
         }
-      } else if (/\b(sqrt|pi|e|phi|cte_\w+)\b/.test(expr) || this.usesExact(expr)) {
+      } else if (
+        /\b(sqrt|nthRoot|sin|cos|tan|cot|sec|csc|pi|e|phi|cte_\w+)\b/.test(expr) ||
+        this.usesExact(expr)
+      ) {
         // √2·√2 es 2, no 2.0000000000000004.
         const simple = this.presentRational(exact)
         if (simple) {

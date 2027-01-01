@@ -26,6 +26,7 @@ const exact = (expr: string, angle: 'deg' | 'rad' = 'deg'): Exact | null =>
   })
 const shown = (x: Exact | null) => (x ? formatExact(x) : null)
 const show = (expr: string) => shown(exact(expr))?.text ?? null
+const showIn = (angle: 'deg' | 'rad', expr: string) => shown(exact(expr, angle))?.text ?? null
 const latex = (expr: string) => shown(exact(expr))?.latex ?? null
 
 describe('Forma exacta', () => {
@@ -87,5 +88,108 @@ describe('Forma exacta', () => {
   it('toExpr conserva el valor', () => {
     for (const e of ['5*pi/6', '1/(1+sqrt(2))', '2*pi+3*e'])
       expect(mathjs.evaluate(toExpr(exact(e)!))).toBeCloseTo(mathjs.evaluate(e) as number, 12)
+  })
+})
+
+describe('Raíces', () => {
+  it.each([
+    ['nthRoot(16,3)', '2∛2'],
+    ['nthRoot(-8,3)', '-2'],
+    ['1/nthRoot(2,3)', '∛4/2'],
+    ['sqrt(2)*nthRoot(2,3)', '⁶√32'],
+    ['sqrt(pi)', '√π'],
+    ['sqrt(4*pi)', '2√π'],
+    ['sqrt(2*pi)', '√(2π)'],
+    ['sqrt(4*k)', '2√k'],
+    ['sqrt(k)*sqrt(k)', 'k'],
+    ['1/sqrt(k)', '√k/k'],
+    ['sqrt(k^2)', '|k|'],
+    ['sqrt(k^4)', 'k^2'],
+    ['sqrt(a*b)', '√(ab)'],
+    ['sqrt(a*b)^2', 'ab'],
+    ['sqrt(a)*sqrt(b)', '√a·√b'],
+    ['sqrt(-k)', '√(-k)'],
+    ['nthRoot(k^3,3)', 'k'],
+    ['nthRoot(a*b,3)', '∛a·∛b'],
+    ['nthRoot(8*k+8,3)', '2∛(k + 1)'],
+    ['sqrt(k+1)', '√(k + 1)'],
+    ['sqrt(k+1)^2', 'k + 1'],
+    ['1/sqrt(k+1)', '√(k + 1)/(k + 1)'],
+    ['k^(1/2)', '√k'],
+    ['abs(k)', '|k|'],
+    ['abs(k)^2', 'k^2'],
+    ['abs(1-k)', '|k - 1|'],
+    ['abs(-3*k)', '3|k|'],
+    ['abs(1-pi)', 'π - 1'],
+    ['sqrt(3+2*sqrt(2))', '√(2√2 + 3)'],
+    ['sqrt(0*k)', '0'],
+  ])('%s → %s', (expr, text) => expect(show(expr)).toBe(text))
+
+  it.each(['sqrt(1-sqrt(2))', 'sqrt(-pi)', 'nthRoot(pi,4)', '(-8)^(1/3)'])(
+    '%s: sin forma exacta',
+    (e) => expect(exact(e)).toBeNull(),
+  )
+
+  it('LaTeX', () => {
+    expect(latex('nthRoot(16,3)')).toBe('2\\sqrt[3]{2}')
+    expect(latex('sqrt(k+1)')).toBe('\\sqrt{k+1}')
+    expect(latex('abs(k)')).toBe('\\left|k\\right|')
+  })
+
+  it('toExpr conserva el valor con letras positivas y negativas', () => {
+    for (const e of [
+      'sqrt(k^3)',
+      'sqrt(4*k^2*b)',
+      'nthRoot(16*k,3)',
+      '1/sqrt(k)',
+      'sqrt(1/k)',
+      'sqrt(b*k)',
+    ])
+      for (const k of [3, -3])
+        for (const b of [2, -5]) {
+          const d = mathjs.subtract(
+            mathjs.evaluate(toExpr(exact(e)!), { k, b }),
+            mathjs.evaluate(e, { k, b }),
+          )
+          expect(mathjs.abs(d as never) as unknown as number, `${e} k=${k} b=${b}`).toBeLessThan(
+            1e-12,
+          )
+        }
+  })
+})
+
+describe('Ángulos notables', () => {
+  // grados → [seno, tangente]
+  const values: Record<string, [string, string | null]> = {
+    0: ['0', '0'],
+    30: ['1/2', '√3/3'],
+    45: ['√2/2', '1'],
+    60: ['√3/2', '√3'],
+    90: ['1', null],
+    120: ['√3/2', '-√3'],
+    135: ['√2/2', '-1'],
+    210: ['-1/2', '√3/3'],
+    300: ['-√3/2', '-√3'],
+  }
+  it.each(Object.entries(values))('%s°', (d, [sin, tan]) => {
+    for (const [angle, arg] of [
+      ['deg', d],
+      ['rad', `${d}*pi/180`],
+    ] as const) {
+      expect(showIn(angle, `sin(${arg})`)).toBe(sin)
+      if (tan) expect(showIn(angle, `tan(${arg})`)).toBe(tan)
+      else expect(showIn(angle, `tan(${arg})`)).toBeNull()
+    }
+  })
+
+  it('las demás funciones', () => {
+    expect(showIn('deg', 'cos(45)')).toBe('√2/2')
+    expect(showIn('deg', 'cot(30)')).toBe('√3')
+    expect(showIn('deg', 'cot(90)')).toBe('0')
+    expect(showIn('deg', 'sec(30)')).toBe('2√3/3')
+    expect(showIn('deg', 'csc(-60)')).toBe('-2√3/3')
+    expect(showIn('deg', 'csc(0)')).toBeNull()
+    expect(showIn('rad', 'sin(60)')).toBeNull()
+    expect(showIn('rad', 'sin(k)')).toBeNull()
   })
 })

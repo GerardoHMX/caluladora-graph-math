@@ -250,20 +250,27 @@ function phiPower(n: bigint): Term[] {
   return [term(rat(fn), [{ base: { kind: 'sym', name: PHI }, exp: ONE }]), num(rat(fprev))]
 }
 
+const baseFactor = (base: Base, exp: Rat): Factor[] => (exp.n ? [{ base, exp }] : [])
+
 /** Parte de un factor que hay que desarrollar y lo que queda de él; null si ya está reducido. */
 function reduce(f: Factor): { out: Exact; rest: Factor[] } | null {
+  const { base } = f
   const whole = rfloor(f.exp)
-  if (f.base.kind === 'sym' && f.base.name === PHI && whole !== 0n && whole !== 1n) {
-    const frac = rat(f.exp.n - whole * f.exp.d, f.exp.d)
-    return {
-      out: make(phiPower(whole), [num(ONE)]),
-      rest: frac.n ? [{ base: f.base, exp: frac }] : [],
-    }
+  const frac = rat(f.exp.n - whole * f.exp.d, f.exp.d)
+  if (base.kind === 'sym' && base.name === PHI && whole !== 0n && whole !== 1n)
+    return { out: make(phiPower(whole), [num(ONE)]), rest: baseFactor(base, frac) }
+  // (√x)² = x
+  if (base.kind === 'root' && whole !== 0n)
+    return { out: powInt(base.of, whole), rest: baseFactor(base, frac) }
+  // |x|² = x²
+  if (base.kind === 'abs' && whole !== 0n && whole !== 1n) {
+    const odd = whole % 2n === 0n ? ZERO : ONE
+    return { out: powInt(base.of, whole - odd.n), rest: baseFactor(base, radd(frac, odd)) }
   }
   return null
 }
 
-/** Desarrolla φ² y similares; null si no hay nada que desarrollar. */
+/** Desarrolla φ², (√x)² y |x|²; null si no hay nada que desarrollar. */
 function settle(ts: Term[]): Exact | null {
   if (!ts.some((t) => t.factors.some(reduce))) return null
   let sum = fromRat(ZERO)
@@ -406,18 +413,161 @@ function rootOfRat(r: Rat, index: bigint): Exact | null {
   return make([term(ONE, [...factors(r.n, 1n), ...factors(r.d, -1n)])], [num(ONE)])
 }
 
-/** Raíz cuadrada exacta; null si no tiene forma exacta. */
-export function root(x: Exact, index: 2 | 3): Exact | null {
-  const r = asRational(x)
-  if (!r || index !== 2 || r.n < 0n) return null
-  return r.n === 0n ? x : rootOfRat(r, 2n)
+const one = [num(ONE)]
+const single = (base: Base, exp: Rat): Exact => make([term(ONE, [{ base, exp }])], one)
+const opaque = (of: Exact, index: bigint) => single({ kind: 'root', of }, rat(1n, index))
+
+/** ¿Vale siempre más que 0 (o 0, si es un valor absoluto)? Las letras podrían ser negativas. */
+function isPositive(b: Base): boolean {
+  if (b.kind === 'sym') return !isLetter(b.name)
+  if (b.kind !== 'root') return true
+  return !freeLetters(b.of).length && (approx(b.of) ?? -1) > 0
 }
 
+/** Exponentes que se saben escribir: enteros, medios, tercios y sextos. */
+const isSimple = (e: Rat) => 6n % e.d === 0n
+
+/** Separa el contenido racional (positivo) de una suma. */
+function content(ts: Term[]): { c: Rat; rest: Term[] } {
+  const n = ts.reduce((g, t) => gcd(g, t.coef.n), 0n)
+  const c = rat(n, ts[0]!.coef.d)
+  return { c, rest: scale(ts, rdiv(ONE, c)) }
+}
+
+/** √ de un numerador. Con letras, solo salen los factores que son positivos seguros. */
+function squareRoot(ts: Term[]): Exact | null {
+  if (ts.length > 1) {
+    const { c, rest } = content(ts)
+    const out = rootOfRat(c, 2n)
+    return out && mul(out, opaque(make(rest, one), 2n))
+  }
+  const t = ts[0]!
+  const negative = t.coef.n < 0n
+  let out = rootOfRat(negative ? rneg(t.coef) : t.coef, 2n)
+  if (!out) return null
+  const inside: Factor[] = []
+  for (const { base, exp } of t.factors) {
+    const half = rmul(exp, rat(1n, 2n))
+    if (isPositive(base) && isSimple(half)) out = mul(out, single(base, half))
+    else if (base.kind === 'sym' && exp.d === 1n) {
+      // √(k²) = |k|, √(k⁴) = k²
+      const m = exp.n / 2n
+      if (m) out = mul(out, powInt(absolute(symbol(base.name))!, m))
+      if (exp.n % 2n) inside.push({ base, exp: ONE })
+    } else inside.push({ base, exp })
+  }
+  if (!inside.length) return negative ? opaque(make(ts, one), 2n) : out
+  const [first] = inside
+  if (inside.length === 1 && !negative && first!.base.kind === 'sym' && first!.exp.d === 1n)
+    return mul(out, single(first!.base, rat(1n, 2n)))
+  return mul(out, opaque(make([term(rat(negative ? -1n : 1n), inside)], one), 2n))
+}
+
+/** ∛ de un numerador o denominador: el signo y las letras pueden salir. */
+function cubeRoot(ts: Term[]): Exact | null {
+  const sign = fromRat(rat(ts[0]!.coef.n < 0n ? -1n : 1n))
+  const { c, rest } = content(ts[0]!.coef.n < 0n ? scale(ts, rat(-1n)) : ts)
+  let out = rootOfRat(c, 3n)
+  if (!out) return null
+  out = mul(out, sign)
+  if (rest.length > 1) return mul(out, opaque(make(rest, one), 3n))
+  for (const { base, exp } of rest[0]!.factors) {
+    const third = rmul(exp, rat(1n, 3n))
+    const splits = isPositive(base) || (base.kind === 'sym' && exp.d === 1n)
+    out = mul(out, splits && isSimple(third) ? single(base, third) : opaque(single(base, exp), 3n))
+  }
+  return out
+}
+
+/** Raíz cuadrada o cúbica exacta; null si no tiene forma exacta. */
+export function root(x: Exact, index: 2 | 3): Exact | null {
+  if (!x.num.length) return x
+  if (index === 3) {
+    const [n, d] = [cubeRoot(x.num), cubeRoot(x.den)]
+    return n && d && div(n, d)
+  }
+  // Una raíz de un número negativo da un complejo: se calcula con decimales.
+  if (!freeLetters(x).length && !((approx(x) ?? -1) > 0)) return null
+  const d = x.den[0]!
+  if (x.den.length > 1 || !d.factors.every((f) => isPositive(f.base))) return opaque(x, 2n)
+  const [top, bottom] = [squareRoot(x.num), squareRoot(x.den)]
+  return top && bottom && div(top, bottom)
+}
+
+/** Valor absoluto exacto. */
+export function absolute(x: Exact): Exact | null {
+  if (!x.num.length) return x
+  const side = (ts: Term[]): Exact | null => {
+    const all = make(ts, one)
+    if (!freeLetters(all).length) {
+      const v = approx(all)
+      return v === null ? null : v < 0 ? neg(all) : all
+    }
+    const { c, rest } = content(ts[0]!.coef.n < 0n ? scale(ts, rat(-1n)) : ts)
+    if (rest.length > 1) return mul(fromRat(c), single({ kind: 'abs', of: make(rest, one) }, ONE))
+    let out = fromRat(c)
+    for (const { base, exp } of rest[0]!.factors) {
+      if (isPositive(base) || (exp.d === 1n && exp.n % 2n === 0n)) out = mul(out, single(base, exp))
+      else {
+        const of = exp.d === 1n ? single(base, ONE) : single(base, exp)
+        out = mul(out, single({ kind: 'abs', of }, exp.d === 1n ? exp : ONE))
+      }
+    }
+    return out
+  }
+  const [n, d] = [side(x.num), side(x.den)]
+  return n && d && div(n, d)
+}
+
+/** Potencia con exponente entero, medio, tercio o sexto. */
 function pow(x: Exact, e: Rat): Exact | null {
   if (e.d === 1n) return powInt(x, e.n)
-  if (e.d !== 2n) return null
-  const r = root(x, 2)
-  return r && powInt(r, e.n)
+  const { halves, thirds } = splitExponent(e)
+  let out: Exact | null = fromRat(ONE)
+  if (halves) {
+    const r = root(x, 2)
+    out = r && powInt(r, halves)
+  }
+  if (out && thirds) {
+    const r = root(x, 3)
+    out = r && mul(out, powInt(r, thirds))
+  }
+  return out
+}
+
+/** e = halves/2 + thirds/3. */
+export function splitExponent(e: Rat): { halves: bigint; thirds: bigint } {
+  if (e.d === 2n) return { halves: e.n, thirds: 0n }
+  if (e.d === 3n) return { halves: 0n, thirds: e.n }
+  return { halves: 1n, thirds: (e.n - 3n) / 2n }
+}
+
+/** Valor decimal de una forma sin letras; null si no se distingue de 0. */
+export function approx(x: Exact): number | null {
+  const factor = ({ base, exp }: Factor): number => {
+    const v =
+      base.kind === 'prime'
+        ? Number(base.p)
+        : base.kind === 'sym'
+          ? base.name === 'pi'
+            ? Math.PI
+            : base.name === 'e'
+              ? Math.E
+              : constByName(base.name)!.value
+          : (approx(base.of) ?? 0)
+    if (base.kind === 'abs') return Math.abs(v) ** (Number(exp.n) / Number(exp.d))
+    if (exp.d === 1n) return v ** Number(exp.n)
+    const { halves, thirds } = splitExponent(exp)
+    return Math.sqrt(v) ** Number(halves) * Math.cbrt(v) ** Number(thirds)
+  }
+  const side = (ts: Term[]): number | null => {
+    const values = ts.map((t) => t.factors.reduce((v, f) => v * factor(f), toNumber(t.coef)))
+    const sum = values.reduce((a, b) => a + b, 0)
+    const size = Math.max(0, ...values.map(Math.abs))
+    return Math.abs(sum) <= 1e-12 * size || Number.isNaN(sum) ? null : sum
+  }
+  const [n, d] = [side(x.num), side(x.den)]
+  return n === null || d === null ? null : n / d
 }
 
 // ---------------------------------------------------------------- letras
@@ -462,9 +612,52 @@ export function substitute(x: Exact, lookup: Lookup): Exact | null {
 }
 
 function replaceFactor(f: Factor, lookup: Lookup): Exact | null {
-  if (f.base.kind !== 'sym') return make([term(ONE, [f])], [num(ONE)])
+  if (f.base.kind === 'prime') return single(f.base, f.exp)
+  if (f.base.kind !== 'sym') {
+    const of = substitute(f.base.of, lookup)
+    const inner = of && f.base.kind === 'abs' ? absolute(of) : of
+    return inner && pow(inner, f.exp)
+  }
   const v = lookup(f.base.name)
   return v && pow(v === 'free' ? symbol(f.base.name) : v, f.exp)
+}
+
+// ---------------------------------------------------------------- ángulos notables
+
+/** Seno de un número racional de grados, si es múltiplo de 30° o 45°. */
+function sine(degrees: Rat): Exact | null {
+  if (degrees.d !== 1n) return null
+  let d = ((degrees.n % 360n) + 360n) % 360n
+  const negative = d >= 180n
+  if (negative) d -= 180n
+  if (d > 90n) d = 180n - d
+  const square: Record<string, Rat> = {
+    0: ZERO,
+    30: rat(1n, 4n),
+    45: rat(1n, 2n),
+    60: rat(3n, 4n),
+    90: ONE,
+  }
+  const sq = square[String(d)]
+  const v = sq ? root(fromRat(sq), 2) : null
+  return v && negative ? neg(v) : v
+}
+
+const cosine = (d: Rat) => sine(radd(d, rat(90n)))
+const quotient = (a: Exact | null, b: Exact | null) => (a && b?.num.length ? div(a, b) : null)
+
+const TRIG: Record<string, (d: Rat) => Exact | null> = {
+  sin: sine,
+  cos: cosine,
+  tan: (d) => quotient(sine(d), cosine(d)),
+  cot: (d) => quotient(cosine(d), sine(d)),
+  sec: (d) => quotient(fromRat(ONE), cosine(d)),
+  csc: (d) => quotient(fromRat(ONE), sine(d)),
+}
+
+/** Ángulo en grados, si es un número racional de ellos. */
+function inDegrees(x: Exact, angle: 'deg' | 'rad'): Rat | null {
+  return asRational(angle === 'deg' ? x : div(mul(x, fromRat(rat(180n))), symbol('pi')))
 }
 
 // ---------------------------------------------------------------- desde math.js
@@ -499,9 +692,22 @@ export function toExact(node: MathNode, env: ExactEnv): Exact | null {
       break
     case 'FunctionNode': {
       const name = typeof n.fn === 'string' ? n.fn : n.fn.name
-      if (name === 'sqrt' && n.args.length === 1) {
+      const index = name === 'nthRoot' ? toExact(n.args[1]!, env) : null
+      const cube = index && asRational(index)
+      const isRoot = name === 'sqrt' || (cube?.d === 1n && (cube.n === 2n || cube.n === 3n))
+      if (isRoot) {
         const x = toExact(n.args[0]!, env)
-        return x && root(x, 2)
+        return x && root(x, cube?.n === 3n ? 3 : 2)
+      }
+      if (name === 'abs') {
+        const x = toExact(n.args[0]!, env)
+        return x && absolute(x)
+      }
+      const trig = Object.hasOwn(TRIG, name ?? '') ? TRIG[name!] : undefined
+      if (trig && n.args.length === 1) {
+        const x = toExact(n.args[0]!, env)
+        const degrees = x && inDegrees(x, env.angle)
+        if (degrees) return trig(degrees)
       }
       return numeric()
     }
@@ -528,7 +734,10 @@ export function toExact(node: MathNode, env: ExactEnv): Exact | null {
       return div(a, b)
     case 'pow': {
       const e = asRational(b)
-      return e && pow(a, e)
+      if (!e || e.d > 3n) return null
+      // (−8)^(1/3) es complejo en math.js; ∛(−8), en cambio, da −2.
+      if (e.d === 3n && !freeLetters(a).length && !((approx(a) ?? -1) > 0)) return null
+      return pow(a, e)
     }
     default:
       return null

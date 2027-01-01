@@ -3,8 +3,10 @@ import { constByName } from '../tools/constants'
 import {
   compareSymbols,
   freeLetters,
+  isLetter,
   rat,
   rdiv,
+  splitExponent,
   toNumber,
   type Base,
   type Exact,
@@ -53,54 +55,78 @@ function join(a: string, b: string): string {
 interface Piece extends Formatted {
   /** Varias letras seguidas (x_1): necesita «·» antes de lo siguiente. */
   long?: boolean
+  radical?: boolean
 }
 
 const multiply = (pieces: Piece[]): Formatted =>
   pieces.reduce<Formatted>(
-    (acc, p, i) => ({
-      latex: join(acc.latex, p.latex),
-      text: acc.text + (i > 0 && pieces[i - 1]!.long ? '·' : '') + p.text,
-    }),
+    (acc, p, i) => {
+      const prev = pieces[i - 1]
+      const dot = prev?.long || (prev?.radical && p.radical)
+      return { latex: join(acc.latex, p.latex), text: acc.text + (dot ? '·' : '') + p.text }
+    },
     { latex: '', text: '' },
   )
 
 const power = (f: Formatted, n: bigint): Piece => {
-  const long = [...f.text].length > 1
+  const long = [...f.text].length > 1 && !f.text.startsWith('|')
   return n === 1n ? { ...f, long } : { latex: `${f.latex}^{${n}}`, text: `${f.text}^${n}`, long }
 }
 
-function radical(index: bigint, inner: Formatted, single: boolean): Piece {
+function radical(index: bigint, inner: Formatted): Piece {
   const sign = index === 2n ? '√' : index === 3n ? '∛' : '⁶√'
+  const single = /^(\d+|[^\s\d])$/u.test(inner.text)
   return {
     latex: `\\sqrt${index === 2n ? '' : `[${index}]`}{${inner.latex}}`,
     text: `${sign}${single ? inner.text : `(${inner.text})`}`,
+    radical: true,
   }
 }
 
-const baseText = (b: Base): Formatted =>
-  b.kind === 'sym' ? symbolText(b.name) : { latex: '', text: '' }
+function baseText(b: Base): Formatted {
+  if (b.kind === 'sym') return symbolText(b.name)
+  if (b.kind === 'prime') return { latex: String(b.p), text: String(b.p) }
+  const of = write(b.of)
+  return b.kind === 'root' ? of : { latex: `\\left|${of.latex}\\right|`, text: `|${of.text}|` }
+}
 
 /** Símbolos y raíces de un término, sin el coeficiente. */
 function factorsText(t: Term): Piece[] {
-  const symbols = t.factors
-    .filter((f) => f.base.kind === 'sym')
-    .sort((a, b) =>
-      compareSymbols((a.base as { name: string }).name, (b.base as { name: string }).name),
-    )
-  const out: Piece[] = []
-  for (const f of symbols) {
-    const whole = f.exp.n / f.exp.d
-    if (whole > 0n) out.push(power(baseText(f.base), whole))
-  }
-  return [...out, ...radicals(t.factors)]
+  const name = (f: Factor) => (f.base.kind === 'sym' ? f.base.name : '')
+  // Símbolos, después valores absolutos y al final raíces.
+  const kinds = ['prime', 'sym', 'abs', 'root']
+  const factors = [...t.factors].sort(
+    (a, b) =>
+      kinds.indexOf(a.base.kind) - kinds.indexOf(b.base.kind) || compareSymbols(name(a), name(b)),
+  )
+  const whole = factors
+    .filter((f) => f.exp.n >= f.exp.d)
+    .map((f) => power(baseText(f.base), f.exp.n / f.exp.d))
+  return [...whole, ...[2n, 3n, 6n].flatMap((index) => radicals(factors, index))]
 }
 
-function radicals(factors: Factor[]): Piece[] {
-  let inside = 1n
-  for (const { base, exp } of factors)
-    if (base.kind === 'prime') inside *= base.p ** ((exp.n * 2n) / exp.d)
-  if (inside === 1n) return []
-  return [radical(2n, { latex: String(inside), text: String(inside) }, true)]
+/** Raíces de un índice: números, constantes y una letra juntos; lo demás, cada uno en la suya. */
+function radicals(factors: Factor[], index: bigint): Piece[] {
+  let number = 1n
+  const inside: Piece[] = []
+  const apart: Piece[] = []
+  let letter = false
+  for (const { base, exp } of factors) {
+    if (exp.d !== index) continue
+    const n = exp.n % exp.d
+    if (base.kind === 'prime') {
+      number *= base.p ** n
+      continue
+    }
+    const piece = power(baseText(base), n)
+    const constant = base.kind === 'sym' && !isLetter(base.name)
+    if (constant || (base.kind === 'sym' && !letter)) {
+      inside.push(piece)
+      letter ||= !constant
+    } else apart.push(radical(index, piece))
+  }
+  if (number !== 1n) inside.unshift({ latex: String(number), text: String(number) })
+  return inside.length ? [radical(index, multiply(inside)), ...apart] : apart
 }
 
 /** Coeficiente entero, o decimal si es demasiado largo para leerlo. */
@@ -155,17 +181,34 @@ function sideText(ts: Term[]): Side {
 
 const isOne = (ts: Term[]) => ts.length === 1 && !ts[0]!.factors.length && ts[0]!.coef.n === 1n
 
+/** ¿Tiene pocos términos, también dentro de las raíces? */
+function fits(x: Exact): boolean {
+  return [x.num, x.den].every(
+    (ts) =>
+      ts.length <= MAX_SHOWN_TERMS &&
+      ts.every((t) =>
+        t.factors.every(
+          ({ base }) => base.kind === 'prime' || base.kind === 'sym' || fits(base.of),
+        ),
+      ),
+  )
+}
+
 /** Presentación de una forma exacta; null si es demasiado larga para leerla. */
 export function formatExact(x: Exact): Formatted | null {
-  if (!x.num.length) return { latex: '0', text: '0' }
-  if (x.num.length > MAX_SHOWN_TERMS || x.den.length > MAX_SHOWN_TERMS) return null
+  if (!fits(x)) return null
   const readable =
     x.num.every((t) => (t.coef.n < 0n ? -t.coef.n : t.coef.n) <= MAX_NUM) &&
     x.den.every((t) => (t.coef.n < 0n ? -t.coef.n : t.coef.n) <= MAX_DEN)
+  if (readable) return write(x)
+  // Con letras no hay un decimal que mostrar: se pasan a decimal los coeficientes.
+  return freeLetters(x).length ? write(x, true) : null
+}
+
+function write(x: Exact, decimals = false): Formatted {
+  if (!x.num.length) return { latex: '0', text: '0' }
   let { num, den } = x
-  if (!readable) {
-    if (!freeLetters(x).length) return null
-    // Con letras no hay un decimal que mostrar: se pasan a decimal los coeficientes.
+  if (decimals) {
     const lead = den[0]!.coef
     const over = (ts: Term[]) => ts.map((t) => ({ ...t, coef: rdiv(t.coef, lead) }))
     num = over(num)
@@ -189,9 +232,18 @@ export function formatExact(x: Exact): Formatted | null {
 /** Expresión de math.js con el mismo valor. */
 export function toExpr(x: Exact): string {
   const factor = ({ base, exp }: Factor): string => {
-    const b = base.kind === 'prime' ? String(base.p) : base.kind === 'sym' ? base.name : ''
+    const b =
+      base.kind === 'prime'
+        ? String(base.p)
+        : base.kind === 'sym'
+          ? base.name
+          : `${base.kind === 'abs' ? 'abs' : ''}(${toExpr(base.of)})`
     if (exp.d === 1n) return `${b}^${exp.n}`
-    return exp.n === 1n ? `sqrt(${b})` : `sqrt(${b})^${exp.n}`
+    // ∛ con nthRoot: una potencia 1/3 de un negativo daría un complejo.
+    const { halves, thirds } = splitExponent(exp)
+    return [halves && `sqrt(${b})^${halves}`, thirds && `nthRoot(${b}, 3)^(${thirds})`]
+      .filter(Boolean)
+      .join(' * ')
   }
   const side = (ts: Term[]) =>
     ts.map((t) => [`(${t.coef.n})`, ...t.factors.map(factor)].join(' * ')).join(' + ') || '0'

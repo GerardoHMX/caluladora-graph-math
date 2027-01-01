@@ -126,4 +126,21 @@ describe('Calculadora con símbolos', () => {
     calc.reset()
     expect([calc.hasVar('A'), show('\\mathrm{Ans}')]).toEqual([false, '0'])
   })
+
+  it('√k con k negativo da un complejo', () => {
+    const r = ev('\\sqrt{k}')
+    ev('-4\\to k')
+    expect(calc.resolve(r).formatted.text).toBe('2i')
+  })
+
+  it('raíces y ángulos: errores y decimales de hoy', () => {
+    expect(() => ev('\\tan\\left(90\\right)')).toThrow(/tangente/)
+    expect(ev('\\sqrt[3]{16}').alternate!.text).toBe('2.5198421')
+    const sen60 = '\\operatorname{sen}\\left(60^{\\circ}\\right)'
+    expect([show(sen60), ev(sen60).alternate!.text]).toEqual(['√3/2', '0.8660254038'])
+    expect(show('\\operatorname{sen}^{2}\\left(60\\right)')).toBe('3/4')
+    calc.angle = 'rad'
+    expect(show(sen60)).toBe('√3/2')
+    expect(show('\\operatorname{sen}\\left(\\pi\\right)')).toBe('0')
+  })
 })
