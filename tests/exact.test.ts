@@ -93,13 +93,16 @@ describe('Raíces', () => {
     ['abs(k)', '|k|'],
     ['abs(k)^2', 'k^2'],
     ['abs(1-k)', '|k - 1|'],
+    // √k puede ser compleja: |√k| = √|k|
+    ['abs(sqrt(k))^2', '|k|'],
+    ['abs(sqrt(k+1))^2', '|k + 1|'],
     ['abs(-3*k)', '3|k|'],
     ['abs(1-pi)', 'π - 1'],
     ['sqrt(3+2*sqrt(2))', '√(2√2 + 3)'],
     ['sqrt(0*k)', '0'],
   ])('%s → %s', (expr, text) => expect(show(expr)).toBe(text))
 
-  it.each(['sqrt(1-sqrt(2))', 'sqrt(-pi)', 'nthRoot(pi,4)', '(-8)^(1/3)'])(
+  it.each(['sqrt(1-sqrt(2))', 'sqrt(-pi)', 'nthRoot(pi,4)', '(-8)^(1/3)', 'abs(1+sqrt(k))'])(
     '%s: sin forma exacta',
     (e) => expect(exact(e)).toBeNull(),
   )

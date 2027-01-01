@@ -17,7 +17,8 @@ import {
   type Exact,
   type Lookup,
 } from './exact'
-import { formatExact, symbolText, toExpr } from './exact-format'
+import { formatExact, formatFactored, symbolText, toExpr } from './exact-format'
+import { factorExact } from './exact-poly'
 import { primeFactors } from './primes'
 import { latexToMath, LatexError } from '../parser/latex'
 import { rref } from '../algebra/linear'
@@ -467,7 +468,8 @@ export class Calculator {
   }
 
   /** Forma exacta de una expresión y letras sin valor que usa. */
-  private exactOf(body: string): { exact: Exact | null; usesLetters: boolean } {
+  private exactOf(node: MathNode | null): { exact: Exact | null; usesLetters: boolean } {
+    if (!node) return { exact: null, usesLetters: false }
     const free = new Set<string>()
     const lookup = this.exactLookup(free)
     const numeric = (node: MathNode): number | null => {
@@ -480,19 +482,13 @@ export class Calculator {
         return null
       }
     }
-    let node: MathNode
-    try {
-      node = this.math.parse(body)
-    } catch {
-      return { exact: null, usesLetters: false }
-    }
     try {
       const exact = toExact(node, { lookup, angle: this.angle, numeric })
       return { exact, usesLetters: free.size > 0 }
     } catch (err) {
       if (!(err instanceof ExactError)) throw err
       // Sin letras aún queda el cálculo con decimales.
-      if (!this.symbols(body).some((s) => this.missingName(s).length)) {
+      if (!this.symbols(node.toString()).some((s) => this.missingName(s).length)) {
         return { exact: null, usesLetters: false }
       }
       throw new CalcError(err.message)
@@ -581,9 +577,18 @@ export class Calculator {
         throw new CalcError(`No se puede asignar a «${assigned}»`)
     }
 
-    const { exact, usesLetters } = opts.symbolic
-      ? this.exactOf(expr.replace(ASSIGNMENT, ''))
-      : { exact: null, usesLetters: false }
+    const body = opts.symbolic ? this.parseBody(expr) : null
+    const polynomial = body && this.factorArgument(body)
+    if (polynomial) {
+      const { exact: x, usesLetters: letters } = this.exactOf(polynomial)
+      if (x && (letters || !asRational(x))) {
+        const factored = factorExact(x)
+        if (!factored || asRational(x))
+          throw new CalcError('Factorizar requiere un entero o un polinomio')
+        return this.finishLetters(latex, expr, x, assigned, formatFactored(factored))
+      }
+    }
+    const { exact, usesLetters } = this.exactOf(body)
     if (exact && usesLetters) return this.finishLetters(latex, expr, exact, assigned)
 
     const resolved = opts.symbolic ? this.resolvedScope() : {}
@@ -650,6 +655,30 @@ export class Calculator {
     }
   }
 
+  /** Árbol de la expresión sin la asignación; null si tiene errores (los da el cálculo). */
+  private parseBody(expr: string): MathNode | null {
+    try {
+      let node = this.math.parse(expr.replace(ASSIGNMENT, ''))
+      while (node.type === 'ParenthesisNode')
+        node = (node as unknown as { content: MathNode }).content
+      return node
+    } catch {
+      return null
+    }
+  }
+
+  /** Argumento de «factorizar(…)», si es lo único que hay en la expresión. */
+  private factorArgument(node: MathNode): MathNode | null {
+    const { type, fn, args } = node as unknown as {
+      type: string
+      fn?: { name?: string }
+      args?: MathNode[]
+    }
+    return type === 'FunctionNode' && fn?.name === 'factorizar' && args?.length === 1
+      ? args[0]!
+      : null
+  }
+
   /** ¿La expresión usa Ans o una variable con forma exacta? */
   private usesExact(expr: string): boolean {
     if (this.exactAns && /\bans\b/.test(expr)) return true
@@ -678,10 +707,10 @@ export class Calculator {
     expr: string,
     exact: Exact,
     assigned: string | null,
+    display = formatExact(exact),
   ): CalcResult {
     const unset = freeLetters(exact)
     if (assigned && unset.includes(assigned)) throw new CalcError(`Variable sin valor: ${assigned}`)
-    const display = formatExact(exact)
     let value: unknown = null
     let shown: { display: Formatted; alternate: Formatted | null }
     if (unset.length) {

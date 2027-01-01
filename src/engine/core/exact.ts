@@ -324,7 +324,12 @@ export function root(x: Exact, index: 2 | 3): Exact | null {
   return top && bottom && div(top, bottom)
 }
 
-/** Valor absoluto exacto. */
+/** ¿Lleva una raíz cuadrada de algo con letras, que podría ser negativo? */
+function canBeComplex(ts: Term[]): boolean {
+  return ts.some((t) => t.factors.some((f) => !isPositive(f.base) && f.exp.d % 2n === 0n))
+}
+
+/** Valor absoluto exacto; null si no tiene una forma segura. */
 export function absolute(x: Exact): Exact | null {
   if (!x.num.length) return x
   const side = (ts: Term[]): Exact | null => {
@@ -334,14 +339,22 @@ export function absolute(x: Exact): Exact | null {
       return v === null ? null : v < 0 ? neg(all) : all
     }
     const { c, rest } = content(ts[0]!.coef.n < 0n ? scale(ts, rat(-1n)) : ts)
-    if (rest.length > 1) return mul(fromRat(c), single({ kind: 'abs', of: make(rest, one) }, ONE))
-    let out = fromRat(c)
+    if (rest.length > 1)
+      return canBeComplex(rest)
+        ? null
+        : mul(fromRat(c), single({ kind: 'abs', of: make(rest, one) }, ONE))
+    let out: Exact | null = fromRat(c)
     for (const { base, exp } of rest[0]!.factors) {
-      if (isPositive(base) || (exp.d === 1n && exp.n % 2n === 0n)) out = mul(out, single(base, exp))
+      let v: Exact | null
+      if (isPositive(base)) v = single(base, exp)
+      else if (base.kind === 'sym')
+        // |kⁿ| = |k|ⁿ, también con exponente fraccionario (|√k| = √|k|)
+        v = single({ kind: 'abs', of: single(base, ONE) }, exp)
       else {
-        const of = exp.d === 1n ? single(base, ONE) : single(base, exp)
-        out = mul(out, single({ kind: 'abs', of }, exp.d === 1n ? exp : ONE))
+        const of = absolute((base as { of: Exact }).of)
+        v = of && pow(of, exp)
       }
+      out = v && out && mul(out, v)
     }
     return out
   }

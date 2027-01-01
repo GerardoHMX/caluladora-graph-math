@@ -122,7 +122,8 @@ export function factorsKey(t: Term): string {
   return t.factors.map((f) => `${baseKey(f.base)}^${f.exp.n}/${f.exp.d}`).join('*')
 }
 
-const sideKey = (ts: Term[]) => ts.map((t) => `${t.coef.n}/${t.coef.d}[${factorsKey(t)}]`).join('+')
+export const sideKey = (ts: Term[]) =>
+  ts.map((t) => `${t.coef.n}/${t.coef.d}[${factorsKey(t)}]`).join('+')
 export const exactKey = (x: Exact): string => `(${sideKey(x.num)})/(${sideKey(x.den)})`
 
 export const num = (r: Rat): Term => ({ coef: r, factors: [] })

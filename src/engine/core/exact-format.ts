@@ -14,6 +14,7 @@ import {
   type Rat,
   type Term,
 } from './exact'
+import type { Factored } from './exact-poly'
 import { formatNumber, type Formatted } from './format'
 
 const MAX_SHOWN_TERMS = 8
@@ -224,6 +225,30 @@ function write(x: Exact, decimals = false): Formatted {
   return {
     latex: `${sign}\\frac{${top.latex}}{${d.latex}}`,
     text: `${sign}${n.terms > 1 ? `(${top.text})` : top.text}/${d.single ? d.text : `(${d.text})`}`,
+  }
+}
+
+/** (k − 1)(k + 1)²; null si algún factor es demasiado largo. */
+export function formatFactored({ coef, factors }: Factored): Formatted | null {
+  const one = [{ coef: rat(1n), factors: [] }]
+  const alone = factors.length === 1 && factors[0]!.exp === 1 && coef.n === 1n
+  let latex = ''
+  let text = ''
+  for (const { of, exp } of factors) {
+    const f = formatExact({ num: of, den: one })
+    if (!f) return null
+    const bare = of.length === 1 || alone
+    const e = exp === 1 ? { latex: '', text: '' } : { latex: `^{${exp}}`, text: `^${exp}` }
+    latex = join(latex, `${bare ? f.latex : `\\left(${f.latex}\\right)`}${e.latex}`)
+    text += `${bare ? f.text : `(${f.text})`}${e.text}`
+  }
+  const n = coef.n < 0n ? -coef.n : coef.n
+  const lead = `${n === 1n ? '' : n}`
+  const sign = coef.n < 0n ? '-' : ''
+  if (coef.d === 1n) return { latex: `${sign}${lead}${latex}`, text: `${sign}${lead}${text}` }
+  return {
+    latex: `${sign}\\frac{${lead}${latex}}{${coef.d}}`,
+    text: `${sign}${lead}${text}/${coef.d}`,
   }
 }
 
