@@ -209,6 +209,11 @@ export class CalcView {
         '\\frac{1}{3}+\\frac{1}{6}',
       ),
       example(
+        'Sumar con π: 2π + 3π',
+        'Da 5π. Pulsa «S⇔D» o haz clic en el resultado para verlo como decimal.',
+        '2\\pi+3\\pi',
+      ),
+      example(
         'Seno de 30°',
         'Con el signo de grados da 1/2, tanto en DEG como en RAD.',
         '\\operatorname{sen}\\left(30^{\\circ}\\right)',

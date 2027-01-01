@@ -36,15 +36,18 @@ En el teclado en pantalla, **SHIFT** da la segunda función de cada tecla (en na
 
 ## Cálculo
 
-- Operaciones con fracciones exactas: la tecla **S⇔D**, junto a EXE, cambia el último resultado entre fracción y decimal.
+- **Resultados exactos**: las fracciones, las raíces y las constantes se conservan como símbolos: `2π + 3π` da `5π`, `√8 + √2` da `3√2` y `sen(60°)` da `√3/2`. **Ans** y las variables también los guardan, así que puedes encadenar operaciones y pasar a decimal solo al final.
+- **S⇔D**, junto a EXE, cambia el último resultado entre símbolo o fracción y decimal. Para cambiar cualquier otro, haz clic en él.
+- **Letras sin valor**: puedes operar con ellas (`2k + 3k` da `5k`) y debajo se avisa «k sin valor». Cuando la guardes (`4 → k`), haz clic en `5k` y verás `20`. Dentro de funciones como `sen(k)` o `ln(k)`, la letra sí necesita un valor.
+- **Polinomios**: los cocientes se simplifican, `(k² − 1)/(k − 1)` da `k + 1`, suponiendo que lo que se cancela no es cero. **FACT** (SHIFT + °) los factoriza: `factorizar(k² − 1)` da `(k − 1)(k + 1)`. Como una letra puede ser negativa, `√(k²)` da `|k|`.
 - **Decimales** (en **Ajustes**): de 0 a 9, o **Automático**, que muestra hasta 10 cifras como las calculadoras científicas. Solo redondea lo que se ve; los cálculos, Ans y el Excel exportado conservan toda la precisión. Los enteros no llevan decimales y el dinero siempre lleva dos.
 - **Separador decimal** (en **Ajustes**): punto (por defecto) o coma. La coma se usa solo en el **modo calculadora**, donde aparece el aviso **0,0** junto a DEG/RAD y los argumentos se separan con punto y coma: `mcd(12; 18)`, `[1,5; 2]`. La vista completa y el cuaderno usan siempre punto, también con los cálculos que añadas desde el modo calculadora.
-- Variables (`5 → A`), **Ans** (último resultado), factorial, nCr, nPr, MCD, MCM, factorización (FACT).
+- Variables (`5 → A`), **Ans** (último resultado), factorial, nCr, nPr, MCD, MCM, factorización de enteros (FACT).
 - Integrales definidas, derivadas en un punto y sumatorios desde la pestaña **f(x)** del teclado.
 - Matrices (`MatA`…`MatF`), vectores `[1,2,3]`, números complejos (`3+4i`, forma polar `5∠30`).
 - Probabilidad: `normcd(a, b, μ, σ)`, `invnorm(p)`, `binompdf(k, n, p)`…
 - **▲ / ▼** con la entrada vacía recuperan las operaciones anteriores para corregirlas o repetirlas.
-- **Modo calculadora** (⇧⌘K, botón con forma de calculadora arriba a la derecha o **Ver → Modo calculadora**): la ventana se vuelve compacta, como una calculadora de mano, con una pantalla alta que muestra varias operaciones y el teclado debajo. El botón de historial abre a la derecha la lista de operaciones con **Copiar**, **S⇔D** y **+ Cuaderno**; **Borrar** la vacía. El botón de chincheta (⌥⌘T) la **mantiene encima** de las demás ventanas, útil junto a Word o Excel. La flecha diagonal (o ⇧⌘K) vuelve a la vista completa; elegir otra sección también. La app recuerda el modo, la posición y el tamaño de cada vista.
+- **Modo calculadora** (⇧⌘K, botón con forma de calculadora arriba a la derecha o **Ver → Modo calculadora**): la ventana se vuelve compacta, como una calculadora de mano, con una pantalla alta que muestra varias operaciones y el teclado debajo. El botón de historial abre a la derecha la lista de operaciones con **Copiar** y **+ Cuaderno**; **Borrar** la vacía. El botón de chincheta (⌥⌘T) la **mantiene encima** de las demás ventanas, útil junto a Word o Excel. La flecha diagonal (o ⇧⌘K) vuelve a la vista completa; elegir otra sección también. La app recuerda el modo, la posición y el tamaño de cada vista.
 
 ## Gráficas
 

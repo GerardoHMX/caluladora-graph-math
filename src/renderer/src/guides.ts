@@ -47,7 +47,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     steps: [
       'Escribe con el teclado de la pantalla o con el de tu Mac: «/» hace una fracción y «^», un exponente.',
       'Para salir de la fracción o del exponente, pulsa la flecha derecha de tu Mac o ▶ en la pantalla.',
-      'Pulsa EXE (o Enter). La tecla S⇔D, a su lado, cambia el resultado entre fracción y decimal.',
+      'Pulsa EXE (o Enter). El resultado conserva fracciones, raíces y π; la tecla S⇔D, a su lado, o un clic en él lo pasan a decimal.',
       'SHIFT activa las funciones en naranja de cada tecla y ALPHA, las letras en rojo.',
     ],
     tip: '¿El seno o el coseno no te dan lo esperado? Revisa DEG/RAD arriba: grados o radianes.',
@@ -336,7 +336,7 @@ export const GUIDES: Record<GuideId, Guide> = {
       'Unidades: elige la magnitud, escribe la cantidad y las unidades. El resultado sale al momento.',
       'Con «+ Cuaderno» llevas los resultados de Finanzas y Unidades a tu reporte.',
     ],
-    tip: '¿Valor o símbolo? El resultado es el mismo. Con el símbolo, la fórmula se lee como en tu libro; con el valor se ven todos los números.',
+    tip: '¿Valor o símbolo? El resultado es el mismo. Con el símbolo, la fórmula se lee como en tu libro y el resultado lo conserva hasta que pulses S⇔D; con el valor se ven todos los números.',
     tour: [
       {
         target: '.tools-view .alg-nav .alg-tab',
@@ -587,6 +587,11 @@ export const KEYPAD_EXAMPLES: KeypadExample[] = [
     title: 'S⇔D: pasar de fracción a decimal',
     hint: 'Calcula 3/4 y lo cambia a 0.75. Vuelve a pulsarla para regresar a la fracción.',
     keys: [FRACTION_KEY, '3', '▶', '4', 'EXE', 'S⇔D'],
+  },
+  {
+    title: 'S⇔D: dejar π hasta el final',
+    hint: '2π + 3π da 5π. S⇔D lo pasa a 15.70796327.',
+    keys: ['2', '$\\pi', '+', '3', '$\\pi', 'EXE', 'S⇔D'],
   },
   {
     title: 'ALPHA: guardar 5 en la letra A',

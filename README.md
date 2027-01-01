@@ -31,17 +31,17 @@ listo para entregar.
 
 ## Qué incluye
 
-| Sección              | Qué hace                                                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Cálculo**          | Escritura natural de fórmulas, fracciones exactas (S⇔D), variables, Ans, matrices, vectores, complejos, probabilidad, integrales y derivadas.                |
-| **Modo calculadora** | Ventana compacta (⇧⌘K) con pantalla alta y teclado, historial lateral opcional y opción de **mantener encima** de Word o Excel.                              |
-| **Gráficas**         | Funciones, paramétricas y polares, deslizadores, raíces, extremos, intersecciones, derivadas, áreas bajo la curva y límites.                                 |
-| **Álgebra**          | Ecuaciones de cualquier grado, sistemas **con pasos**, inecuaciones, solver de fórmulas, matrices, sucesiones, cónicas, cálculo simbólico y bases numéricas. |
-| **Estadística**      | Descriptiva, regresiones, gráficos, distribuciones, intervalos de confianza, contrastes, simulación e importación de CSV/Excel.                              |
-| **Geometría**        | Superficies y curvas en 3D, y construcciones interactivas en el plano.                                                                                       |
-| **Hoja de cálculo**  | Celdas con fórmulas que se exportan a Excel como fórmulas reales.                                                                                            |
-| **Herramientas**     | Constantes matemáticas, físicas y químicas, finanzas y conversión de unidades.                                                                               |
-| **Cuaderno**         | Reúne cálculos, gráficas, tablas y notas; se guarda como `.calcnb` y se exporta a **Word** (ecuaciones editables), **Excel** (fórmulas reales) y **PDF**.    |
+| Sección              | Qué hace                                                                                                                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cálculo**          | Escritura natural de fórmulas, resultados exactos con π, raíces, fracciones y letras (S⇔D los pasa a decimal), variables, Ans, matrices, vectores, complejos, probabilidad, integrales y derivadas. |
+| **Modo calculadora** | Ventana compacta (⇧⌘K) con pantalla alta y teclado, historial lateral opcional y opción de **mantener encima** de Word o Excel.                                                                     |
+| **Gráficas**         | Funciones, paramétricas y polares, deslizadores, raíces, extremos, intersecciones, derivadas, áreas bajo la curva y límites.                                                                        |
+| **Álgebra**          | Ecuaciones de cualquier grado, sistemas **con pasos**, inecuaciones, solver de fórmulas, matrices, sucesiones, cónicas, cálculo simbólico y bases numéricas.                                        |
+| **Estadística**      | Descriptiva, regresiones, gráficos, distribuciones, intervalos de confianza, contrastes, simulación e importación de CSV/Excel.                                                                     |
+| **Geometría**        | Superficies y curvas en 3D, y construcciones interactivas en el plano.                                                                                                                              |
+| **Hoja de cálculo**  | Celdas con fórmulas que se exportan a Excel como fórmulas reales.                                                                                                                                   |
+| **Herramientas**     | Constantes matemáticas, físicas y químicas, finanzas y conversión de unidades.                                                                                                                      |
+| **Cuaderno**         | Reúne cálculos, gráficas, tablas y notas; se guarda como `.calcnb` y se exporta a **Word** (ecuaciones editables), **Excel** (fórmulas reales) y **PDF**.                                           |
 
 **Para aprender**: cada sección tiene un botón **?** con pasos, ejemplos y un recorrido; **En la vida
 real** resuelve 21 casos de distintas profesiones, y el teclado **Primaria** la convierte en una

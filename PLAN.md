@@ -12,8 +12,8 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 7 terminada: versión 0.4.1                                                |
-| Última tarea completada | Fase 7 (7.1–7.33): coma decimal en el modo calculadora                         |
+| Fase en curso           | Fase 7 terminada: 0.4.1 publicada; 7.34 sin publicar                           |
+| Última tarea completada | Fase 7 (7.1–7.34): resultados con símbolos y S⇔D al final                      |
 | Siguiente tarea         | Observaciones de quienes la usen; comprobar con estudiantes                    |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
 
@@ -291,6 +291,7 @@ Orden: 7.1–7.4 y 7.6 (lo más útil), luego 7.5, luego 7.7 y 7.8.
 - [x] 7.31 Constantes matemáticas en Herramientas: π, e, i, √2, φ y γ, en el primer grupo
 - [x] 7.32 Ajustes → **Separador decimal** (punto por defecto, o coma) solo en el modo calculadora, con el aviso «0,0» junto a DEG/RAD. Al elegir la coma en la vista completa, un aviso recuerda dónde se aplica. `decimal-comma.ts` traduce lo escrito y lo mostrado; motor, historial y cuaderno siguen con punto. Con coma, los argumentos se separan con «;»
 - [x] 7.33 Herramientas: «2,5» ya no se calcula como 25; solo se quitan las comas de miles bien puestas (10,000)
+- [x] 7.34 Cálculo: los resultados conservan símbolos (π, e, constantes físicas, raíces y letras sin valor) y pasan a decimal con una sola tecla **S⇔D** o con un clic en el resultado; `Ans` y las variables guardan la forma exacta. Ángulos notables, cocientes de polinomios y FACT con polinomios. Motor propio: `exact-terms.ts`, `exact.ts`, `exact-poly.ts` y `exact-format.ts`; solo se activa con `evaluate(…, { symbolic: true })`
 - [x] 7.14 Capturas de `site/img/` con el estilo nuevo y portada con la sección «Hecha para aprender»
 
 **Criterio de cierre:** alguien que nunca usó la app logra, sin ayuda externa, girar una superficie 3D propia y exportar a Word un cuaderno con un cálculo y una gráfica. Pendiente de comprobar con estudiantes.
@@ -406,3 +407,4 @@ Las apps instaladas la detectan al abrirse (una vez al día) o con «Buscar actu
 | 2026-12-17 | Constantes matemáticas en Herramientas (sin commit ni publicar)                                                                                                                                                                                                           | —                                                                      |
 | 2026-12-17 | Versión 0.4.0: sitio actualizado (portada, capturas y guía por sección) y publicación                                                                                                                                                                                     | —                                                                      |
 | 2026-12-28 | Coma decimal opcional en el modo calculadora (Ajustes) y corrección de «2,5» en Herramientas. 508 pruebas. Versión 0.4.1 publicada                                                                                                                                        | —                                                                      |
+| 2027-01-01 | Resultados con símbolos y S⇔D al final (7.34), en la rama `resultados-simbolicos`, sin publicar. 656 pruebas                                                                                                                                                              | —                                                                      |
