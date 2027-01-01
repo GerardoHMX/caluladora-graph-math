@@ -16,6 +16,7 @@ export function engineInfo(): EngineInfo {
 export { latexToMath, LatexError } from './parser/latex'
 export { Calculator, CalcError, spanishError, primeFactors } from './core/calculator'
 export type { AngleMode, CalcResult } from './core/calculator'
+export type { Exact } from './core/exact'
 export { fromCommaLatex, toCommaLatex, toCommaText } from './core/decimal-comma'
 export {
   exactNumber,

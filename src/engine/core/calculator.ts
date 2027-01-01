@@ -5,6 +5,19 @@
 import { CONST_PREFIX, constByName, CONSTANTS } from '../tools/constants'
 import { all, create, type MathNode, type MathJsInstance } from 'mathjs'
 import { derivative, integrate, NumericError, type RealFn } from '../analysis/numeric'
+import {
+  asRational,
+  ExactError,
+  freeLetters,
+  fromRational,
+  substitute,
+  symbol,
+  toExact,
+  toNumber,
+  type Exact,
+  type Lookup,
+} from './exact'
+import { formatExact, toExpr } from './exact-format'
 import { primeFactors } from './primes'
 import { latexToMath, LatexError } from '../parser/latex'
 import { rref } from '../algebra/linear'
@@ -43,6 +56,16 @@ export interface CalcResult {
   alternate: Formatted | null
   /** Variable asignada (5 → A), si la hubo. */
   assigned: string | null
+  /** Forma exacta, si el resultado se muestra con símbolos o raíces. */
+  exact: Exact | null
+  /** Letras sin valor al calcular; si hay alguna, `value` es null. */
+  unset: string[]
+}
+
+/** Forma exacta guardada en Ans o en una variable, con su valor (null si le faltan letras). */
+interface Stored {
+  exact: Exact
+  value: unknown
 }
 
 /** Nombres que el usuario no puede sobrescribir. */
@@ -67,6 +90,18 @@ const RESERVED = new Set([
 ])
 
 const MAX_SUM_TERMS = 1_000_000
+
+/** «A = …», como traduce el parser «… → A». */
+const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*) = /
+
+function checkFinite(value: unknown): void {
+  if (typeof value !== 'number' || Number.isFinite(value)) return
+  throw new CalcError(
+    Number.isNaN(value)
+      ? 'Error matemático'
+      : 'Error matemático: división entre cero o desbordamiento',
+  )
+}
 
 // ---------------------------------------------------------------------------
 // Trigonometría con valores exactos en ángulos notables (sin(180°) = 0, no 1.2e-16)
@@ -162,7 +197,12 @@ function toReal(v: unknown): number {
 // ---------------------------------------------------------------------------
 
 export function spanishError(err: unknown): string {
-  if (err instanceof LatexError || err instanceof CalcError || err instanceof NumericError)
+  if (
+    err instanceof LatexError ||
+    err instanceof CalcError ||
+    err instanceof NumericError ||
+    err instanceof ExactError
+  )
     return err.message
   const msg = err instanceof Error ? err.message : String(err)
   let m = /Undefined symbol (\S+)/.exec(msg)
@@ -186,6 +226,9 @@ export class Calculator {
   angle: AngleMode = 'deg'
   ans: unknown = 0
   readonly vars = new Map<string, unknown>()
+  /** Formas exactas de las variables; `vars` solo tiene valores (véase `storedVar`). */
+  private readonly exactVars = new Map<string, Stored>()
+  private exactAns: Stored | null = null
   private readonly math: MathJsInstance
   private readonly fracMath: MathJsInstance
 
@@ -362,7 +405,7 @@ export class Calculator {
 
   private buildScope(extra?: Record<string, unknown>): Map<string, unknown> {
     const scope = new Map<string, unknown>(this.vars)
-    scope.set('ans', this.ans)
+    if (this.ans !== null) scope.set('ans', this.ans)
     for (const c of CONSTANTS) scope.set(CONST_PREFIX + c.id, c.value)
     for (const [k, v] of Object.entries(this.angleScope())) scope.set(k, v)
     if (extra) for (const [k, v] of Object.entries(extra)) scope.set(k, v)
@@ -374,48 +417,293 @@ export class Calculator {
     return latexToMath(latex, { angle: this.angle })
   }
 
-  /** Evalúa una entrada de la calculadora. Actualiza Ans y variables. Lanza CalcError en español. */
-  evaluate(latex: string): CalcResult {
+  /** Mensaje en español; si a Ans le falta el valor de una letra, nombra la letra. */
+  private explain(err: unknown): string {
+    const msg = spanishError(err)
+    const letter = this.exactAns && this.missingIn(this.exactAns.exact)[0]
+    return letter && msg === 'Variable sin valor: ans' ? `Variable sin valor: ${letter}` : msg
+  }
+
+  // ---------------------------------------------------------------- símbolos
+
+  /** Forma exacta vigente de una variable: no cuenta si otra vista cambió su valor. */
+  private storedVar(name: string): Stored | null {
+    const s = this.exactVars.get(name)
+    if (!s) return null
+    return s.value === null
+      ? this.vars.has(name)
+        ? null
+        : s
+      : this.vars.get(name) === s.value
+        ? s
+        : null
+  }
+
+  /** ¿La variable tiene un número o una expresión guardada? */
+  hasVar(name: string): boolean {
+    return this.vars.has(name) || this.storedVar(name) !== null
+  }
+
+  /** Busca nombres en las variables y constantes; anota en `free` las letras sin valor. */
+  private exactLookup(free: Set<string>): Lookup {
+    const constant = new Set(['pi', 'e'])
+    const reserved = this.angleScope()
+    const lookup: Lookup = (name) => {
+      const stored = name === 'ans' ? this.exactAns : this.storedVar(name)
+      if (stored) return substitute(stored.exact, lookup)
+      if (name === 'ans' || this.vars.has(name)) {
+        const v = name === 'ans' ? this.ans : this.vars.get(name)
+        const f = typeof v === 'number' ? toFractionApprox(v, 1_000_000) : null
+        return f && Number.isSafeInteger(f[0]) ? fromRational(f[0], f[1]) : null
+      }
+      if (constant.has(name) || constByName(name)) return symbol(name)
+      if (name === 'phi') return symbol(`${CONST_PREFIX}phi`)
+      // «i», «E», «gamma»… ya significan algo en math.js.
+      if (name in this.math || name in reserved) return null
+      free.add(name)
+      return 'free'
+    }
+    return lookup
+  }
+
+  /** Forma exacta de una expresión y letras sin valor que usa. */
+  private exactOf(body: string): { exact: Exact | null; usesLetters: boolean } {
+    const free = new Set<string>()
+    const lookup = this.exactLookup(free)
+    const numeric = (node: MathNode): number | null => {
+      try {
+        const v: unknown = node
+          .compile()
+          .evaluate(this.buildScope() as unknown as Map<string, unknown>)
+        return typeof v === 'number' ? v : null
+      } catch {
+        return null
+      }
+    }
+    let node: MathNode
+    try {
+      node = this.math.parse(body)
+    } catch {
+      return { exact: null, usesLetters: false }
+    }
+    try {
+      const exact = toExact(node, { lookup, angle: this.angle, numeric })
+      return { exact, usesLetters: free.size > 0 }
+    } catch (err) {
+      if (!(err instanceof ExactError)) throw err
+      // Sin letras aún queda el cálculo con decimales.
+      if (!this.symbols(body).some((s) => this.missingName(s).length)) {
+        return { exact: null, usesLetters: false }
+      }
+      throw new CalcError(err.message)
+    }
+  }
+
+  /** Letras sin valor de las que depende un nombre. */
+  private missingName(name: string): string[] {
+    const stored = this.storedVar(name)
+    if (stored) return this.missingIn(stored.exact)
+    return this.vars.has(name) || name in this.math ? [] : [name]
+  }
+
+  private missingIn(x: Exact): string[] {
+    return [...new Set(freeLetters(x).flatMap((l) => this.missingName(l)))].sort()
+  }
+
+  /** Valor de una forma exacta con las variables actuales; undefined si falta alguna letra. */
+  private valueOf(x: Exact): unknown {
+    if (this.missingIn(x).length) return undefined
+    const scope = new Map<string, unknown>()
+    for (const c of CONSTANTS) scope.set(CONST_PREFIX + c.id, c.value)
+    for (const l of freeLetters(x)) {
+      const stored = this.storedVar(l)
+      scope.set(l, stored ? this.valueOf(stored.exact) : this.vars.get(l))
+    }
+    return this.math.evaluate(toExpr(x), scope)
+  }
+
+  /** Valores de Ans y de las variables guardadas con letras que ya se pueden calcular. */
+  private resolvedScope(): Record<string, unknown> {
+    const out: Record<string, unknown> = {}
+    for (const name of this.exactVars.keys()) {
+      const stored = this.storedVar(name)
+      const v = stored?.value === null ? this.valueOf(stored.exact) : undefined
+      if (v !== undefined) out[name] = v
+    }
+    const ans = this.exactAns?.value === null ? this.valueOf(this.exactAns.exact) : undefined
+    if (ans !== undefined) out['ans'] = ans
+    return out
+  }
+
+  /** Letras de un resultado que siguen sin valor. */
+  missing(r: CalcResult): string[] {
+    return r.exact ? this.missingIn(r.exact) : []
+  }
+
+  /** Valor de un resultado con letras, con los valores que tienen ahora. */
+  resolve(r: CalcResult): { value: unknown; formatted: Formatted } {
+    const missing = this.missing(r)
+    if (missing.length === 1)
+      throw new CalcError(`${missing[0]} no tiene valor: guárdalo con 4 → ${missing[0]}`)
+    if (missing.length)
+      throw new CalcError(
+        `${missing.join(', ')} no tienen valor: guárdalos, por ejemplo con 4 → ${missing[0]}`,
+      )
+    let value: unknown
+    try {
+      value = r.exact ? this.valueOf(r.exact) : r.value
+    } catch (err) {
+      throw new CalcError(this.explain(err))
+    }
+    checkFinite(value)
+    return { value, formatted: formatValue(value) }
+  }
+
+  // ---------------------------------------------------------------- evaluar
+
+  /**
+   * Evalúa una entrada de la calculadora. Actualiza Ans y variables. Lanza CalcError en español.
+   * Con `symbolic`, el resultado conserva constantes, raíces y letras sin valor.
+   */
+  evaluate(latex: string, opts: { symbolic?: boolean } = {}): CalcResult {
     let expr: string
     try {
       expr = this.translate(latex)
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
 
     let assigned: string | null = null
-    const assign = /^([A-Za-z_][A-Za-z0-9_]*) = /.exec(expr)
+    const assign = ASSIGNMENT.exec(expr)
     if (assign) {
       assigned = assign[1]!
       if (RESERVED.has(assigned) || constByName(assigned))
         throw new CalcError(`No se puede asignar a «${assigned}»`)
     }
 
-    const scope = this.buildScope()
+    const { exact, usesLetters } = opts.symbolic
+      ? this.exactOf(expr.replace(ASSIGNMENT, ''))
+      : { exact: null, usesLetters: false }
+    if (exact && usesLetters) return this.finishLetters(latex, expr, exact, assigned)
+
+    const resolved = opts.symbolic ? this.resolvedScope() : {}
+    const scope = this.buildScope(resolved)
     let value: unknown
     try {
       value = this.math.evaluate(expr, scope)
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      // A = 2k: si falta k, el error nombra k. (math.js tomaría A por amperios.)
+      const letter = this.symbols(expr).flatMap((s) =>
+        opts.symbolic && this.storedVar(s) ? this.missingName(s) : [],
+      )[0]
+      throw new CalcError(letter ? `Variable sin valor: ${letter}` : this.explain(err))
     }
-    if (typeof value === 'number' && !Number.isFinite(value)) {
-      throw new CalcError(
-        Number.isNaN(value)
-          ? 'Error matemático'
-          : 'Error matemático: división entre cero o desbordamiento',
-      )
-    }
+    checkFinite(value)
     if (value === undefined) throw new CalcError('Expresión vacía')
+
+    let shown = this.present(expr, value, scope)
+    let kept: Exact | null = null
+    let symbolic = false
+    if (exact && typeof value === 'number' && this.agrees(exact, value)) {
+      const r = asRational(exact)
+      if (!r) {
+        kept = exact
+        const display = formatExact(exact)
+        if (display) {
+          symbolic = true
+          shown = { display, alternate: formatNumber(value) }
+        }
+      } else if (/\b(sqrt|pi|e|phi|cte_\w+)\b/.test(expr) || this.usesExact(expr)) {
+        // √2·√2 es 2, no 2.0000000000000004.
+        const simple = this.presentRational(exact)
+        if (simple) {
+          value = toNumber(r)
+          shown = simple
+          if (assigned) scope.set(assigned, value)
+        }
+      }
+    }
 
     // Persistir variables asignadas (incluye asignaciones anidadas).
     for (const [k, v] of scope) {
       if (k === 'ans' || k in this.angleScope() || constByName(k)) continue
+      if (k in resolved && k !== assigned) continue
       if (this.vars.get(k) !== v) this.vars.set(k, v)
     }
-
-    const { display, alternate } = this.present(expr, value, scope)
+    if (assigned) {
+      if (kept) this.exactVars.set(assigned, { exact: kept, value })
+      else this.exactVars.delete(assigned)
+    }
     this.ans = value
-    return { input: latex, expr, value, display, alternate, assigned }
+    this.exactAns = kept && { exact: kept, value }
+    return {
+      input: latex,
+      expr,
+      value,
+      ...shown,
+      assigned,
+      exact: symbolic ? kept : null,
+      unset: [],
+    }
+  }
+
+  /** ¿La expresión usa Ans o una variable con forma exacta? */
+  private usesExact(expr: string): boolean {
+    if (this.exactAns && /\bans\b/.test(expr)) return true
+    return this.symbols(expr).some((s) => this.storedVar(s) !== null)
+  }
+
+  /** La forma exacta debe valer lo mismo que el cálculo (falla, p. ej., con números al azar). */
+  private agrees(x: Exact, value: number): boolean {
+    const v = toReal(this.valueOf(x))
+    return Math.abs(v - value) <= 1e-9 * Math.max(Math.abs(v), Math.abs(value), 1e-300)
+  }
+
+  /** Fracción o entero legible; null si es demasiado largo. */
+  private presentRational(x: Exact): { display: Formatted; alternate: Formatted | null } | null {
+    const r = asRational(x)
+    const display = r && formatExact(x)
+    if (!display) return null
+    return r.d === 1n
+      ? { display: formatNumber(Number(r.n)), alternate: null }
+      : { display, alternate: formatNumber(toNumber(r)) }
+  }
+
+  /** Resultado de una expresión con letras sin valor: 5k, k + 1… */
+  private finishLetters(
+    input: string,
+    expr: string,
+    exact: Exact,
+    assigned: string | null,
+  ): CalcResult {
+    const unset = freeLetters(exact)
+    if (assigned && unset.includes(assigned)) throw new CalcError(`Variable sin valor: ${assigned}`)
+    const display = formatExact(exact)
+    let value: unknown = null
+    let shown: { display: Formatted; alternate: Formatted | null }
+    if (unset.length) {
+      if (!display) throw new CalcError('Expresión demasiado larga')
+      shown = { display, alternate: null }
+    } else {
+      // Las letras se cancelaron: k − k, k/k.
+      value = this.valueOf(exact)
+      checkFinite(value)
+      const decimal = formatValue(value)
+      shown = this.presentRational(exact) ?? {
+        display: display ?? decimal,
+        alternate: display && decimal,
+      }
+    }
+    const stored = asRational(exact) ? null : { exact, value }
+    if (assigned) {
+      if (unset.length) this.vars.delete(assigned)
+      else this.vars.set(assigned, value)
+      if (stored) this.exactVars.set(assigned, stored)
+      else this.exactVars.delete(assigned)
+    }
+    this.ans = value
+    this.exactAns = stored
+    return { input, expr, value, ...shown, assigned, exact: stored && display && exact, unset }
   }
 
   /** Elige la presentación: fracción exacta si el cálculo es racional, si no decimal. */
@@ -458,7 +746,7 @@ export class Calculator {
 
   private exactFraction(expr: string, scope: Map<string, unknown>) {
     // Solo operaciones racionales: números, + - * / ^ entero, paréntesis, variables y ans.
-    const body = expr.replace(/^([A-Za-z_][A-Za-z0-9_]*) = /, '')
+    const body = expr.replace(ASSIGNMENT, '')
     if (!/^[0-9.+\-*/^() A-Za-z_]+$/.test(body)) return null
     const symbols = body.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []
     const fscope = new Map<string, unknown>()
@@ -482,6 +770,8 @@ export class Calculator {
 
   /** Vuelve a dar formato a un resultado ya calculado (al cambiar los decimales en Ajustes). */
   reformat(r: CalcResult): CalcResult {
+    if (r.exact)
+      return { ...r, alternate: typeof r.value === 'number' ? formatNumber(r.value) : null }
     if (isComplex(r.value))
       return {
         ...r,
@@ -502,13 +792,13 @@ export class Calculator {
     try {
       expr = this.translate(latex)
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     let v: unknown
     try {
       v = this.math.evaluate(expr, this.buildScope())
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     if (typeof v === 'number' && !Number.isFinite(v)) throw new CalcError('Error matemático')
     return this.present(expr, v, this.buildScope()).display
@@ -520,14 +810,14 @@ export class Calculator {
     try {
       expr = this.translate(latex)
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     if (/^[A-Za-z_][A-Za-z0-9_]* = /.test(expr)) throw new CalcError('Aquí solo se admite un valor')
     let v: unknown
     try {
       v = this.math.evaluate(expr, this.buildScope())
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     const n = toReal(v)
     if (!Number.isFinite(n)) throw new CalcError('El valor debe ser un número real')
@@ -543,14 +833,14 @@ export class Calculator {
     try {
       expr = this.translate(latex.replace(/^\s*[yY]\s*=/, ''))
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     if (expr.includes('=')) throw new CalcError('Escribe solo la expresión de y (sin «=»)')
     let code
     try {
       code = this.math.compile(expr)
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     const scope = this.buildScope()
     const local = withVar(scope as unknown as MapLike, variable, 0)
@@ -567,7 +857,7 @@ export class Calculator {
     try {
       for (const t of [0.5, 1.3, -2.7]) f(t)
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     return (t: number) => {
       try {
@@ -587,7 +877,7 @@ export class Calculator {
     try {
       code = this.math.compile(expr)
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     const scope = this.buildScope(extra)
     const local = withVar(scope as unknown as MapLike, variable, 0)
@@ -604,7 +894,7 @@ export class Calculator {
         }
       }
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     return (t: number) => {
       try {
@@ -621,7 +911,7 @@ export class Calculator {
     try {
       code = this.math.compile(expr)
     } catch (err) {
-      throw new CalcError(spanishError(err))
+      throw new CalcError(this.explain(err))
     }
     const base = this.buildScope()
     return (vars) => {
@@ -630,7 +920,7 @@ export class Calculator {
       try {
         return toReal(code.evaluate(local))
       } catch (err) {
-        throw new CalcError(spanishError(err))
+        throw new CalcError(this.explain(err))
       }
     }
   }
@@ -678,7 +968,9 @@ export class Calculator {
 
   reset(): void {
     this.vars.clear()
+    this.exactVars.clear()
     this.ans = 0
+    this.exactAns = null
   }
 }
 
