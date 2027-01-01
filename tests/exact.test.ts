@@ -1,33 +1,7 @@
-import { all, create } from 'mathjs'
 import { describe, expect, it } from 'vitest'
-import { ExactError, symbol, toExact, type Exact, type Lookup } from '../src/engine/core/exact'
-import { formatExact, toExpr } from '../src/engine/core/exact-format'
-
-const mathjs = create(all!, {})
-
-const lookup: Lookup = (n) => {
-  if (n === 'pi' || n === 'e' || n.startsWith('cte_')) return symbol(n)
-  if (n === 'phi') return symbol('cte_phi')
-  return n === 'i' ? null : 'free'
-}
-
-const exact = (expr: string, angle: 'deg' | 'rad' = 'deg'): Exact | null =>
-  toExact(mathjs.parse(expr), {
-    lookup,
-    angle,
-    numeric: (node) => {
-      try {
-        const v: unknown = node.compile().evaluate({})
-        return typeof v === 'number' ? v : null
-      } catch {
-        return null
-      }
-    },
-  })
-const shown = (x: Exact | null) => (x ? formatExact(x) : null)
-const show = (expr: string) => shown(exact(expr))?.text ?? null
-const showIn = (angle: 'deg' | 'rad', expr: string) => shown(exact(expr, angle))?.text ?? null
-const latex = (expr: string) => shown(exact(expr))?.latex ?? null
+import { ExactError } from '../src/engine/core/exact'
+import { toExpr } from '../src/engine/core/exact-format'
+import { exact, latex, mathjs, show, showIn } from './helpers/exact'
 
 describe('Forma exacta', () => {
   it.each([
