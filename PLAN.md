@@ -12,7 +12,7 @@
 
 | Campo                   | Valor                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------ |
-| Fase en curso           | Fase 7 terminada: 0.4.1 publicada; 7.34 sin publicar                           |
+| Fase en curso           | Fase 7 terminada: versión 0.5.0                                                |
 | Última tarea completada | Fase 7 (7.1–7.34): resultados con símbolos y S⇔D al final                      |
 | Siguiente tarea         | Observaciones de quienes la usen; comprobar con estudiantes                    |
 | Bloqueos                | Ninguno. Pendiente de decisión: licencia de `buffers` (ver Notas de licencias) |
@@ -407,4 +407,4 @@ Las apps instaladas la detectan al abrirse (una vez al día) o con «Buscar actu
 | 2026-12-17 | Constantes matemáticas en Herramientas (sin commit ni publicar)                                                                                                                                                                                                           | —                                                                      |
 | 2026-12-17 | Versión 0.4.0: sitio actualizado (portada, capturas y guía por sección) y publicación                                                                                                                                                                                     | —                                                                      |
 | 2026-12-28 | Coma decimal opcional en el modo calculadora (Ajustes) y corrección de «2,5» en Herramientas. 508 pruebas. Versión 0.4.1 publicada                                                                                                                                        | —                                                                      |
-| 2027-01-01 | Resultados con símbolos y S⇔D al final (7.34), sin publicar. 663 pruebas                                                                                                                                                                                                  | —                                                                      |
+| 2027-01-01 | Resultados con símbolos y S⇔D al final (7.34). 663 pruebas. Versión 0.5.0 publicada; el sitio no se ha actualizado todavía                                                                                                                                                | —                                                                      |
